@@ -1,0 +1,9 @@
+{
+  "name": "hust-cli",
+  "version": "0.1.0-dev",
+  "private": true,
+  "packageManager": "pnpm@12.15.0",
+  "devDependencies": {
+    "@tauri-apps/cli": "=2.13.0"
+  }
+}
