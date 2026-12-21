@@ -1,0 +1,9 @@
+//! 认证：CAS 协议、会话与凭据存储
+
+pub mod cas;
+pub mod hubs;
+pub mod mhub;
+pub mod one;
+pub mod sdhq;
+pub mod session;
+pub mod store;
