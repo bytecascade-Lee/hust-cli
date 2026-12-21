@@ -1,0 +1,142 @@
+//! one.hust.edu.cn 业务接口
+
+use serde::Deserialize;
+use url::Url;
+
+use crate::auth::one::{self as one_auth, CAS_OAUTH_LOGIN_URL, ONE_BASE_URL};
+use crate::common::amount::Amount;
+use crate::error::{AppError, ErrorKind};
+use crate::state::cookies::CookieJar;
+use crate::state::http::HttpClient;
+
+const BALANCE_PATH: &str = "/apim/sems-tp-nup/card/balance/getHustPersonBalance";
+
+#[derive(Debug, Deserialize)]
+struct BalanceResponse {
+    code: i32,
+    #[serde(default)]
+    msg: String,
+    data: Option<Balance>,
+}
+
+/// 校园卡与网费余额
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Balance {
+    #[serde(rename = "SCHOOL_CARD")]
+    pub school_card: Amount,
+
+    #[serde(rename = "INTERNET_FEES")]
+    pub internet_fees: Amount,
+}
+
+/// 余额查询结果
+#[derive(Debug, Clone)]
+pub struct BalanceFetch {
+    pub balance: Balance,
+    /// 本次查询是否刷新过 accessToken
+    pub refreshed_token: bool,
+}
+
+/// 查询余额；accessToken 缺失或失效时自动用 CAS 会话刷新并重试一次
+pub async fn fetch_balance(
+    client: &HttpClient,
+    jar: &mut CookieJar,
+) -> Result<BalanceFetch, AppError> {
+    fetch_balance_with_refresh(client, jar, ONE_BASE_URL, CAS_OAUTH_LOGIN_URL).await
+}
+
+pub async fn fetch_balance_with_refresh(
+    client: &HttpClient,
+    jar: &mut CookieJar,
+    one_base_url: &str,
+    cas_oauth_login_url: &str,
+) -> Result<BalanceFetch, AppError> {
+    if let Some(token) = one_auth::access_token_cookie(jar) {
+        match fetch_balance_at(client, jar, one_base_url, &token).await {
+            Ok(balance) => {
+                return Ok(BalanceFetch {
+                    balance,
+                    refreshed_token: false,
+                });
+            }
+            Err(err) if err.kind() == ErrorKind::AuthRequired => {}
+            Err(err) => return Err(err),
+        }
+    }
+
+    let token =
+        one_auth::obtain_access_token_at(client, jar, cas_oauth_login_url, one_base_url).await?;
+    let balance = fetch_balance_at(client, jar, one_base_url, &token).await?;
+    Ok(BalanceFetch {
+        balance,
+        refreshed_token: true,
+    })
+}
+
+/// 使用指定 accessToken 查询余额
+pub async fn fetch_balance_at(
+    client: &HttpClient,
+    jar: &mut CookieJar,
+    one_base_url: &str,
+    access_token: &str,
+) -> Result<Balance, AppError> {
+    let base = one_base_url.trim_end_matches('/');
+    let url = Url::parse(&format!("{base}{BALANCE_PATH}"))
+        .map_err(|e| AppError::other(format!("无效的余额查询地址：{e}")))?;
+    let referer = format!("{base}/");
+    let authorization = format!("Bearer {access_token}");
+    let headers = [
+        ("Accept", "application/json, text/javascript, */*; q=0.01"),
+        ("Content-Type", "application/json;charset=UTF-8"),
+        ("X-Requested-With", "XMLHttpRequest"),
+        ("Referer", referer.as_str()),
+        ("Authorization", authorization.as_str()),
+    ];
+    let response = client.post(&url, jar, &headers, "{}", false).await?;
+    if matches!(response.status.as_u16(), 401 | 403) {
+        return Err(AppError::auth_required("one.hust 登录已失效"));
+    }
+    if !response.status.is_success() {
+        return Err(AppError::upstream(format!(
+            "查询余额返回 HTTP {}",
+            response.status.as_u16()
+        )));
+    }
+    if response
+        .body
+        .iter()
+        .find(|byte| !byte.is_ascii_whitespace())
+        .is_some_and(|byte| *byte == b'<')
+    {
+        return Err(AppError::auth_required("one.hust 登录已失效"));
+    }
+
+    let parsed: BalanceResponse = serde_json::from_slice(&response.body)
+        .map_err(|e| AppError::upstream(format!("查询余额返回非 JSON 响应：{e}")))?;
+    if matches!(parsed.code, 401 | 403) {
+        return Err(AppError::auth_required("one.hust 登录已失效"));
+    }
+    if parsed.code != 200 {
+        return Err(AppError::upstream(format!(
+            "查询余额失败：{}（code {}）",
+            parsed.msg, parsed.code
+        )));
+    }
+    parsed
+        .data
+        .ok_or_else(|| AppError::upstream("查询余额失败：响应缺少 data"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deserializes_balance_payload() {
+        let payload = r#"{"code":200,"msg":"操作成功","data":{"SCHOOL_CARD":"88.50","INTERNET_FEES":"20.00"}}"#;
+        let response: BalanceResponse = serde_json::from_str(payload).expect("反序列化余额");
+        let balance = response.data.expect("存在 data");
+        assert_eq!(balance.school_card.to_string(), "88.50");
+        assert_eq!(balance.internet_fees.to_string(), "20.00");
+    }
+}
