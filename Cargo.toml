@@ -1,0 +1,36 @@
+[package]
+name = "hust-cli-rs"
+version = "0.1.0-dev"
+edition = "2024"
+
+[[bin]]
+name = "hust"
+path = "src/main.rs"
+
+[dependencies]
+base64 = "0.22"
+clap = { version = "4", features = ["derive", "env", "wrap_help"] }
+cookie = "0.18"
+credential-keeper = { git = "https://github.com/bytecascade-Lee/credential-keeper", tag = "v0.1.0" }
+dirs = "6"
+getrandom = { version = "0.4", features = ["sys_rng"] }
+hex = "0.4"
+image = { version = "0.25", default-features = false, features = ["png"] }
+jiff = "1.1"
+quick-xml = { version = "0.37", features = ["serialize"] }
+qrcode = { version = "0.15", default-features = false, features = ["std", "image"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip"] }
+sm2 = "0.14"
+sm3 = "0.5"
+rust_decimal = "1"
+scraper = "0.24"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+url = "2"
+uuid = { version = "1.29", features = ["v4", "serde"] }
+
+[dev-dependencies]
+assert_cmd = "2"
+wiremock = "0.6"
