@@ -1,0 +1,41 @@
+### Editor / IDE ###
+/.idea/
+/.vscode/
+*.iml
+*.iws
+*.ipr
+
+### OS ###
+.DS_Store
+desktop.ini
+
+### Rust ###
+/target
+
+### Python / uv ###
+/.venv/
+**/__pycache__/
+*.pyc
+*.pyo
+.ruff_cache/
+
+### Node / pnpm ###
+/node_modules/
+/.pnpm-store/
+
+### Logs & Temp ###
+**/*.log
+**/*.tmp
+**/*.temp
+
+### Develop Data ###
+/data/
+
+### Build Output / Release ###
+/assets/
+/release/
+/resources/gen/
+
+### Generated files ###
+/docs/changes/
+/docs/diff/
