@@ -12,7 +12,7 @@ use super::open_store;
 use crate::auth::{cas, one, session, store};
 use crate::cli::auth::{LoginArgs, QrArgs};
 use crate::common::time;
-use crate::config::{Config, CredentialStoreKind, app_paths};
+use crate::config::app_paths;
 use crate::error::AppError;
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
@@ -32,10 +32,7 @@ fn default_qr_path(uuid: &Uuid) -> PathBuf {
     app_paths::temp_dir().join(format!("hust-qr-{short}.png"))
 }
 
-pub async fn login(
-    store_kind: Option<CredentialStoreKind>,
-    args: LoginArgs,
-) -> Result<String, AppError> {
+pub async fn login(args: LoginArgs) -> Result<String, AppError> {
     if !std::io::stderr().is_terminal() {
         return Err(
             AppError::interactive("无法在终端显示二维码：stderr 不是终端").with_hint(
@@ -44,8 +41,7 @@ pub async fn login(
         );
     }
 
-    let config = Config::resolve(store_kind)?;
-    let credential_store = open_store(&config)?;
+    let credential_store = open_store();
 
     let uuid = Uuid::new_v4();
     let content = cas::qr_content(&uuid);
@@ -54,17 +50,16 @@ pub async fn login(
     eprintln!("请使用企业微信扫描上方二维码（UUID：{uuid}）。");
     eprintln!("正在等待扫码（最多 3 分钟）...");
 
-    let data = wait_for_login(&uuid, credential_store.as_ref()).await?;
+    let data = wait_for_login(&uuid, &credential_store).await?;
     Ok(data.to_string())
 }
 
-pub async fn qr(store_kind: Option<CredentialStoreKind>, args: QrArgs) -> Result<String, AppError> {
+pub async fn qr(args: QrArgs) -> Result<String, AppError> {
     if let Some(uuid) = args.uuid {
-        let config = Config::resolve(store_kind)?;
-        let credential_store = open_store(&config)?;
+        let credential_store = open_store();
 
         eprintln!("正在等待扫码（UUID：{uuid}）...");
-        let data = wait_for_login(&uuid, credential_store.as_ref()).await?;
+        let data = wait_for_login(&uuid, &credential_store).await?;
         return Ok(data.to_string());
     }
 
@@ -131,17 +126,15 @@ async fn wait_for_login(
 
     let saved = session::save(store, &jar, user_info.clone()).map_err(store::to_app_error)?;
     Ok(LoginData {
-        store: store.backend(),
         expired_at: saved.expired_at(),
         user_info,
     })
 }
 
-pub async fn status(store_kind: Option<CredentialStoreKind>) -> Result<String, AppError> {
-    let config = Config::resolve(store_kind)?;
-    let credential_store = open_store(&config)?;
+pub async fn status() -> Result<String, AppError> {
+    let credential_store = open_store();
 
-    let Some(saved) = session::load(credential_store.as_ref()).map_err(store::to_app_error)? else {
+    let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
         return Err(AppError::auth_required("未登录").with_hint("运行 hust auth login"));
     };
 
@@ -160,9 +153,8 @@ pub async fn status(store_kind: Option<CredentialStoreKind>) -> Result<String, A
     Ok(data.to_string())
 }
 
-pub async fn logout(store_kind: Option<CredentialStoreKind>) -> Result<String, AppError> {
-    let config = Config::resolve(store_kind)?;
-    let credential_store = open_store(&config)?;
-    session::clear(credential_store.as_ref()).map_err(store::to_app_error)?;
+pub async fn logout() -> Result<String, AppError> {
+    let credential_store = open_store();
+    session::clear(&credential_store).map_err(store::to_app_error)?;
     Ok("已退出登录。".to_owned())
 }
