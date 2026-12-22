@@ -1,4 +1,4 @@
-//! 配置：路径、凭据存储选择与本地应用配置
+//! 配置：路径与本地应用配置
 
 pub mod app_info;
 pub mod app_paths;
@@ -7,44 +7,10 @@ pub mod mode;
 
 use std::path::{Path, PathBuf};
 
-use clap::ValueEnum;
 use serde::{Deserialize, Serialize};
 
 use crate::error::AppError;
 use electricity::ElectricityConfig;
-
-/// 凭据存储后端
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum CredentialStoreKind {
-    /// 优先使用系统凭据库，不可用时回退到文件存储
-    Auto,
-    /// 数据目录下的明文 JSON 文件
-    File,
-    /// 系统凭据管理器（Windows 凭据管理器 / macOS 钥匙串 / Secret Service）
-    Keyring,
-}
-
-#[derive(Debug, Clone)]
-pub struct Config {
-    pub config_dir: PathBuf,
-    pub credential_store: CredentialStoreKind,
-}
-
-impl Config {
-    pub fn resolve(cli_kind: Option<CredentialStoreKind>) -> Result<Self, AppError> {
-        let config_dir = app_paths::config_dir().to_path_buf();
-        let credential_store = match cli_kind {
-            Some(kind) => kind,
-            // 开发阶段默认落文件存储；发布构建默认优先系统凭据库
-            None if !mode::IS_PROD => CredentialStoreKind::File,
-            None => CredentialStoreKind::Auto,
-        };
-        Ok(Self {
-            config_dir,
-            credential_store,
-        })
-    }
-}
 
 /// 应用本地配置
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
