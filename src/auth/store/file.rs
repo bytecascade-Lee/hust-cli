@@ -1,12 +1,12 @@
 //! 文件凭据存储
 
 use std::collections::BTreeMap;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use secrecy::SecretString;
 
 use crate::auth::store::{CredentialStore, StoreError};
+use crate::config::app_paths;
 
 pub struct FileStore {
     path: PathBuf,
@@ -45,38 +45,11 @@ impl FileStore {
     }
 
     fn write_map(&self, map: &BTreeMap<String, String>) -> Result<(), StoreError> {
-        let parent = self
-            .path
-            .parent()
-            .ok_or_else(|| StoreError::Backend("凭据文件路径没有上级目录".to_owned()))?;
-        std::fs::create_dir_all(parent)
-            .map_err(|e| StoreError::Backend(format!("创建目录 {} 失败：{e}", parent.display())))?;
         let data = serde_json::to_vec_pretty(map)
             .map_err(|e| StoreError::Backend(format!("序列化凭据失败：{e}")))?;
-
-        let mut tmp = tempfile::NamedTempFile::new_in(parent).map_err(|e| {
-            StoreError::Backend(format!("在 {} 创建临时凭据文件失败：{e}", parent.display()))
-        })?;
-        tmp.write_all(&data)
-            .map_err(|e| StoreError::Backend(format!("写入临时凭据文件失败：{e}")))?;
-        tmp.as_file()
-            .sync_all()
-            .map_err(|e| StoreError::Backend(format!("刷新临时凭据文件失败：{e}")))?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            tmp.as_file()
-                .set_permissions(std::fs::Permissions::from_mode(0o600))
-                .map_err(|e| StoreError::Backend(format!("设置凭据文件权限失败：{e}")))?;
-        }
-        tmp.persist(&self.path).map_err(|e| {
-            StoreError::Backend(format!(
-                "保存凭据文件 {} 失败：{}",
-                self.path.display(),
-                e.error
-            ))
-        })?;
-        Ok(())
+        app_paths::write_atomic(&self.path, &data).map_err(|e| {
+            StoreError::Backend(format!("保存凭据文件 {} 失败：{e}", self.path.display()))
+        })
     }
 }
 
