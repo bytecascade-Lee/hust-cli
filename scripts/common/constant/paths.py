@@ -75,3 +75,6 @@ TAURI_BIN_DIR = NODE_MODULES_DIR / ".bin"
 TARGET_DIR = PROJECT_BASE_DIR / "target"
 LOCAL_RELEASE_DIR = RELEASE_DIR / "Local"
 CI_CD_RELEASE_DIR = RELEASE_DIR / "CI-CD"
+
+# 构建元数据生成物
+BUILD_INFO_PATH = PROJECT_BASE_DIR / "resources" / "gen" / "build" / "build_info.json"

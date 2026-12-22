@@ -4,6 +4,7 @@ pub mod auth;
 pub mod balance;
 pub mod exam;
 pub mod grade;
+pub mod info;
 pub mod schedule;
 
 use crate::auth::store::{self, CredentialStore};
@@ -34,5 +35,6 @@ pub async fn run(cli: CLI) -> Result<String, AppError> {
         Command::Exam(args) => exam::run(store_kind, args).await,
         Command::Schedule(args) => schedule::run(store_kind, args).await,
         Command::Grade(args) => grade::run(store_kind, args).await,
+        Command::Info => Ok(info::run()),
     }
 }
