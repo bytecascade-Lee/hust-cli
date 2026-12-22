@@ -13,14 +13,21 @@ pub fn run() -> String {
         ("version", info.version.to_string()),
         (
             "commit",
-            format!("{}@{}-{}", build.ref_name, build.abbreviated_hash, build.commit_count),
+            format!(
+                "{}@{}-{}",
+                build.ref_name, build.abbreviated_hash, build.commit_count
+            ),
         ),
         ("commit_time", ISO8601(&build.commit_time).to_string()),
         ("build_time", ISO8601(&build.build_time).to_string()),
         ("target", info.target.clone()),
         ("mode", mode::MODE.to_string()),
     ];
-    let width = rows.iter().map(|(key, _)| key.chars().count()).max().unwrap_or(0);
+    let width = rows
+        .iter()
+        .map(|(key, _)| key.chars().count())
+        .max()
+        .unwrap_or(0);
     let mut out = String::new();
     // 此处整理为可读的输出结构
     for (key, value) in rows {
