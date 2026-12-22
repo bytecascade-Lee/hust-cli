@@ -1,5 +1,7 @@
 use assert_cmd::Command;
-use tempfile::tempdir;
+use common::app_paths::test_home;
+
+mod common;
 
 fn hust(home: &std::path::Path) -> Command {
     let mut cmd = Command::cargo_bin("hust").expect("hust 二进制");
@@ -10,7 +12,7 @@ fn hust(home: &std::path::Path) -> Command {
 
 #[test]
 fn help_lists_auth_commands() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["--help"])
         .output()
@@ -22,7 +24,7 @@ fn help_lists_auth_commands() {
 
 #[test]
 fn status_without_session_is_auth_required() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["auth", "status"])
         .output()
@@ -37,7 +39,7 @@ fn status_without_session_is_auth_required() {
 
 #[test]
 fn logout_is_idempotent() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["auth", "logout"])
         .output()
@@ -48,12 +50,12 @@ fn logout_is_idempotent() {
         String::from_utf8_lossy(&output.stdout).trim(),
         "已退出登录。"
     );
-    assert!(!home.path().join("credentials.json").exists());
+    assert!(!home.path().join("config").join("credentials.json").exists());
 }
 
 #[test]
 fn json_flag_is_placeholder_and_ignored() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["--json", "auth", "logout"])
         .output()
@@ -68,7 +70,7 @@ fn json_flag_is_placeholder_and_ignored() {
 
 #[test]
 fn qr_save_writes_png_and_prints_info() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let out_path = home.path().join("nested").join("qr.png");
     let output = hust(home.path())
         .args([
@@ -102,7 +104,7 @@ fn qr_save_writes_png_and_prints_info() {
 
 #[test]
 fn qr_without_mode_is_usage_error() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["auth", "qr"])
         .output()
@@ -115,7 +117,7 @@ fn qr_without_mode_is_usage_error() {
 
 #[test]
 fn qr_uuid_rejects_malformed_uuid() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["auth", "qr", "--uuid", "not-a-uuid"])
         .output()
@@ -126,7 +128,7 @@ fn qr_uuid_rejects_malformed_uuid() {
 
 #[test]
 fn login_without_terminal_returns_interactive_error() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["auth", "login"])
         .output()

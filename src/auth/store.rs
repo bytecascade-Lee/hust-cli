@@ -75,10 +75,10 @@ pub struct OpenedStore {
 }
 
 /// 按配置打开凭据存储；`auto` 模式下系统凭据库不可用时回退到文件存储
-pub fn open(kind: CredentialStoreKind, data_dir: &Path) -> Result<OpenedStore, AppError> {
+pub fn open(kind: CredentialStoreKind, config_dir: &Path) -> Result<OpenedStore, AppError> {
     match kind {
         CredentialStoreKind::File => Ok(OpenedStore {
-            store: Box::new(FileStore::new(data_dir)),
+            store: Box::new(FileStore::new(config_dir)),
             warning: None,
         }),
         CredentialStoreKind::Keyring => {
@@ -90,7 +90,7 @@ pub fn open(kind: CredentialStoreKind, data_dir: &Path) -> Result<OpenedStore, A
         }
         CredentialStoreKind::Auto => {
             let fallback = |reason: String| {
-                let file = FileStore::new(data_dir);
+                let file = FileStore::new(config_dir);
                 let warning = format!(
                     "系统凭据库不可用（{reason}），已回退到文件存储：{}",
                     file.path().display()

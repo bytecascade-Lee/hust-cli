@@ -13,9 +13,9 @@ pub struct FileStore {
 }
 
 impl FileStore {
-    pub fn new(data_dir: &Path) -> Self {
+    pub fn new(config_dir: &Path) -> Self {
         Self {
-            path: data_dir.join("credentials.json"),
+            path: config_dir.join("credentials.json"),
         }
     }
 
@@ -111,8 +111,8 @@ mod tests {
 
     #[test]
     fn file_store_roundtrip_and_delete() {
-        let dir = tempfile::tempdir().expect("创建临时目录");
-        let store = FileStore::new(dir.path());
+        let dir = crate::config::app_paths::test_subdir("file_store_roundtrip_and_delete");
+        let store = FileStore::new(&dir);
 
         assert!(store.get("session:cas").expect("读取不存在的键").is_none());
         store.set("session:cas", "{\"v\":1}").expect("写入");
@@ -127,14 +127,16 @@ mod tests {
 
     #[test]
     fn file_store_overwrites_existing_value_atomically() {
-        let dir = tempfile::tempdir().expect("创建临时目录");
-        let store = FileStore::new(dir.path());
+        let dir = crate::config::app_paths::test_subdir(
+            "file_store_overwrites_existing_value_atomically",
+        );
+        let store = FileStore::new(&dir);
         store.set("session:cas", "old").expect("写入旧值");
         store.set("session:cas", "new").expect("写入新值");
         let value = store.get("session:cas").expect("读取").expect("存在值");
         assert_eq!(value.expose_secret(), "new");
 
-        let entries: Vec<_> = std::fs::read_dir(dir.path())
+        let entries: Vec<_> = std::fs::read_dir(&dir)
             .expect("读取目录")
             .filter_map(Result::ok)
             .map(|e| e.file_name())
@@ -144,9 +146,9 @@ mod tests {
 
     #[test]
     fn file_store_reports_corrupt_json() {
-        let dir = tempfile::tempdir().expect("创建临时目录");
-        std::fs::write(dir.path().join("credentials.json"), b"not json").expect("写入损坏文件");
-        let store = FileStore::new(dir.path());
+        let dir = crate::config::app_paths::test_subdir("file_store_reports_corrupt_json");
+        std::fs::write(dir.join("credentials.json"), b"not json").expect("写入损坏文件");
+        let store = FileStore::new(&dir);
         let err = store.get("session:cas").expect_err("应当失败");
         assert!(matches!(err, StoreError::Backend(_)));
     }

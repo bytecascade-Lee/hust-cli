@@ -12,7 +12,7 @@ use super::open_store;
 use crate::auth::{cas, one, session, store};
 use crate::cli::auth::{LoginArgs, QrArgs};
 use crate::common::time;
-use crate::config::{Config, CredentialStoreKind};
+use crate::config::{Config, CredentialStoreKind, app_paths};
 use crate::error::AppError;
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
@@ -29,7 +29,7 @@ fn qr_expired_at() -> Result<Timestamp, AppError> {
 
 fn default_qr_path(uuid: &Uuid) -> PathBuf {
     let short = &uuid.as_simple().to_string()[..8];
-    std::env::temp_dir().join(format!("hust-qr-{short}.png"))
+    app_paths::temp_dir().join(format!("hust-qr-{short}.png"))
 }
 
 pub async fn login(

@@ -35,7 +35,7 @@ async fn query(
 }
 
 fn load_electricity_config(config: &Config) -> Result<ElectricityConfig, AppError> {
-    let app_config = config::load_config(&config.data_dir)?;
+    let app_config = config::load_config(&config.config_dir)?;
     app_config
         .balance
         .electricity
@@ -96,9 +96,9 @@ async fn configure(
         meter_id: meter_info.meter_id,
     };
 
-    let mut app_config = config::load_config(&config.data_dir)?;
+    let mut app_config = config::load_config(&config.config_dir)?;
     app_config.balance.electricity = Some(electricity.clone());
-    config::save_config(&config.data_dir, &app_config)?;
+    config::save_config(&config.config_dir, &app_config)?;
 
     Ok(format_configured(&electricity))
 }

@@ -1,4 +1,5 @@
 use assert_cmd::Command;
+use common::app_paths::test_home;
 use hust_cli_rs::auth::hubs;
 use hust_cli_rs::common::semester::SemesterCode;
 use hust_cli_rs::error::ErrorKind;
@@ -9,9 +10,10 @@ use hust_cli_rs::providers::hubs::schedule::{
 use hust_cli_rs::state::cookies::{CookieJar, StoredCookie};
 use hust_cli_rs::state::http::HttpClient;
 use jiff::civil::Date;
-use tempfile::tempdir;
 use wiremock::matchers::{header, header_regex, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
+
+mod common;
 
 const CURRENT_SEMESTER_JSON: &str = r#"{
     "QMKSZC": 18,
@@ -306,7 +308,7 @@ async fn retry_still_returning_login_html_is_auth_required() {
 
 #[tokio::test]
 async fn schedule_without_session_is_auth_required() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     for args in [
         vec!["schedule"],
         vec!["schedule", "today", "--date", "2026-12-21"],
@@ -322,7 +324,7 @@ async fn schedule_without_session_is_auth_required() {
 
 #[test]
 fn schedule_help_lists_subcommands_and_flags() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["schedule", "--help"])
         .output()
@@ -337,7 +339,7 @@ fn schedule_help_lists_subcommands_and_flags() {
 
 #[test]
 fn schedule_rejects_invalid_date_and_week() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["schedule", "--date", "2026/12/21"])
         .output()

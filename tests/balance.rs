@@ -1,11 +1,13 @@
 use assert_cmd::Command;
+use common::app_paths::test_home;
 use hust_cli_rs::auth::one as one_auth;
 use hust_cli_rs::providers::one::{fetch_balance_at, fetch_balance_with_refresh};
 use hust_cli_rs::state::cookies::{CookieJar, StoredCookie};
 use hust_cli_rs::state::http::HttpClient;
-use tempfile::tempdir;
 use wiremock::matchers::{header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
+
+mod common;
 
 const BALANCE_JSON: &str = r#"{
     "code": 200,
@@ -187,7 +189,7 @@ async fn missing_access_token_triggers_refresh_before_query() {
 
 #[tokio::test]
 async fn balance_without_session_is_auth_required() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["balance"])
         .output()
@@ -202,7 +204,7 @@ async fn balance_without_session_is_auth_required() {
 
 #[test]
 fn balance_help_lists_partial_subcommands() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["balance", "--help"])
         .output()

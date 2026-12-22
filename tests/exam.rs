@@ -1,4 +1,5 @@
 use assert_cmd::Command;
+use common::app_paths::test_home;
 use hust_cli_rs::auth::mhub;
 use hust_cli_rs::common::semester::SemesterCode;
 use hust_cli_rs::error::ErrorKind;
@@ -7,9 +8,10 @@ use hust_cli_rs::providers::mhub::exam::{
 };
 use hust_cli_rs::state::cookies::{CookieJar, StoredCookie};
 use hust_cli_rs::state::http::HttpClient;
-use tempfile::tempdir;
 use wiremock::matchers::{body_json, header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
+
+mod common;
 
 const CURRENT_SEMESTER_JSON: &str = r#"{
     "xqOptions": {
@@ -263,7 +265,7 @@ async fn retry_still_returning_login_html_is_auth_required() {
 
 #[tokio::test]
 async fn exam_without_session_is_auth_required() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["exam"])
         .output()
@@ -277,7 +279,7 @@ async fn exam_without_session_is_auth_required() {
 
 #[test]
 fn exam_help_lists_subcommand_and_filters() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["exam", "--help"])
         .output()
@@ -295,7 +297,7 @@ fn exam_help_lists_subcommand_and_filters() {
 
 #[test]
 fn exam_rejects_invalid_type_and_empty_semester() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["exam", "--type", "invalid"])
         .output()
@@ -311,7 +313,7 @@ fn exam_rejects_invalid_type_and_empty_semester() {
 
 #[test]
 fn exam_list_command_is_registered() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["exam", "list"])
         .output()
