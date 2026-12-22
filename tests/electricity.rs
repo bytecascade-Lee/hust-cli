@@ -1,4 +1,5 @@
 use assert_cmd::Command;
+use common::app_paths::test_home;
 use hust_cli_rs::auth::session;
 use hust_cli_rs::auth::store::file::FileStore;
 use hust_cli_rs::error::ErrorKind;
@@ -9,9 +10,10 @@ use hust_cli_rs::providers::sdhq::{
 use hust_cli_rs::state::cookies::CookieJar;
 use hust_cli_rs::state::http::HttpClient;
 use std::str::FromStr;
-use tempfile::tempdir;
 use wiremock::matchers::{method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
+
+mod common;
 
 const AREAS_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <root>
@@ -273,7 +275,7 @@ async fn login_failure_returns_auth_required() {
 
 #[test]
 fn electricity_without_session_is_auth_required() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     for args in [
         vec!["balance"],
         vec!["balance", "electricity"],
@@ -301,8 +303,8 @@ fn electricity_without_session_is_auth_required() {
 
 #[test]
 fn electricity_uses_configured_room_or_errors_when_missing() {
-    let home = tempdir().expect("创建临时目录");
-    let store = FileStore::new(home.path());
+    let home = test_home();
+    let store = FileStore::new(&home.path().join("config"));
     let jar = CookieJar::new();
     session::save(&store, &jar, None).expect("写入测试会话");
 
@@ -320,7 +322,7 @@ fn electricity_uses_configured_room_or_errors_when_missing() {
 
 #[test]
 fn electricity_help_lists_subcommands_and_flags() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args(["balance", "electricity", "--help"])
         .output()
@@ -343,7 +345,7 @@ fn electricity_help_lists_subcommands_and_flags() {
 
 #[test]
 fn electricity_rejects_invalid_arguments() {
-    let home = tempdir().expect("创建临时目录");
+    let home = test_home();
     let output = hust(home.path())
         .args([
             "balance",
