@@ -1,6 +1,6 @@
 //! HTTP 客户端: 手动重定向并收集 Cookie
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use reqwest::header::{COOKIE, HeaderMap, HeaderName, HeaderValue, LOCATION, SET_COOKIE};
 use reqwest::redirect::Policy;
@@ -100,11 +100,35 @@ impl HttpClient {
                 request = request.body(body.to_owned());
             }
 
-            let response = request
-                .send()
-                .await
-                .map_err(|e| AppError::network(format!("请求 {method} {current} 失败：{e}")))?;
+            let started = Instant::now();
+            let logged_url = safe_url(&current);
+            let response = request.send().await.map_err(|e| {
+                tracing::warn!(
+                    method = %method,
+                    url = %logged_url,
+                    error = %e,
+                    "HTTP 请求失败"
+                );
+                AppError::network(format!("请求 {method} {current} 失败：{e}"))
+            })?;
             let status = response.status();
+            let elapsed_ms = started.elapsed().as_millis() as u64;
+            tracing::debug!(
+                method = %method,
+                url = %logged_url,
+                status = status.as_u16(),
+                elapsed_ms,
+                "HTTP 响应"
+            );
+            if status.is_client_error() || status.is_server_error() {
+                tracing::warn!(
+                    method = %method,
+                    url = %logged_url,
+                    status = status.as_u16(),
+                    elapsed_ms,
+                    "HTTP 响应状态异常"
+                );
+            }
             let response_headers = response.headers().clone();
 
             for value in response_headers.get_all(SET_COOKIE) {
@@ -140,6 +164,11 @@ impl HttpClient {
             });
         }
     }
+}
+
+/// 仅保留协议、主机和路径，避免把查询参数中的票据写入日志
+fn safe_url(url: &Url) -> String {
+    format!("{}{}", url.origin().ascii_serialization(), url.path())
 }
 
 fn parse_headers(headers: &[(&str, &str)]) -> Result<Vec<(HeaderName, HeaderValue)>, AppError> {
