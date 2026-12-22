@@ -1,6 +1,8 @@
 //! 配置：数据目录、凭据存储选择与本地应用配置
 
+pub mod app_info;
 pub mod electricity;
+pub mod mode;
 
 use std::path::{Path, PathBuf};
 
@@ -33,7 +35,7 @@ impl Config {
         let credential_store = match cli_kind {
             Some(kind) => kind,
             // 开发阶段默认落项目 data 目录；发布构建默认优先系统凭据库
-            None if cfg!(debug_assertions) => CredentialStoreKind::File,
+            None if !mode::IS_PROD => CredentialStoreKind::File,
             None => CredentialStoreKind::Auto,
         };
         Ok(Self {
@@ -117,7 +119,7 @@ pub fn resolve_data_dir() -> Result<PathBuf, AppError> {
     {
         return Ok(PathBuf::from(home));
     }
-    if cfg!(debug_assertions) {
+    if !mode::IS_PROD {
         return Ok(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data"));
     }
     dirs::data_dir()
