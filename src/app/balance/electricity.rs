@@ -5,7 +5,7 @@ use crate::cli::balance::electricity::{
     ElectricityArgs, ElectricityCommand, ElectricityConfigArgs, ElectricityListArgs,
 };
 use crate::config::electricity::ElectricityConfig;
-use crate::config::{self, Config};
+use crate::config::{self, app_paths};
 use crate::error::AppError;
 use crate::providers::sdhq::{self, Building, ElectricityData};
 use crate::state::cookies::CookieJar;
@@ -14,28 +14,23 @@ use crate::state::http::HttpClient;
 pub async fn run(
     client: &HttpClient,
     jar: &mut CookieJar,
-    config: &Config,
     args: ElectricityArgs,
 ) -> Result<String, AppError> {
     match args.command {
-        None => query(client, jar, config).await,
-        Some(ElectricityCommand::Config(args)) => configure(client, jar, config, args).await,
+        None => query(client, jar).await,
+        Some(ElectricityCommand::Config(args)) => configure(client, jar, args).await,
         Some(ElectricityCommand::List(args)) => list(client, jar, args).await,
     }
 }
 
-async fn query(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    config: &Config,
-) -> Result<String, AppError> {
-    let electricity_config = load_electricity_config(config)?;
+async fn query(client: &HttpClient, jar: &mut CookieJar) -> Result<String, AppError> {
+    let electricity_config = load_electricity_config()?;
     let data = sdhq::get_electricity_balance(client, jar, &electricity_config.meter_id).await?;
     Ok(format_electricity(&data, &electricity_config))
 }
 
-fn load_electricity_config(config: &Config) -> Result<ElectricityConfig, AppError> {
-    let app_config = config::load_config(&config.config_dir)?;
+fn load_electricity_config() -> Result<ElectricityConfig, AppError> {
+    let app_config = config::load_config(app_paths::config_dir())?;
     app_config
         .balance
         .electricity
@@ -45,7 +40,6 @@ fn load_electricity_config(config: &Config) -> Result<ElectricityConfig, AppErro
 async fn configure(
     client: &HttpClient,
     jar: &mut CookieJar,
-    config: &Config,
     args: ElectricityConfigArgs,
 ) -> Result<String, AppError> {
     let areas = sdhq::get_areas(client, jar).await?;
@@ -96,9 +90,10 @@ async fn configure(
         meter_id: meter_info.meter_id,
     };
 
-    let mut app_config = config::load_config(&config.config_dir)?;
+    let config_dir = app_paths::config_dir();
+    let mut app_config = config::load_config(config_dir)?;
     app_config.balance.electricity = Some(electricity.clone());
-    config::save_config(&config.config_dir, &app_config)?;
+    config::save_config(config_dir, &app_config)?;
 
     Ok(format_configured(&electricity))
 }
