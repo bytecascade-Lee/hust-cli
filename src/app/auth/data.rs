@@ -7,13 +7,11 @@ use jiff::Timestamp;
 use uuid::Uuid;
 
 use crate::auth::one::UserInfo;
-use crate::auth::store::Backend;
 use crate::common::time::ISO8601;
 
 /// 登录结果
 #[derive(Debug, Clone)]
 pub struct LoginData {
-    pub store: Backend,
     pub expired_at: Option<Timestamp>,
     pub user_info: Option<UserInfo>,
 }
@@ -21,7 +19,6 @@ pub struct LoginData {
 impl fmt::Display for LoginData {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         writeln!(f, "登录成功。")?;
-        writeln!(f, "凭证存储：{}", self.store)?;
         match &self.expired_at {
             Some(expired_at) => writeln!(f, "会话过期时间：{}", ISO8601(expired_at))?,
             None => writeln!(f, "会话有效期：无过期时间")?,

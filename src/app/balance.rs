@@ -5,7 +5,7 @@ pub mod electricity;
 use crate::app::open_store;
 use crate::auth::{session, store};
 use crate::cli::balance::{BalanceArgs, BalanceCommand};
-use crate::config::{self, Config, CredentialStoreKind};
+use crate::config::{self, app_paths};
 use crate::error::AppError;
 use crate::providers::one::{self, Balance};
 use crate::providers::sdhq;
@@ -17,14 +17,10 @@ pub fn not_configured_error() -> AppError {
     )
 }
 
-pub async fn run(
-    store_kind: Option<CredentialStoreKind>,
-    args: BalanceArgs,
-) -> Result<String, AppError> {
-    let config = Config::resolve(store_kind)?;
-    let credential_store = open_store(&config)?;
+pub async fn run(args: BalanceArgs) -> Result<String, AppError> {
+    let credential_store = open_store();
 
-    let Some(saved) = session::load(credential_store.as_ref()).map_err(store::to_app_error)? else {
+    let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
         return Err(AppError::auth_required("未登录").with_hint("运行 hust auth login"));
     };
     let original_cookies = saved.cookies.clone();
@@ -33,7 +29,7 @@ pub async fn run(
 
     let output = match args.command {
         None => {
-            let electricity_config = config::load_config(&config.config_dir)?
+            let electricity_config = config::load_config(app_paths::config_dir())?
                 .balance
                 .electricity
                 .ok_or_else(not_configured_error)?;
@@ -52,12 +48,12 @@ pub async fn run(
             format!("网费余额：{} 元", fetched.balance.internet_fees)
         }
         Some(BalanceCommand::Electricity(electricity_args)) => {
-            electricity::run(&client, &mut jar, &config, electricity_args).await?
+            electricity::run(&client, &mut jar, electricity_args).await?
         }
     };
 
     if jar != original_cookies {
-        session::update_cookies(credential_store.as_ref(), &jar).map_err(store::to_app_error)?;
+        session::update_cookies(&credential_store, &jar).map_err(store::to_app_error)?;
     }
 
     Ok(output)

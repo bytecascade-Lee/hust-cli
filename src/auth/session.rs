@@ -1,7 +1,7 @@
 //! CAS 会话模型与持久化
 
-use credential_keeper::secrecy::ExposeSecret;
 use jiff::Timestamp;
+use secrecy::ExposeSecret;
 use serde::{Deserialize, Serialize};
 
 use crate::auth::one::UserInfo;
