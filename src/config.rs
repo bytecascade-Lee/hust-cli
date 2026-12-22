@@ -1,6 +1,7 @@
-//! 配置：数据目录、凭据存储选择与本地应用配置
+//! 配置：路径、凭据存储选择与本地应用配置
 
 pub mod app_info;
+pub mod app_paths;
 pub mod electricity;
 pub mod mode;
 
@@ -25,21 +26,21 @@ pub enum CredentialStoreKind {
 
 #[derive(Debug, Clone)]
 pub struct Config {
-    pub data_dir: PathBuf,
+    pub config_dir: PathBuf,
     pub credential_store: CredentialStoreKind,
 }
 
 impl Config {
     pub fn resolve(cli_kind: Option<CredentialStoreKind>) -> Result<Self, AppError> {
-        let data_dir = resolve_data_dir()?;
+        let config_dir = app_paths::config_dir().to_path_buf();
         let credential_store = match cli_kind {
             Some(kind) => kind,
-            // 开发阶段默认落项目 data 目录；发布构建默认优先系统凭据库
+            // 开发阶段默认落文件存储；发布构建默认优先系统凭据库
             None if !mode::IS_PROD => CredentialStoreKind::File,
             None => CredentialStoreKind::Auto,
         };
         Ok(Self {
-            data_dir,
+            config_dir,
             credential_store,
         })
     }
@@ -59,13 +60,13 @@ pub struct BalanceConfig {
     pub electricity: Option<ElectricityConfig>,
 }
 
-pub fn config_path(data_dir: &Path) -> PathBuf {
-    data_dir.join("config.json")
+pub fn config_path(config_dir: &Path) -> PathBuf {
+    config_dir.join("config.json")
 }
 
 /// 读取应用配置；文件不存在时返回默认配置
-pub fn load_config(data_dir: &Path) -> Result<AppConfig, AppError> {
-    let path = config_path(data_dir);
+pub fn load_config(config_dir: &Path) -> Result<AppConfig, AppError> {
+    let path = config_path(config_dir);
     match std::fs::read(&path) {
         Ok(bytes) => {
             if bytes.iter().all(u8::is_ascii_whitespace) {
@@ -84,16 +85,17 @@ pub fn load_config(data_dir: &Path) -> Result<AppConfig, AppError> {
 }
 
 /// 原子写入应用配置
-pub fn save_config(data_dir: &Path, config: &AppConfig) -> Result<(), AppError> {
-    std::fs::create_dir_all(data_dir)
-        .map_err(|e| AppError::config(format!("创建配置目录 {} 失败：{e}", data_dir.display())))?;
+pub fn save_config(config_dir: &Path, config: &AppConfig) -> Result<(), AppError> {
+    std::fs::create_dir_all(config_dir).map_err(|e| {
+        AppError::config(format!("创建配置目录 {} 失败：{e}", config_dir.display()))
+    })?;
     let data = serde_json::to_vec_pretty(config)
         .map_err(|e| AppError::config(format!("序列化配置失败：{e}")))?;
 
-    let mut temp = tempfile::NamedTempFile::new_in(data_dir).map_err(|e| {
+    let mut temp = tempfile::NamedTempFile::new_in(config_dir).map_err(|e| {
         AppError::config(format!(
             "在 {} 创建临时配置文件失败：{e}",
-            data_dir.display()
+            config_dir.display()
         ))
     })?;
     use std::io::Write;
@@ -102,31 +104,14 @@ pub fn save_config(data_dir: &Path, config: &AppConfig) -> Result<(), AppError> 
     temp.as_file()
         .sync_all()
         .map_err(|e| AppError::config(format!("刷新临时配置文件失败：{e}")))?;
-    temp.persist(config_path(data_dir)).map_err(|e| {
+    temp.persist(config_path(config_dir)).map_err(|e| {
         AppError::config(format!(
             "保存配置文件 {} 失败：{}",
-            config_path(data_dir).display(),
+            config_path(config_dir).display(),
             e.error
         ))
     })?;
     Ok(())
-}
-
-/// 解析数据目录：环境变量 > 开发期项目 data 目录 > 系统用户数据目录
-pub fn resolve_data_dir() -> Result<PathBuf, AppError> {
-    if let Some(home) = std::env::var_os("HUST_CLI_HOME")
-        && !home.is_empty()
-    {
-        return Ok(PathBuf::from(home));
-    }
-    if !mode::IS_PROD {
-        return Ok(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data"));
-    }
-    dirs::data_dir()
-        .map(|dir| dir.join("hust-cli-rs"))
-        .ok_or_else(|| {
-            AppError::config("无法确定用户数据目录").with_hint("通过 HUST_CLI_HOME 指定数据目录")
-        })
 }
 
 #[cfg(test)]
@@ -149,28 +134,28 @@ mod tests {
 
     #[test]
     fn loads_default_when_config_missing() {
-        let dir = tempfile::tempdir().expect("创建临时目录");
-        let config = load_config(dir.path()).expect("读取默认配置");
+        let dir = app_paths::test_subdir("config_loads_default_when_missing");
+        let config = load_config(&dir).expect("读取默认配置");
         assert!(config.balance.electricity.is_none());
     }
 
     #[test]
     fn saves_and_loads_nested_balance_electricity_config() {
-        let dir = tempfile::tempdir().expect("创建临时目录");
+        let dir = app_paths::test_subdir("config_saves_and_loads_nested_balance_electricity");
         let config = AppConfig {
             balance: BalanceConfig {
                 electricity: Some(sample_electricity()),
             },
         };
-        save_config(dir.path(), &config).expect("保存配置");
+        save_config(&dir, &config).expect("保存配置");
 
-        let raw = std::fs::read_to_string(config_path(dir.path())).expect("读取配置文件");
+        let raw = std::fs::read_to_string(config_path(&dir)).expect("读取配置文件");
         let json: serde_json::Value = serde_json::from_str(&raw).expect("解析 JSON");
         assert!(json.get("balance").is_some());
         assert!(json["balance"].get("electricity").is_some());
         assert!(json.get("electricity").is_none());
 
-        let loaded = load_config(dir.path()).expect("重新读取配置");
+        let loaded = load_config(&dir).expect("重新读取配置");
         assert_eq!(loaded, config);
     }
 }
