@@ -52,32 +52,11 @@ pub fn load_config(config_dir: &Path) -> Result<AppConfig, AppError> {
 
 /// 原子写入应用配置
 pub fn save_config(config_dir: &Path, config: &AppConfig) -> Result<(), AppError> {
-    std::fs::create_dir_all(config_dir).map_err(|e| {
-        AppError::config(format!("创建配置目录 {} 失败：{e}", config_dir.display()))
-    })?;
     let data = serde_json::to_vec_pretty(config)
         .map_err(|e| AppError::config(format!("序列化配置失败：{e}")))?;
-
-    let mut temp = tempfile::NamedTempFile::new_in(config_dir).map_err(|e| {
-        AppError::config(format!(
-            "在 {} 创建临时配置文件失败：{e}",
-            config_dir.display()
-        ))
-    })?;
-    use std::io::Write;
-    temp.write_all(&data)
-        .map_err(|e| AppError::config(format!("写入临时配置文件失败：{e}")))?;
-    temp.as_file()
-        .sync_all()
-        .map_err(|e| AppError::config(format!("刷新临时配置文件失败：{e}")))?;
-    temp.persist(config_path(config_dir)).map_err(|e| {
-        AppError::config(format!(
-            "保存配置文件 {} 失败：{}",
-            config_path(config_dir).display(),
-            e.error
-        ))
-    })?;
-    Ok(())
+    let path = config_path(config_dir);
+    app_paths::write_atomic(&path, &data)
+        .map_err(|e| AppError::config(format!("保存配置文件 {} 失败：{e}", path.display())))
 }
 
 #[cfg(test)]
