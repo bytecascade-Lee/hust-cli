@@ -10,12 +10,22 @@ fn info_prints_build_metadata() {
 
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains(&format!("版本：{}", env!("CARGO_PKG_VERSION"))));
-    assert!(stdout.contains("目标："));
-    assert!(stdout.contains("系统："));
-    assert!(stdout.contains("架构："));
-    assert!(stdout.contains("分支："));
-    assert!(stdout.contains("提交："));
-    assert!(stdout.contains("提交时间："));
-    assert!(stdout.contains("构建时间："));
+    assert!(
+        stdout.contains(env!("CARGO_PKG_VERSION")),
+        "stdout: {stdout}"
+    );
+    for key in [
+        "version",
+        "commit",
+        "commit_time",
+        "build_time",
+        "target",
+        "mode",
+    ] {
+        let present = stdout
+            .lines()
+            .filter_map(|line| line.split_once(':'))
+            .any(|(name, _)| name.trim() == key);
+        assert!(present, "缺少 {key}：{stdout}");
+    }
 }
