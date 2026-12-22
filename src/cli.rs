@@ -41,4 +41,6 @@ pub enum Command {
     Schedule(ScheduleArgs),
     /// 查询成绩
     Grade(GradeArgs),
+    /// 显示版本与构建信息
+    Info,
 }
