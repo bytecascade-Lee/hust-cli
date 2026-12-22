@@ -6,7 +6,6 @@ use crate::app::open_store;
 use crate::auth::{session, store};
 use crate::cli::grade::{GradeArgs, GradeCommand};
 use crate::common::time;
-use crate::config::{Config, CredentialStoreKind};
 use crate::error::AppError;
 use crate::providers::mhub::grade as grade_provider;
 use crate::providers::mhub::grade::{
@@ -14,14 +13,10 @@ use crate::providers::mhub::grade::{
 };
 use crate::state::http::HttpClient;
 
-pub async fn run(
-    store_kind: Option<CredentialStoreKind>,
-    args: GradeArgs,
-) -> Result<String, AppError> {
-    let config = Config::resolve(store_kind)?;
-    let credential_store = open_store(&config)?;
+pub async fn run(args: GradeArgs) -> Result<String, AppError> {
+    let credential_store = open_store();
 
-    let Some(saved) = session::load(credential_store.as_ref()).map_err(store::to_app_error)? else {
+    let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
         return Err(AppError::auth_required("未登录").with_hint("运行 hust auth login"));
     };
     let original_cookies = saved.cookies.clone();
@@ -55,7 +50,7 @@ pub async fn run(
     };
 
     if jar != original_cookies {
-        session::update_cookies(credential_store.as_ref(), &jar).map_err(store::to_app_error)?;
+        session::update_cookies(&credential_store, &jar).map_err(store::to_app_error)?;
     }
 
     Ok(output)
