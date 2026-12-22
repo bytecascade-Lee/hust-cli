@@ -94,8 +94,7 @@ async fn mount_mhub_login(server: &MockServer, session_cookie: &str) {
 
 fn hust(home: &std::path::Path) -> Command {
     let mut cmd = Command::cargo_bin("hust").expect("hust 二进制");
-    cmd.env("HUST_CLI_HOME", home)
-        .env_remove("HUST_CLI_CREDENTIAL_STORE");
+    cmd.env("HUST_CLI_HOME", home);
     cmd
 }
 
