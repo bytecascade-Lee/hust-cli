@@ -98,8 +98,8 @@ mod tests {
 
     #[test]
     fn session_round_trips_through_file_store() {
-        let dir = tempfile::tempdir().expect("创建临时目录");
-        let store = FileStore::new(dir.path());
+        let dir = crate::config::app_paths::test_subdir("session_round_trips_through_file_store");
+        let store = FileStore::new(&dir);
         let mut jar = CookieJar::new();
         jar.ingest_set_cookie_at(
             &Url::parse("https://pass.hust.edu.cn/cas/login").expect("解析 URL"),
@@ -127,8 +127,9 @@ mod tests {
 
     #[test]
     fn old_session_without_user_info_still_loads() {
-        let dir = tempfile::tempdir().expect("创建临时目录");
-        let store = FileStore::new(dir.path());
+        let dir =
+            crate::config::app_paths::test_subdir("old_session_without_user_info_still_loads");
+        let store = FileStore::new(&dir);
         let old = r#"{
             "version": 1,
             "saved_at": "2026-12-20T17:59:14.563Z",
@@ -143,8 +144,8 @@ mod tests {
 
     #[test]
     fn update_cookies_preserves_user_info() {
-        let dir = tempfile::tempdir().expect("创建临时目录");
-        let store = FileStore::new(dir.path());
+        let dir = crate::config::app_paths::test_subdir("update_cookies_preserves_user_info");
+        let store = FileStore::new(&dir);
         let mut jar = CookieJar::new();
         jar.ingest_set_cookie_at(
             &Url::parse("https://pass.hust.edu.cn/cas/login").expect("解析 URL"),
@@ -175,8 +176,8 @@ mod tests {
 
     #[test]
     fn load_missing_returns_none() {
-        let dir = tempfile::tempdir().expect("创建临时目录");
-        let store = FileStore::new(dir.path());
+        let dir = crate::config::app_paths::test_subdir("load_missing_returns_none");
+        let store = FileStore::new(&dir);
         assert!(load(&store).expect("读取会话").is_none());
     }
 }
