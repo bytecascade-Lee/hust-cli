@@ -24,6 +24,7 @@ sm2 = "0.14"
 sm3 = "0.5"
 rust_decimal = "1"
 scraper = "0.24"
+semver = { version = "1", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tempfile = "3"
