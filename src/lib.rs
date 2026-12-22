@@ -6,6 +6,7 @@ pub mod cli;
 pub mod common;
 pub mod config;
 pub mod error;
+pub mod logger;
 pub mod output;
 pub mod providers;
 pub mod state;
