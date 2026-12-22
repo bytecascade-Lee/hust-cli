@@ -6,7 +6,6 @@ pub mod exam;
 pub mod grade;
 pub mod schedule;
 
-use crate::config::CredentialStoreKind;
 use auth::AuthArgs;
 use balance::BalanceArgs;
 use clap::{Parser, Subcommand};
@@ -20,10 +19,6 @@ pub struct CLI {
     /// 输出机器可读的 JSON（暂未实现）
     #[arg(long, global = true)]
     pub json: bool,
-
-    /// 凭证存储后端
-    #[arg(long, global = true, value_enum, env = "HUST_CLI_CREDENTIAL_STORE")]
-    pub credential_store: Option<CredentialStoreKind>,
 
     #[command(subcommand)]
     pub command: Command,
