@@ -5,7 +5,7 @@
 测试入口
 
 顺序执行：
-    Rust 测试
+    刷新生成物 -> Rust 测试
 
 用法:
     uv run ./scripts/test.py -t x86_64-pc-windows-msvc
@@ -17,6 +17,7 @@ import sys
 from collections.abc import Callable
 
 from cli import cargo, rustc
+from codegen import CodegenError, generate_all
 from common import gate
 from common.entity.target import Target, UnsupportedTargetError
 from common.enums.action import Action
@@ -37,6 +38,11 @@ def main(*, is_interrupted: Callable[[], bool] = never_interrupted) -> int:
     _ = gate.ensure(target, Action.TEST, host=rustc.host_target())
 
     info(f"目标三元组: {target.triple!r}")
+
+    generate_all()
+    if is_interrupted():
+        return 0
+
     info(f"运行 Rust 测试（{target.triple}）")
     _ = cargo.test(target)
     if is_interrupted():
@@ -51,6 +57,7 @@ if __name__ == "__main__":
         try:
             sys.exit(main(is_interrupted=is_interrupted))
         except (
+            CodegenError,
             gate.GateError,
             rustc.RustcError,
             cargo.CargoError,

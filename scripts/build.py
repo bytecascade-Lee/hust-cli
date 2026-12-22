@@ -2,7 +2,7 @@
 # -*- coding: UTF-8 -*-
 
 """
-构建入口：同步版本 -> cargo 构建 -> 打包 zip -> 还原版本 -> 汇总 -> 签名 + sha256 -> 产物记录
+构建入口：同步版本 -> 代码生成 -> cargo 构建 -> 打包 zip -> 还原版本 -> 汇总 -> 签名 + sha256 -> 产物记录
 
 用法:
     uv run ./scripts/build.py -v 0.4.0 -t x86_64-pc-windows-msvc -m local
@@ -17,6 +17,7 @@ from pathlib import Path
 
 from build import artifact_manifest, builder, hasher, metadata, packager, signer, version_files
 from cli import cargo, git, rustc, tauri
+from codegen import CodegenError, generate_all
 from common import gate, support
 from common.constant.paths import ASSETS_DIR, LOCAL_RELEASE_DIR
 from common.entity.target import Target, UnsupportedTargetError
@@ -95,12 +96,14 @@ def main(*, is_interrupted: Callable[[], bool] = never_interrupted) -> int:
     try:
         # 1 同步版本号
         version_files.sync(version)
-        # 2 执行构建
+        # 2 代码生成
+        generate_all()
+        # 3 执行构建
         builder.build(target)
-        # 3 生成压缩包
+        # 4 生成压缩包
         artifacts = package(version, target, build_mode=mode)
     finally:
-        # 4 还原版本号
+        # 5 还原版本号
         version_files.restore()
 
     # 中断若落在构建 / 打包期间，版本号已还原，不要再汇总与签名（后者会写 assets/）
@@ -125,6 +128,7 @@ if __name__ == "__main__":
             sys.exit(main(is_interrupted=is_interrupted))
         except (
             BuildError,
+            CodegenError,
             VersionError,
             gate.GateError,
             git.GitError,
