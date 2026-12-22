@@ -33,7 +33,7 @@ pub async fn run(
 
     let output = match args.command {
         None => {
-            let electricity_config = config::load_config(&config.data_dir)?
+            let electricity_config = config::load_config(&config.config_dir)?
                 .balance
                 .electricity
                 .ok_or_else(not_configured_error)?;

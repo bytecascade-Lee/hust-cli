@@ -15,7 +15,7 @@ use crate::error::AppError;
 
 /// 按配置打开凭据存储，系统凭据库回退时输出警告
 pub(crate) fn open_store(config: &Config) -> Result<Box<dyn CredentialStore>, AppError> {
-    let opened = store::open(config.credential_store, &config.data_dir)?;
+    let opened = store::open(config.credential_store, &config.config_dir)?;
     if let Some(warning) = &opened.warning {
         eprintln!("警告：{warning}");
     }
