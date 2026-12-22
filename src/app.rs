@@ -7,34 +7,29 @@ pub mod grade;
 pub mod info;
 pub mod schedule;
 
-use crate::auth::store::{self, CredentialStore};
+use crate::auth::store::file::FileStore;
 use crate::cli::auth::AuthCommand;
 use crate::cli::{CLI, Command};
-use crate::config::Config;
+use crate::config::app_paths;
 use crate::error::AppError;
 
-/// 按配置打开凭据存储，系统凭据库回退时输出警告
-pub(crate) fn open_store(config: &Config) -> Result<Box<dyn CredentialStore>, AppError> {
-    let opened = store::open(config.credential_store, &config.config_dir)?;
-    if let Some(warning) = &opened.warning {
-        eprintln!("警告：{warning}");
-    }
-    Ok(opened.store)
+/// 打开配置文件同目录下的文件凭据存储
+pub(crate) fn open_store() -> FileStore {
+    FileStore::new(app_paths::config_dir())
 }
 
 pub async fn run(cli: CLI) -> Result<String, AppError> {
-    let store_kind = cli.credential_store;
     match cli.command {
         Command::Auth(args) => match args.command {
-            AuthCommand::Login(args) => auth::login(store_kind, args).await,
-            AuthCommand::Qr(args) => auth::qr(store_kind, args).await,
-            AuthCommand::Status => auth::status(store_kind).await,
-            AuthCommand::Logout => auth::logout(store_kind).await,
+            AuthCommand::Login(args) => auth::login(args).await,
+            AuthCommand::Qr(args) => auth::qr(args).await,
+            AuthCommand::Status => auth::status().await,
+            AuthCommand::Logout => auth::logout().await,
         },
-        Command::Balance(args) => balance::run(store_kind, args).await,
-        Command::Exam(args) => exam::run(store_kind, args).await,
-        Command::Schedule(args) => schedule::run(store_kind, args).await,
-        Command::Grade(args) => grade::run(store_kind, args).await,
+        Command::Balance(args) => balance::run(args).await,
+        Command::Exam(args) => exam::run(args).await,
+        Command::Schedule(args) => schedule::run(args).await,
+        Command::Grade(args) => grade::run(args).await,
         Command::Info => Ok(info::run()),
     }
 }
