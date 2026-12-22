@@ -1,7 +1,10 @@
 //! 应用路径：项目根目录、用户数据目录与各类子目录
 
 use std::env;
+use std::ffi::OsString;
 use std::fmt;
+use std::fs::{self, OpenOptions};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
@@ -17,7 +20,6 @@ use crate::config::mode;
 const ROOT_MARKER: &str = "Cargo.toml";
 
 /// 用户目录下的应用数据根目录名
-#[cfg(not(test))]
 const USER_ROOT_NAME: &str = ".hust-cli";
 
 /// 覆盖用户数据根目录的环境变量
@@ -79,7 +81,7 @@ static PATHS: LazyLock<AppPaths> = LazyLock::new(|| {
     let form = detect_form();
     let binary_path = detect_binary_path();
     let root_dir = detect_root_dir(form, &binary_path);
-    let user_root_dir = detect_user_root(&root_dir);
+    let user_root_dir = detect_user_root(&root_dir, form);
 
     #[cfg(test)]
     record_test_run(&user_root_dir);
@@ -121,31 +123,32 @@ fn detect_root_dir(form: AppForm, binary_path: &Path) -> PathBuf {
     }
 }
 
-/// 解析用户数据根目录：`HUST_CLI_HOME` > `~/.hust-cli`
+/// 解析用户数据根目录：`HUST_CLI_HOME` > 开发态项目 `data` > 发布态 `~/.hust-cli`
 #[cfg(not(test))]
-fn detect_user_root(_root_dir: &Path) -> PathBuf {
-    resolve_user_root()
+fn detect_user_root(root_dir: &Path, form: AppForm) -> PathBuf {
+    if let Some(home) = env::var_os(HOME_ENV).filter(|value| !value.is_empty()) {
+        return PathBuf::from(home);
+    }
+    default_user_root(form, root_dir)
 }
 
 /// 测试态统一放到项目 `data/tests/test-<uuid[..8]>`
 #[cfg(test)]
-fn detect_user_root(root_dir: &Path) -> PathBuf {
+fn detect_user_root(root_dir: &Path, _form: AppForm) -> PathBuf {
     root_dir.join("data/tests").join(format!(
         "test-{}",
         &TEST_RUN_ID.as_str()[..TEST_RUN_ID_SHORT_LEN]
     ))
 }
 
-#[cfg(not(test))]
-fn resolve_user_root() -> PathBuf {
-    if let Some(home) = env::var_os(HOME_ENV)
-        && !home.is_empty()
-    {
-        return PathBuf::from(home);
+/// 按运行形态解析默认用户数据根目录
+fn default_user_root(form: AppForm, root_dir: &Path) -> PathBuf {
+    match form {
+        AppForm::Develop => root_dir.join("data"),
+        AppForm::Production => dirs::home_dir()
+            .map(|home| home.join(USER_ROOT_NAME))
+            .expect("无法确定用户主目录，可通过 HUST_CLI_HOME 指定数据目录"),
     }
-    dirs::home_dir()
-        .map(|home| home.join(USER_ROOT_NAME))
-        .expect("无法确定用户主目录，可通过 HUST_CLI_HOME 指定数据目录")
 }
 
 /// 测试态一次测试运行的标识
@@ -245,6 +248,48 @@ fn build_paths(
             AppForm::Production => root_dir.to_path_buf(),
         },
     }
+}
+
+/// 原子写入文件：同目录创建临时文件，写完并刷新后重命名覆盖目标
+///
+/// Unix 下临时文件权限设置为 `0600`。
+pub fn write_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
+    let parent = path
+        .parent()
+        .filter(|dir| !dir.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    fs::create_dir_all(parent)?;
+
+    let file_name = path
+        .file_name()
+        .map_or_else(|| OsString::from("hust"), OsString::from);
+    let mut temp_name = OsString::from(".");
+    temp_name.push(&file_name);
+    temp_name.push(format!(".{}.tmp", uuid::Uuid::new_v4().simple()));
+    let temp_path = parent.join(temp_name);
+
+    let result = write_temp_and_rename(&temp_path, path, data);
+    if result.is_err() {
+        let _ = fs::remove_file(&temp_path);
+    }
+    result
+}
+
+/// 写入临时文件并重命名到目标路径
+fn write_temp_and_rename(temp_path: &Path, target: &Path, data: &[u8]) -> io::Result<()> {
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(temp_path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        file.set_permissions(fs::Permissions::from_mode(0o600))?;
+    }
+    file.write_all(data)?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(temp_path, target)
 }
 
 /// 获取当前可执行文件路径
@@ -359,6 +404,32 @@ mod tests {
         assert_eq!(paths.temp_dir, user_root.join("temp"));
         assert_eq!(paths.logs_dir, user_root.join("logs"));
         assert_eq!(paths.resources_dir, root_dir.join("resources"));
+    }
+
+    #[test]
+    fn develop_user_root_is_project_data() {
+        let root_dir = Path::new("/tmp/project");
+        assert_eq!(
+            default_user_root(AppForm::Develop, root_dir),
+            root_dir.join("data")
+        );
+    }
+
+    #[test]
+    fn write_atomic_overwrites_and_cleans_temp_files() {
+        let dir = test_subdir("write_atomic_overwrites_and_cleans_temp_files");
+        let target = dir.join("nested").join("file.txt");
+
+        write_atomic(&target, b"old").expect("首次写入");
+        write_atomic(&target, b"new").expect("覆盖写入");
+        assert_eq!(fs::read(&target).expect("读取目标文件"), b"new");
+
+        let entries: Vec<_> = fs::read_dir(target.parent().expect("目标父目录"))
+            .expect("读取目录")
+            .filter_map(Result::ok)
+            .map(|entry| entry.file_name())
+            .collect();
+        assert_eq!(entries, vec![OsString::from("file.txt")]);
     }
 
     #[test]
