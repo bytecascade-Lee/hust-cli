@@ -4,9 +4,9 @@ use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use credential_keeper::secrecy::SecretString;
+use secrecy::SecretString;
 
-use crate::auth::store::{Backend, CredentialStore, StoreError};
+use crate::auth::store::{CredentialStore, StoreError};
 
 pub struct FileStore {
     path: PathBuf,
@@ -98,16 +98,12 @@ impl CredentialStore for FileStore {
         }
         Ok(())
     }
-
-    fn backend(&self) -> Backend {
-        Backend::File
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use credential_keeper::secrecy::ExposeSecret;
+    use secrecy::ExposeSecret;
 
     #[test]
     fn file_store_roundtrip_and_delete() {
