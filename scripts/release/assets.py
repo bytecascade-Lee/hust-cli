@@ -36,7 +36,7 @@ def _expected(mode: Mode) -> dict[str, frozenset[Kind]]:
     """该模式必须产出的载荷：目标三元组 -> 载荷集合"""
     match mode:
         case Mode.CI:
-            entries = support.pipeline_entries()
+            entries = support.release_entries()
             kinds = support.RELEASE_KINDS
         case Mode.LOCAL:
             entries = support.entries(Action.BUILD)
