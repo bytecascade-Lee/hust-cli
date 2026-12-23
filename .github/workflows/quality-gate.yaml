@@ -1,0 +1,77 @@
+name: Quality Gate
+
+on:
+    push:
+        branches:
+            - develop
+            - master
+        paths-ignore:
+            - '**.md'
+            - 'docs/**'
+            - 'LICENSE'
+    pull_request:
+        branches:
+            - develop
+            - master
+        paths-ignore:
+            - '**.md'
+            - 'docs/**'
+            - 'LICENSE'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+env:
+    PYTHONIOENCODING: utf-8
+    PYTHONPATH: ${{ github.workspace }}/scripts
+    FORCE_COLOR: 1
+
+# 同一分支不断 push 只留最后一次
+concurrency:
+    group: quality-gate-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    verify:
+        name: Check and test (${{ matrix.target }})
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 45
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    -   target: x86_64-pc-windows-msvc
+                        runner: windows-latest
+                        os: windows
+                        arch: x86_64
+                    -   target: x86_64-apple-darwin
+                        runner: macos-15-intel
+                        os: macos
+                        arch: x86_64
+                    -   target: x86_64-unknown-linux-gnu
+                        runner: ubuntu-latest
+                        os: linux
+                        arch: x86_64
+        steps:
+            -   name: Check out repository
+                uses: actions/checkout@v7
+
+            -   name: Prepare platform
+                uses: ./.github/actions/platform
+                with:
+                    os: ${{ matrix.os }}
+                    arch: ${{ matrix.arch }}
+
+            -   name: Set up toolchains
+                uses: ./.github/actions/setup
+                with:
+                    uv: true
+                    rust: true
+                    target: ${{ matrix.target }}
+
+            -   name: Run checks
+                run: uv run --frozen ./scripts/check.py -t ${{ matrix.target }}
+
+            -   name: Run tests
+                run: uv run --frozen ./scripts/test.py -t ${{ matrix.target }} -m ci
