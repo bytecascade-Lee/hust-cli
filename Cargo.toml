@@ -8,6 +8,7 @@ name = "hust"
 path = "src/main.rs"
 
 [dependencies]
+anstyle = "1"
 base64 = "0.22"
 clap = { version = "4", features = ["derive", "env", "wrap_help"] }
 cookie = "0.18"
@@ -16,6 +17,7 @@ getrandom = { version = "0.4", features = ["sys_rng"] }
 hex = "0.4"
 image = { version = "0.25", default-features = false, features = ["png"] }
 jiff = "1.1"
+nf-icons = "0.1"
 quick-xml = { version = "0.37", features = ["serialize"] }
 qrcode = { version = "0.15", default-features = false, features = ["std", "image"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip"] }
@@ -27,11 +29,13 @@ secrecy = "0.10"
 semver = { version = "1", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+terminal_size = "0.4"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
 tracing = "0.1"
 tracing-core = "0.1"
 tracing-log = "0.2"
 tracing-subscriber = { version = "0.3", features = ["fmt"] }
+unicode-width = "0.2"
 url = "2"
 uuid = { version = "1.29", features = ["v4", "serde"] }
 
