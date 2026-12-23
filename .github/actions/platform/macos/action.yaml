@@ -1,0 +1,14 @@
+name: Prepare macOS
+description: macOS 平台的系统级准备
+
+inputs:
+    arch:
+        description: 目标架构
+        required: true
+
+runs:
+    using: composite
+    steps:
+        -   name: No system dependencies required
+            shell: bash
+            run: echo "macOS 无需为目标架构：${{ inputs.arch }} 额外系统依赖。"

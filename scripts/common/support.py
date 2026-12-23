@@ -16,7 +16,7 @@ class SupportTableError(Exception):
     """支持表自身的注册错误（重复、空集合、运行器与目标 OS 不匹配等）"""
 
 
-_ALL_ACTIONS = frozenset({Action.BUILD, Action.RELEASE, Action.TEST, Action.CHECK})
+_ALL_ACTIONS = frozenset({Action.BUILD, Action.RELEASE, Action.TEST, Action.CHECK, Action.DEV})
 
 SUPPORTED_TARGETS: tuple[SupportedTarget, ...] = (
     SupportedTarget(
@@ -35,7 +35,7 @@ SUPPORTED_TARGETS: tuple[SupportedTarget, ...] = (
         target=Target("x86_64-apple-darwin"),
         actions=_ALL_ACTIONS,
         kinds=frozenset({Kind.PORTABLE}),
-        runner="macos-13",
+        runner="macos-15-intel",
     ),
     SupportedTarget(
         target=Target("aarch64-apple-darwin"),
@@ -63,8 +63,14 @@ _BY_TRIPLE: dict[str, SupportedTarget] = {entry.target.triple: entry for entry i
 RELEASE_KINDS: frozenset[Kind] = frozenset(kind for kind in Kind if not kind.local_only)
 LOCAL_KINDS: frozenset[Kind] = RELEASE_KINDS | {kind for kind in Kind if kind.local_only}
 
-# CI 构建 + 发布管线要求目标同时开放 Build 与 Release 两个动作
-PIPELINE_ACTIONS: frozenset[Action] = frozenset({Action.BUILD, Action.RELEASE})
+# 发布门禁要求目标同时开放 Build 与 Release 两个动作
+RELEASE_ACTIONS: frozenset[Action] = frozenset({Action.BUILD, Action.RELEASE})
+
+# 质量门禁要求目标开放 Check 与 Test
+QUALITY_ACTIONS: frozenset[Action] = frozenset({Action.CHECK, Action.TEST})
+
+# 质量门禁暂不覆盖的目标：windows-latest 为 x64 运行器，暂未接入原生 arm64 Windows 运行器
+_QUALITY_EXCLUDED_TARGETS: frozenset[str] = frozenset({"aarch64-pc-windows-msvc"})
 
 # runner 前缀必须与目标 OS 一致
 _RUNNER_PREFIXES: dict[OS, str] = {
@@ -103,6 +109,11 @@ def validate() -> None:
             )
             raise SupportTableError(message)
 
+    unknown_excluded = _QUALITY_EXCLUDED_TARGETS - seen
+    if unknown_excluded:
+        names = join_repr(sorted(unknown_excluded))
+        raise SupportTableError(f"质量门禁排除表包含未注册的目标: {names}")
+
 
 def get(target: Target) -> SupportedTarget | None:
     """按 Target 查找，未注册返回 None"""
@@ -123,9 +134,18 @@ def entries(action: Action) -> tuple[SupportedTarget, ...]:
     return tuple(entry for entry in SUPPORTED_TARGETS if entry.supports(action))
 
 
-def pipeline_entries() -> tuple[SupportedTarget, ...]:
-    """CI 矩阵与 release 发现下，同时开放 BUILD 与 RELEASE 的注册项"""
-    return tuple(entry for entry in SUPPORTED_TARGETS if entry.actions >= PIPELINE_ACTIONS)
+def release_entries() -> tuple[SupportedTarget, ...]:
+    """release门禁矩阵：同时开放 BUILD 与 RELEASE 的注册项"""
+    return tuple(entry for entry in SUPPORTED_TARGETS if entry.actions >= RELEASE_ACTIONS)
+
+
+def quality_entries() -> tuple[SupportedTarget, ...]:
+    """质量门禁矩阵：开放 CHECK/TEST 且不在排除表中的注册项"""
+    return tuple(
+        entry
+        for entry in SUPPORTED_TARGETS
+        if entry.actions >= QUALITY_ACTIONS and entry.target.triple not in _QUALITY_EXCLUDED_TARGETS
+    )
 
 
 def targets(action: Action) -> tuple[Target, ...]:

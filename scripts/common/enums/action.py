@@ -19,3 +19,4 @@ class Action(StrEnum):
     RELEASE = "release"
     TEST = "test"
     CHECK = "check"
+    DEV = "dev"

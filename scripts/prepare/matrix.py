@@ -8,18 +8,17 @@
 import json
 
 from common import support
+from common.entity.target import SupportedTarget
 
 
 class MatrixError(Exception):
     """构建矩阵生成失败"""
 
 
-def build_matrix() -> str:
-    """每个条目包含 target / os / runner / arch，返回渲染为 1 行的 json 字符串"""
-    entries = support.pipeline_entries()
+def _render(entries: tuple[SupportedTarget, ...], empty_message: str) -> str:
+    """把支持表条目渲染为 matrix 所需的单行 JSON，每个条目包含 target / os / runner / arch"""
     if not entries:
-        raise MatrixError("支持表中没有同时开放 BUILD 与 RELEASE 的目标")
-
+        raise MatrixError(empty_message)
     matrix = [
         {
             "target": entry.target.triple,
@@ -30,3 +29,13 @@ def build_matrix() -> str:
         for entry in entries
     ]
     return json.dumps(matrix, ensure_ascii=False, separators=(",", ":"))
+
+
+def build_release_matrix() -> str:
+    """生成发布门禁矩阵"""
+    return _render(support.release_entries(), "支持表中没有同时开放 BUILD 与 RELEASE 的目标")
+
+
+def build_quality_matrix() -> str:
+    """生成质量门禁矩阵"""
+    return _render(support.quality_entries(), "支持表中没有开放 CHECK/TEST 的目标")
