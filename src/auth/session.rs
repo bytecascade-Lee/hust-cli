@@ -11,7 +11,7 @@ use crate::state::cookies::CookieJar;
 
 /// 凭据存储中会话对应的键
 pub const SESSION_KEY: &str = "session:cas";
-pub const SESSION_VERSION: u32 = 2;
+pub const SESSION_VERSION: u32 = 1;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CasSession {
