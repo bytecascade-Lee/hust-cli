@@ -21,12 +21,13 @@ import sys
 
 from common.entity.version import Version, VersionError
 from common.logger import error, info, warning
-from prepare.matrix import MatrixError, build_release_matrix, build_quality_matrix
+from prepare.matrix import MatrixError, build_quality_matrix, build_release_matrix
 from util.sigint import graceful_sigint
 
 
 class PrepareError(Exception):
     """CI 准备错误"""
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="CI 准备：版本校验与构建矩阵生成")

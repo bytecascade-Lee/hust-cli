@@ -38,4 +38,4 @@ def build_release_matrix() -> str:
 
 def build_quality_matrix() -> str:
     """生成质量门禁矩阵"""
-    return _render(support.quality_entries(), "支持表中没有可原生执行 CHECK/TEST 的目标")
+    return _render(support.quality_entries(), "支持表中没有开放 CHECK/TEST 的目标")
