@@ -25,6 +25,25 @@ pub enum AuthCommand {
     Logout,
 }
 
+impl AuthCommand {
+    pub fn id(&self) -> &'static str {
+        match self {
+            AuthCommand::Login(_) => "auth.login",
+            AuthCommand::Qr(_) => "auth.qr",
+            AuthCommand::Status => "auth.status",
+            AuthCommand::Logout => "auth.logout",
+        }
+    }
+
+    pub fn source(&self) -> &'static str {
+        match self {
+            AuthCommand::Logout => "local",
+            AuthCommand::Qr(args) if args.uuid.is_none() => "local",
+            _ => "live",
+        }
+    }
+}
+
 #[derive(Debug, Args)]
 pub struct LoginArgs {
     /// 二维码渲染格式

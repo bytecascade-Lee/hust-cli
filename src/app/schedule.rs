@@ -7,10 +7,11 @@ use crate::auth::{session, store};
 use crate::cli::schedule::{ScheduleArgs, ScheduleCommand};
 use crate::common::time;
 use crate::error::AppError;
+use crate::output::{Hint, HintLevel, Table, Type};
 use crate::providers::hubs::schedule::{self, Course, SemesterWeek, Weekday};
 use crate::state::http::HttpClient;
 
-pub async fn run(args: ScheduleArgs) -> Result<String, AppError> {
+pub async fn run(args: ScheduleArgs) -> Result<Type, AppError> {
     let credential_store = open_store();
 
     let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
@@ -30,12 +31,12 @@ pub async fn run(args: ScheduleArgs) -> Result<String, AppError> {
         None => {
             let date = date.unwrap_or_else(time::today);
             let courses = schedule::fetch_schedule_by_date(&client, &mut jar, date).await?;
-            format_daily(&courses, date)
+            daily_table(&courses, date)
         }
         Some(ScheduleCommand::Today(today)) => {
             let date = today.date.or(date).unwrap_or_else(time::today);
             let courses = schedule::fetch_schedule_by_date(&client, &mut jar, date).await?;
-            format_daily(&courses, date)
+            daily_table(&courses, date)
         }
         Some(ScheduleCommand::Week(week_args)) => {
             let mut semester_code = semester;
@@ -53,7 +54,7 @@ pub async fn run(args: ScheduleArgs) -> Result<String, AppError> {
             let week = week.ok_or_else(|| AppError::other("无法确定当前周"))?;
             let courses =
                 schedule::fetch_schedule_by_week(&client, &mut jar, &semester_code, week).await?;
-            format_weekly(&courses, week)
+            weekly_table(&courses, week)
         }
         Some(ScheduleCommand::Semester) => {
             let semester_code = match semester {
@@ -66,7 +67,7 @@ pub async fn run(args: ScheduleArgs) -> Result<String, AppError> {
             };
             let weeks =
                 schedule::fetch_schedule_by_semester(&client, &mut jar, &semester_code).await?;
-            format_semester(&weeks)
+            semester_table(&weeks)
         }
     };
 
@@ -82,101 +83,85 @@ fn non_empty(value: &Option<String>) -> Option<&str> {
 }
 
 fn classroom_or_default(value: &Option<String>) -> &str {
-    non_empty(value).unwrap_or("未知")
+    non_empty(value).unwrap_or("-")
 }
 
-fn format_daily(courses: &[Course], date: Date) -> String {
+fn daily_table(courses: &[Course], date: Date) -> Type {
     if courses.is_empty() {
-        return format!("{date} 无课程安排。");
+        return Hint::new(HintLevel::Info, format!("{date} 无课程安排。")).into();
     }
 
-    let mut out = format!("日期：{date}\n");
+    let mut table = Table::new(
+        format!("课表 · {date}"),
+        ["节次", "课程", "教室", "教师", "周次", "方式"],
+    )
+    .index(1);
     for course in courses {
-        out.push_str(&format!(
-            "\n节次：{}（{}）\n",
-            course.section,
-            course.weekday.chinese()
-        ));
-        out.push_str(&format!("课程：{}\n", course.course_name));
-        out.push_str(&format!(
-            "教室：{}\n",
-            classroom_or_default(&course.classroom)
-        ));
-        if let Some(teacher) = non_empty(&course.teacher) {
-            out.push_str(&format!("教师：{teacher}\n"));
-        }
-        if let Some(week_range) = non_empty(&course.week_range) {
-            out.push_str(&format!("周次：{week_range}\n"));
-        }
-        if let Some(mode) = non_empty(&course.teaching_mode) {
-            out.push_str(&format!("授课方式：{mode}\n"));
-        }
+        table.push_row([
+            course.section.clone(),
+            course.course_name.clone(),
+            classroom_or_default(&course.classroom).to_owned(),
+            non_empty(&course.teacher).unwrap_or("-").to_owned(),
+            non_empty(&course.week_range).unwrap_or("-").to_owned(),
+            non_empty(&course.teaching_mode).unwrap_or("-").to_owned(),
+        ]);
     }
-    out
+    table.into()
 }
 
-fn format_weekly(courses: &[Course], week: u32) -> String {
+fn weekly_table(courses: &[Course], week: u32) -> Type {
     if courses.is_empty() {
-        return format!("第 {week} 周无课程安排。");
+        return Hint::new(HintLevel::Info, format!("第 {week} 周无课程安排。")).into();
     }
 
-    let mut out = format!("第 {week} 周课表：\n");
+    let mut table = Table::new(
+        format!("第 {week} 周课表"),
+        ["星期", "节次", "课程", "教室", "教师"],
+    )
+    .index(1);
     for weekday in Weekday::ALL {
-        let day_courses: Vec<&Course> = courses
-            .iter()
-            .filter(|course| course.weekday == weekday)
-            .collect();
-        if day_courses.is_empty() {
-            continue;
-        }
-        out.push_str(&format!("\n{}：\n", weekday.chinese()));
-        for course in day_courses {
-            out.push_str(&format!(
-                "  {} | {} | {}\n",
-                course.section,
-                course.course_name,
-                classroom_or_default(&course.classroom)
-            ));
-            if let Some(teacher) = non_empty(&course.teacher) {
-                out.push_str(&format!("      教师：{teacher}\n"));
-            }
+        for course in courses.iter().filter(|course| course.weekday == weekday) {
+            table.push_row([
+                weekday.chinese().to_owned(),
+                course.section.clone(),
+                course.course_name.clone(),
+                classroom_or_default(&course.classroom).to_owned(),
+                non_empty(&course.teacher).unwrap_or("-").to_owned(),
+            ]);
         }
     }
-    out
+    table.into()
 }
 
-fn format_semester(weeks: &[SemesterWeek]) -> String {
+fn semester_table(weeks: &[SemesterWeek]) -> Type {
     if weeks.is_empty() {
-        return "学期课表为空。".to_owned();
+        return Hint::new(HintLevel::Info, "学期课表为空。").into();
     }
 
-    let mut out = String::from("学期课表：\n");
+    let mut table =
+        Table::new("学期课表", ["周次", "日期", "星期", "节次", "课程", "教室"]).index(1);
     for week in weeks {
-        out.push_str(&format!(
-            "\n第 {} 周（{} ~ {}）\n",
-            week.week, week.start_date, week.end_date
-        ));
+        let date_range = format!("{} ~ {}", week.start_date, week.end_date);
         for (weekday, day_courses) in week.days() {
-            if day_courses.is_empty() {
-                continue;
-            }
-            out.push_str(&format!("  {}：\n", weekday.chinese()));
             for course in day_courses {
-                out.push_str(&format!(
-                    "    {} | {} | {}\n",
-                    course.section,
-                    course.course_name,
-                    classroom_or_default(&course.classroom)
-                ));
+                table.push_row([
+                    format!("第 {} 周", week.week),
+                    date_range.clone(),
+                    weekday.chinese().to_owned(),
+                    course.section.clone(),
+                    course.course_name.clone(),
+                    non_empty(&course.classroom).unwrap_or("-").to_owned(),
+                ]);
             }
         }
     }
-    out
+    table.into()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::output::{Render, Theme};
     use crate::providers::hubs::schedule::DaySchedule;
 
     fn sample_course(weekday: Weekday) -> Course {
@@ -194,26 +179,28 @@ mod tests {
     #[test]
     fn formats_daily_schedule() {
         let date = Date::new(2026, 12, 21).expect("构造日期");
-        let text = format_daily(&[sample_course(Weekday::Monday)], date);
-        assert!(text.contains("日期：2026-12-21"), "{text}");
-        assert!(text.contains("节次：1-2（周一）"), "{text}");
-        assert!(text.contains("课程：高等数学"), "{text}");
-        assert!(text.contains("教师：张三"), "{text}");
+        let text = daily_table(&[sample_course(Weekday::Monday)], date).human(&Theme::NoColor, 100);
+        assert!(text.contains("课表 · 2026-12-21"), "{text}");
+        assert!(text.contains("1-2"), "{text}");
+        assert!(text.contains("高等数学"), "{text}");
+        assert!(text.contains("张三"), "{text}");
     }
 
     #[test]
     fn formats_empty_daily_schedule() {
         let date = Date::new(2026, 12, 21).expect("构造日期");
-        assert_eq!(format_daily(&[], date), "2026-12-21 无课程安排。");
+        let text = daily_table(&[], date).human(&Theme::NoColor, 100);
+        assert!(text.contains("2026-12-21 无课程安排。"), "{text}");
     }
 
     #[test]
     fn formats_weekly_schedule_grouped_by_day() {
-        let text = format_weekly(&[sample_course(Weekday::Wednesday)], 16);
-        assert!(text.starts_with("第 16 周课表："), "{text}");
-        assert!(text.contains("周三："), "{text}");
-        assert!(text.contains("  1-2 | 高等数学 | 示例楼101"), "{text}");
-        assert!(text.contains("教师：张三"), "{text}");
+        let text =
+            weekly_table(&[sample_course(Weekday::Wednesday)], 16).human(&Theme::NoColor, 100);
+        assert!(text.contains("第 16 周课表"), "{text}");
+        assert!(text.contains("周三"), "{text}");
+        assert!(text.contains("高等数学"), "{text}");
+        assert!(text.contains("示例楼101"), "{text}");
     }
 
     #[test]
@@ -234,12 +221,11 @@ mod tests {
             saturday: vec![],
             sunday: vec![],
         };
-        let text = format_semester(&[week]);
-        assert!(
-            text.contains("第 1 周（2026-09-01 ~ 2026-09-07）"),
-            "{text}"
-        );
-        assert!(text.contains("周一："), "{text}");
-        assert!(text.contains("1-2 | 高等数学 | 示例楼101"), "{text}");
+        let text = semester_table(&[week]).human(&Theme::NoColor, 120);
+        assert!(text.contains("学期课表"), "{text}");
+        assert!(text.contains("第 1 周"), "{text}");
+        assert!(text.contains("2026-09-01 ~ 2026-09-07"), "{text}");
+        assert!(text.contains("周一"), "{text}");
+        assert!(text.contains("高等数学"), "{text}");
     }
 }

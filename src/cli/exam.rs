@@ -28,3 +28,12 @@ pub enum ExamCommand {
     /// 列出可用学期
     List,
 }
+
+impl ExamArgs {
+    pub fn id(&self) -> &'static str {
+        match self.command {
+            Some(ExamCommand::List) => "exam.list",
+            None => "exam",
+        }
+    }
+}

@@ -12,13 +12,14 @@ use crate::cli::auth::AuthCommand;
 use crate::cli::{CLI, Command};
 use crate::config::app_paths;
 use crate::error::AppError;
+use crate::output::Type;
 
 /// 打开配置文件同目录下的文件凭据存储
 pub(crate) fn open_store() -> FileStore {
     FileStore::new(app_paths::config_dir())
 }
 
-pub async fn run(cli: CLI) -> Result<String, AppError> {
+pub async fn run(cli: CLI) -> Result<Type, AppError> {
     match cli.command {
         Command::Auth(args) => match args.command {
             AuthCommand::Login(args) => auth::login(args).await,

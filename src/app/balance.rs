@@ -7,7 +7,8 @@ use crate::auth::{session, store};
 use crate::cli::balance::{BalanceArgs, BalanceCommand};
 use crate::config::{self, app_paths};
 use crate::error::AppError;
-use crate::providers::one::{self, Balance};
+use crate::output::{Card, Type};
+use crate::providers::one;
 use crate::providers::sdhq;
 use crate::state::http::HttpClient;
 
@@ -17,7 +18,7 @@ pub fn not_configured_error() -> AppError {
     )
 }
 
-pub async fn run(args: BalanceArgs) -> Result<String, AppError> {
+pub async fn run(args: BalanceArgs) -> Result<Type, AppError> {
     let credential_store = open_store();
 
     let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
@@ -27,7 +28,7 @@ pub async fn run(args: BalanceArgs) -> Result<String, AppError> {
     let mut jar = saved.cookies;
     let client = HttpClient::new()?;
 
-    let output = match args.command {
+    let output: Type = match args.command {
         None => {
             let electricity_config = config::load_config(app_paths::config_dir())?
                 .balance
@@ -37,15 +38,30 @@ pub async fn run(args: BalanceArgs) -> Result<String, AppError> {
             let electricity_data =
                 sdhq::get_electricity_balance(&client, &mut jar, &electricity_config.meter_id)
                     .await?;
-            format_all(&fetched.balance, &electricity_data, &electricity_config)
+            let mut card = Card::new("余额")
+                .subtitle("校园卡 · 网费 · 电费")
+                .entry("校园卡余额", format!("{} 元", fetched.balance.school_card))
+                .entry("网费余额", format!("{} 元", fetched.balance.internet_fees));
+            for (label, value) in
+                electricity::electricity_entries(&electricity_data, &electricity_config)
+            {
+                card.push_entry(label, value);
+            }
+            card.into()
         }
         Some(BalanceCommand::Card) => {
             let fetched = one::fetch_balance(&client, &mut jar).await?;
-            format!("校园卡余额：{} 元", fetched.balance.school_card)
+            Card::new("余额")
+                .subtitle("校园卡")
+                .entry("金额", format!("{} 元", fetched.balance.school_card))
+                .into()
         }
         Some(BalanceCommand::Net) => {
             let fetched = one::fetch_balance(&client, &mut jar).await?;
-            format!("网费余额：{} 元", fetched.balance.internet_fees)
+            Card::new("余额")
+                .subtitle("网费")
+                .entry("金额", format!("{} 元", fetched.balance.internet_fees))
+                .into()
         }
         Some(BalanceCommand::Electricity(electricity_args)) => {
             electricity::run(&client, &mut jar, electricity_args).await?
@@ -57,17 +73,4 @@ pub async fn run(args: BalanceArgs) -> Result<String, AppError> {
     }
 
     Ok(output)
-}
-
-fn format_all(
-    balance: &Balance,
-    electricity: &sdhq::ElectricityData,
-    electricity_config: &config::electricity::ElectricityConfig,
-) -> String {
-    format!(
-        "校园卡余额：{} 元\n网费余额：{} 元\n{}",
-        balance.school_card,
-        balance.internet_fees,
-        electricity::format_electricity(electricity, electricity_config)
-    )
 }

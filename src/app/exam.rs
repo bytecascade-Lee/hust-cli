@@ -5,10 +5,11 @@ use crate::auth::{session, store};
 use crate::cli::exam::{ExamArgs, ExamCommand};
 use crate::common::semester::SemesterCode;
 use crate::error::AppError;
+use crate::output::{Hint, HintLevel, Table, Type};
 use crate::providers::mhub::exam::{self, Exam, Semester};
 use crate::state::http::HttpClient;
 
-pub async fn run(args: ExamArgs) -> Result<String, AppError> {
+pub async fn run(args: ExamArgs) -> Result<Type, AppError> {
     let credential_store = open_store();
 
     let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
@@ -21,7 +22,7 @@ pub async fn run(args: ExamArgs) -> Result<String, AppError> {
     let output = match args.command {
         Some(ExamCommand::List) => {
             let semesters = exam::fetch_semesters(&client, &mut jar).await?;
-            format_semesters(&semesters)
+            semesters_table(&semesters)
         }
         None => {
             let semester = match args.semester {
@@ -36,7 +37,7 @@ pub async fn run(args: ExamArgs) -> Result<String, AppError> {
                 args.exam_type,
             )
             .await?;
-            format_exams(&exams, &semester)
+            exams_table(&exams, &semester)
         }
     };
 
@@ -51,47 +52,53 @@ fn non_empty(value: &Option<String>) -> Option<&str> {
     value.as_deref().filter(|text| !text.is_empty())
 }
 
-fn format_exams(exams: &[Exam], semester: &SemesterCode) -> String {
+fn exams_table(exams: &[Exam], semester: &SemesterCode) -> Type {
     if exams.is_empty() {
-        return format!("学期 {semester} 未查询到考试安排。");
+        return Hint::new(
+            HintLevel::Info,
+            format!("学期 {semester} 未查询到考试安排。"),
+        )
+        .into();
     }
 
-    let mut out = format!("学期 {semester} 共 {} 场考试：\n", exams.len());
-    for (index, exam) in exams.iter().enumerate() {
-        out.push_str(&format!("\n{}. {}\n", index + 1, exam.course_name));
-        out.push_str(&format!("   考试时间：{}\n", exam.exam_date));
-        if let Some(classroom) = non_empty(&exam.classroom) {
-            out.push_str(&format!("   考试地点：{classroom}\n"));
-        }
-        out.push_str(&format!("   考试类型：{}\n", exam.exam_type));
-        if let Some(department) = non_empty(&exam.department) {
-            out.push_str(&format!("   开课院系：{department}\n"));
-        }
-        if let Some(semester_name) = non_empty(&exam.semester_name) {
-            out.push_str(&format!("   学期：{semester_name}\n"));
-        }
+    let mut table = Table::new(
+        format!("考试安排 · 学期 {semester} · 共 {} 场", exams.len()),
+        ["课程", "时间", "地点", "类型", "院系"],
+    )
+    .index(1);
+    for exam in exams {
+        table.push_row([
+            exam.course_name.clone(),
+            exam.exam_date.to_string(),
+            non_empty(&exam.classroom).unwrap_or("-").to_owned(),
+            exam.exam_type.to_string(),
+            non_empty(&exam.department).unwrap_or("-").to_owned(),
+        ]);
     }
-    out
+    table.into()
 }
 
-fn format_semesters(semesters: &[Semester]) -> String {
+fn semesters_table(semesters: &[Semester]) -> Type {
     if semesters.is_empty() {
-        return "未查询到可用学期。".to_owned();
+        return Hint::new(HintLevel::Info, "未查询到可用学期。").into();
     }
 
-    let mut out = String::from("可用学期：\n");
-    for semesters in semesters {
-        out.push_str(&format!(
-            "  {}（{}）\n    时间：{} ~ {}\n",
-            semesters.name, semesters.code, semesters.start_date, semesters.end_date
-        ));
+    let mut table = Table::new("可用学期", ["代码", "学期", "开始日期", "结束日期"]).index(1);
+    for semester in semesters {
+        table.push_row([
+            semester.code.to_string(),
+            semester.name.clone(),
+            semester.start_date.to_string(),
+            semester.end_date.to_string(),
+        ]);
     }
-    out
+    table.into()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::output::{Render, Theme};
     use crate::providers::mhub::exam::{ExamDate, ExamPeriod, ExamType};
     use jiff::civil::Date;
 
@@ -113,23 +120,23 @@ mod tests {
     }
 
     #[test]
-    fn formats_empty_exam_list() {
+    fn formats_empty_exam_list_as_hint() {
         let semester: SemesterCode = "20252".parse().expect("构造学期代码");
-        assert_eq!(
-            format_exams(&[], &semester),
-            "学期 20252 未查询到考试安排。"
-        );
+        let output = exams_table(&[], &semester);
+        let text = output.human(&Theme::NoColor, 80);
+        assert!(text.contains("未查询到考试安排"), "{text}");
     }
 
     #[test]
-    fn formats_exam_details() {
+    fn formats_exam_table_details() {
         let semester: SemesterCode = "20252".parse().expect("构造学期代码");
-        let text = format_exams(&[sample_exam()], &semester);
-        assert!(text.contains("学期 20252 共 1 场考试："), "{text}");
-        assert!(text.contains("1. 高等数学"), "{text}");
-        assert!(text.contains("考试时间：2026-05-30 上午"), "{text}");
-        assert!(text.contains("考试地点：示例楼101"), "{text}");
-        assert!(text.contains("考试类型：正常考试"), "{text}");
-        assert!(text.contains("开课院系：数学与统计学院"), "{text}");
+        let output = exams_table(&[sample_exam()], &semester);
+        let text = output.human(&Theme::NoColor, 100);
+        assert!(text.contains("考试安排 · 学期 20252 · 共 1 场"), "{text}");
+        assert!(text.contains("高等数学"), "{text}");
+        assert!(text.contains("2026-05-30 上午"), "{text}");
+        assert!(text.contains("示例楼101"), "{text}");
+        assert!(text.contains("正常考试"), "{text}");
+        assert!(text.contains("数学与统计学院"), "{text}");
     }
 }

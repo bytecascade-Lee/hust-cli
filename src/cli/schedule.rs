@@ -42,3 +42,14 @@ pub struct WeekArgs {
     #[arg(long, value_name = "WEEK", value_parser = clap::value_parser!(u32).range(1..))]
     pub week: Option<u32>,
 }
+
+impl ScheduleArgs {
+    pub fn id(&self) -> &'static str {
+        match &self.command {
+            None => "schedule",
+            Some(ScheduleCommand::Today(_)) => "schedule.today",
+            Some(ScheduleCommand::Week(_)) => "schedule.week",
+            Some(ScheduleCommand::Semester) => "schedule.semester",
+        }
+    }
+}

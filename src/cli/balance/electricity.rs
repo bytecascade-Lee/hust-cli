@@ -16,6 +16,16 @@ pub enum ElectricityCommand {
     List(ElectricityListArgs),
 }
 
+impl ElectricityArgs {
+    pub fn id(&self) -> &'static str {
+        match &self.command {
+            None => "balance.electricity",
+            Some(ElectricityCommand::Config(_)) => "balance.electricity.config",
+            Some(ElectricityCommand::List(_)) => "balance.electricity.list",
+        }
+    }
+}
+
 #[derive(Debug, Args)]
 pub struct ElectricityConfigArgs {
     /// 区域 ID
