@@ -10,16 +10,18 @@ pub fn run() -> Type {
     let build = &info.build_info;
     Card::new("构建信息")
         .entry("版本", info.version.to_string())
+        .entry("模式", mode::MODE)
+        .entry("操作系统", info.os.to_string())
+        .entry("架构", info.arch.to_string())
+        .entry("目标三元组", info.target.clone())
+        .entry("构建时间", ISO8601(&build.build_time).to_string())
         .entry(
-            "提交",
+            "提交信息",
             format!(
                 "{}@{}-{}",
                 build.ref_name, build.abbreviated_hash, build.commit_count
             ),
         )
         .entry("提交时间", ISO8601(&build.commit_time).to_string())
-        .entry("构建时间", ISO8601(&build.build_time).to_string())
-        .entry("目标", info.target.clone())
-        .entry("模式", mode::MODE)
         .into()
 }
