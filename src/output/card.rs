@@ -37,7 +37,7 @@ impl Card {
     }
 }
 
-const MAX_CARD_WIDTH: usize = 88;
+const MAX_CARD_WIDTH: usize = 120;
 const MIN_CARD_WIDTH: usize = 12;
 
 impl Render for Card {
@@ -162,6 +162,28 @@ mod tests {
                 "卡片各行宽度应一致：{line:?}"
             );
         }
+    }
+
+    #[test]
+    fn card_keeps_long_path_on_one_line_within_max_width() {
+        let path = "/home/runner/work/hust-cli/hust-cli/data/tests/test-1a6b6f91/nested/qr.png";
+        let card = Card::new("二维码信息")
+            .subtitle("等待扫码")
+            .entry("二维码图片", path);
+        let text = card.human(&Theme::NoColor, 120);
+        assert!(
+            text.lines().any(|line| line.contains(path)),
+            "路径不应换行：{text}"
+        );
+        let line_width = display_width(text.lines().next().unwrap());
+        for line in text.lines() {
+            assert_eq!(
+                display_width(line),
+                line_width,
+                "卡片各行宽度应一致：{line:?}"
+            );
+        }
+        assert!(line_width <= 120, "卡片超出最大宽度：{line_width}");
     }
 
     #[test]
