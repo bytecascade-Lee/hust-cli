@@ -155,9 +155,10 @@ fn print_json(value: &Value) {
 
 /// 当前终端宽度；非终端环境回退为固定宽度
 pub fn terminal_width() -> usize {
+    const DEFAULT_TERMINAL_WIDTH: usize = 120;
     terminal_size::terminal_size()
         .map(|(width, _)| width.0 as usize)
-        .unwrap_or(88)
+        .unwrap_or(DEFAULT_TERMINAL_WIDTH)
 }
 
 pub(crate) fn display_width(text: &str) -> usize {
