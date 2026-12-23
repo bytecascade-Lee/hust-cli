@@ -142,8 +142,11 @@ fn build_at(
 }
 
 /// 安装全局订阅器，发布态回收过期日志
-pub fn init(verbosity: u8) {
-    let policy = LoggerPolicy::from_verbosity(verbosity);
+pub fn init(verbosity: u8, json_mode: bool) {
+    let mut policy = LoggerPolicy::from_verbosity(verbosity);
+    if json_mode {
+        policy.console = false;
+    }
     let dir = file_dir();
 
     // 回收必须在订阅器构造之前，否则会把当期刚创建的空日志文件删掉
