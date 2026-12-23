@@ -5,6 +5,8 @@
 cargo 命令封装
 """
 
+from collections.abc import Sequence
+
 from cli.tool import Timeout, Tool
 from common.constant.paths import PROJECT_BASE_DIR
 from common.entity.target import Target
@@ -44,6 +46,12 @@ def build(target: Target) -> None:
     """构建 release 二进制：`cargo build --release --locked --target <triple>`"""
     args = ["build", "--release", "--locked", "--target", target.triple]
     _ = TOOL.run(args, timeout=Timeout.EXTENDED)
+
+
+def run(target: Target, extra: Sequence[str] = ()) -> int:
+    """以开发态运行二进制，其余参数原样透传给 `cargo run`，返回进程退出码"""
+    args = ["run", "--locked", "--target", target.triple, "--", *extra]
+    return TOOL.run(args, timeout=Timeout.UNRESTRICTED, allow=range(1, 256)).returncode
 
 
 def test(target: Target) -> int:
