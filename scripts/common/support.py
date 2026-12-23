@@ -7,6 +7,7 @@
 
 from common.entity.target import SupportedTarget, Target, UnsupportedTargetError
 from common.enums.action import Action
+from common.enums.arch import Arch
 from common.enums.kind import Kind
 from common.enums.os import OS
 from util.str_format import join_repr
@@ -16,7 +17,7 @@ class SupportTableError(Exception):
     """支持表自身的注册错误（重复、空集合、运行器与目标 OS 不匹配等）"""
 
 
-_ALL_ACTIONS = frozenset({Action.BUILD, Action.RELEASE, Action.TEST, Action.CHECK})
+_ALL_ACTIONS = frozenset({Action.BUILD, Action.RELEASE, Action.TEST, Action.CHECK, Action.DEV})
 
 SUPPORTED_TARGETS: tuple[SupportedTarget, ...] = (
     SupportedTarget(
@@ -24,36 +25,42 @@ SUPPORTED_TARGETS: tuple[SupportedTarget, ...] = (
         actions=_ALL_ACTIONS,
         kinds=frozenset({Kind.PORTABLE}),
         runner="windows-latest",
+        runner_arch=Arch.X86_64,
     ),
     SupportedTarget(
         target=Target("aarch64-pc-windows-msvc"),
         actions=_ALL_ACTIONS,
         kinds=frozenset({Kind.PORTABLE}),
         runner="windows-latest",
+        runner_arch=Arch.X86_64,
     ),
     SupportedTarget(
         target=Target("x86_64-apple-darwin"),
         actions=_ALL_ACTIONS,
         kinds=frozenset({Kind.PORTABLE}),
         runner="macos-15-intel",
+        runner_arch=Arch.X86_64,
     ),
     SupportedTarget(
         target=Target("aarch64-apple-darwin"),
         actions=_ALL_ACTIONS,
         kinds=frozenset({Kind.PORTABLE}),
         runner="macos-latest",
+        runner_arch=Arch.ARM64,
     ),
     SupportedTarget(
         target=Target("x86_64-unknown-linux-gnu"),
         actions=_ALL_ACTIONS,
         kinds=frozenset({Kind.PORTABLE}),
         runner="ubuntu-latest",
+        runner_arch=Arch.X86_64,
     ),
     SupportedTarget(
         target=Target("aarch64-unknown-linux-gnu"),
         actions=_ALL_ACTIONS,
         kinds=frozenset({Kind.PORTABLE}),
         runner="ubuntu-24.04-arm",
+        runner_arch=Arch.ARM64,
     ),
 )
 
@@ -63,8 +70,11 @@ _BY_TRIPLE: dict[str, SupportedTarget] = {entry.target.triple: entry for entry i
 RELEASE_KINDS: frozenset[Kind] = frozenset(kind for kind in Kind if not kind.local_only)
 LOCAL_KINDS: frozenset[Kind] = RELEASE_KINDS | {kind for kind in Kind if kind.local_only}
 
-# CI 构建 + 发布管线要求目标同时开放 Build 与 Release 两个动作
-PIPELINE_ACTIONS: frozenset[Action] = frozenset({Action.BUILD, Action.RELEASE})
+# 发布门禁要求目标同时开放 Build 与 Release 两个动作
+RELEASE_ACTIONS: frozenset[Action] = frozenset({Action.BUILD, Action.RELEASE})
+
+# 质量门禁要求目标开放 Check 与 Test，且 runner 能原生运行目标架构
+QUALITY_ACTIONS: frozenset[Action] = frozenset({Action.CHECK, Action.TEST})
 
 # runner 前缀必须与目标 OS 一致
 _RUNNER_PREFIXES: dict[OS, str] = {
@@ -123,9 +133,14 @@ def entries(action: Action) -> tuple[SupportedTarget, ...]:
     return tuple(entry for entry in SUPPORTED_TARGETS if entry.supports(action))
 
 
-def pipeline_entries() -> tuple[SupportedTarget, ...]:
-    """CI 矩阵与 release 发现下，同时开放 BUILD 与 RELEASE 的注册项"""
-    return tuple(entry for entry in SUPPORTED_TARGETS if entry.actions >= PIPELINE_ACTIONS)
+def release_entries() -> tuple[SupportedTarget, ...]:
+    """release门禁矩阵：同时开放 BUILD 与 RELEASE 的注册项"""
+    return tuple(entry for entry in SUPPORTED_TARGETS if entry.actions >= RELEASE_ACTIONS)
+
+
+def quality_entries() -> tuple[SupportedTarget, ...]:
+    """质量门禁矩阵：开放 CHECK/TEST 且 runner 与目标架构一致的注册项"""
+    return tuple(entry for entry in SUPPORTED_TARGETS if entry.actions >= QUALITY_ACTIONS and entry.native_runner)
 
 
 def targets(action: Action) -> tuple[Target, ...]:
