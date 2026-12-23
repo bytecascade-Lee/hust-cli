@@ -60,15 +60,9 @@ class SupportedTarget:
     actions: frozenset[Action]
     kinds: frozenset[Kind]
     runner: str
-    runner_arch: Arch
 
     def supports(self, action: Action) -> bool:
         return action in self.actions
-
-    @property
-    def native_runner(self) -> bool:
-        """运行器架构是否与目标架构一致，可直接在本机执行测试 / 检查"""
-        return self.target.arch == self.runner_arch
 
     def require(self, action: Action) -> None:
         if self.supports(action):

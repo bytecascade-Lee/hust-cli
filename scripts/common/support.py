@@ -7,7 +7,6 @@
 
 from common.entity.target import SupportedTarget, Target, UnsupportedTargetError
 from common.enums.action import Action
-from common.enums.arch import Arch
 from common.enums.kind import Kind
 from common.enums.os import OS
 from util.str_format import join_repr
@@ -25,42 +24,36 @@ SUPPORTED_TARGETS: tuple[SupportedTarget, ...] = (
         actions=_ALL_ACTIONS,
         kinds=frozenset({Kind.PORTABLE}),
         runner="windows-latest",
-        runner_arch=Arch.X86_64,
     ),
     SupportedTarget(
         target=Target("aarch64-pc-windows-msvc"),
         actions=_ALL_ACTIONS,
         kinds=frozenset({Kind.PORTABLE}),
         runner="windows-latest",
-        runner_arch=Arch.X86_64,
     ),
     SupportedTarget(
         target=Target("x86_64-apple-darwin"),
         actions=_ALL_ACTIONS,
         kinds=frozenset({Kind.PORTABLE}),
         runner="macos-15-intel",
-        runner_arch=Arch.X86_64,
     ),
     SupportedTarget(
         target=Target("aarch64-apple-darwin"),
         actions=_ALL_ACTIONS,
         kinds=frozenset({Kind.PORTABLE}),
         runner="macos-latest",
-        runner_arch=Arch.ARM64,
     ),
     SupportedTarget(
         target=Target("x86_64-unknown-linux-gnu"),
         actions=_ALL_ACTIONS,
         kinds=frozenset({Kind.PORTABLE}),
         runner="ubuntu-latest",
-        runner_arch=Arch.X86_64,
     ),
     SupportedTarget(
         target=Target("aarch64-unknown-linux-gnu"),
         actions=_ALL_ACTIONS,
         kinds=frozenset({Kind.PORTABLE}),
         runner="ubuntu-24.04-arm",
-        runner_arch=Arch.ARM64,
     ),
 )
 
@@ -73,8 +66,11 @@ LOCAL_KINDS: frozenset[Kind] = RELEASE_KINDS | {kind for kind in Kind if kind.lo
 # 发布门禁要求目标同时开放 Build 与 Release 两个动作
 RELEASE_ACTIONS: frozenset[Action] = frozenset({Action.BUILD, Action.RELEASE})
 
-# 质量门禁要求目标开放 Check 与 Test，且 runner 能原生运行目标架构
+# 质量门禁要求目标开放 Check 与 Test
 QUALITY_ACTIONS: frozenset[Action] = frozenset({Action.CHECK, Action.TEST})
+
+# 质量门禁暂不覆盖的目标：windows-latest 为 x64 运行器，暂未接入原生 arm64 Windows 运行器
+_QUALITY_EXCLUDED_TARGETS: frozenset[str] = frozenset({"aarch64-pc-windows-msvc"})
 
 # runner 前缀必须与目标 OS 一致
 _RUNNER_PREFIXES: dict[OS, str] = {
@@ -113,6 +109,11 @@ def validate() -> None:
             )
             raise SupportTableError(message)
 
+    unknown_excluded = _QUALITY_EXCLUDED_TARGETS - seen
+    if unknown_excluded:
+        names = join_repr(sorted(unknown_excluded))
+        raise SupportTableError(f"质量门禁排除表包含未注册的目标: {names}")
+
 
 def get(target: Target) -> SupportedTarget | None:
     """按 Target 查找，未注册返回 None"""
@@ -139,8 +140,12 @@ def release_entries() -> tuple[SupportedTarget, ...]:
 
 
 def quality_entries() -> tuple[SupportedTarget, ...]:
-    """质量门禁矩阵：开放 CHECK/TEST 且 runner 与目标架构一致的注册项"""
-    return tuple(entry for entry in SUPPORTED_TARGETS if entry.actions >= QUALITY_ACTIONS and entry.native_runner)
+    """质量门禁矩阵：开放 CHECK/TEST 且不在排除表中的注册项"""
+    return tuple(
+        entry
+        for entry in SUPPORTED_TARGETS
+        if entry.actions >= QUALITY_ACTIONS and entry.target.triple not in _QUALITY_EXCLUDED_TARGETS
+    )
 
 
 def targets(action: Action) -> tuple[Target, ...]:
