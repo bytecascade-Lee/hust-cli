@@ -10,6 +10,7 @@ use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
 
 const BALANCE_PATH: &str = "/apim/sems-tp-nup/card/balance/getHustPersonBalance";
+const SCENE_PATH: &str = "/apim/sems-tp-nup/homePage/sceneData";
 
 #[derive(Debug, Deserialize)]
 struct BalanceResponse {
@@ -17,6 +18,32 @@ struct BalanceResponse {
     #[serde(default)]
     msg: String,
     data: Option<Balance>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SceneResponse {
+    code: i32,
+    #[serde(default)]
+    msg: String,
+    data: Option<SceneData>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SceneData {
+    #[serde(rename = "SCENE")]
+    scene: Scene,
+}
+
+#[derive(Debug, Deserialize)]
+struct Scene {
+    #[serde(rename = "TEMPLATE", default)]
+    templates: Vec<SceneTemplate>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SceneTemplate {
+    #[serde(rename = "TEMPLATE_ID")]
+    id: String,
 }
 
 /// 校园卡与网费余额
@@ -73,6 +100,60 @@ pub async fn fetch_balance_with_refresh(
     })
 }
 
+async fn fetch_scene_id(
+    client: &HttpClient,
+    jar: &mut CookieJar,
+    base: &str,
+    access_token: &str,
+) -> Result<String, AppError> {
+    let url = Url::parse(&format!("{base}{SCENE_PATH}"))
+        .map_err(|e| AppError::other(format!("无效的场景信息地址：{e}")))?;
+    let referer = format!("{base}/");
+    let authorization = format!("Bearer {access_token}");
+    let headers = [
+        ("Accept", "application/json, text/javascript, */*; q=0.01"),
+        ("Content-Type", "application/json;charset=UTF-8"),
+        ("X-Requested-With", "XMLHttpRequest"),
+        ("Referer", referer.as_str()),
+        ("Authorization", authorization.as_str()),
+    ];
+    let response = client.post(&url, jar, &headers, "{}", false).await?;
+    if matches!(response.status.as_u16(), 401 | 403) {
+        return Err(AppError::auth_required("one.hust 登录已失效"));
+    }
+    if !response.status.is_success() {
+        return Err(AppError::upstream(format!(
+            "获取场景信息返回 HTTP {}",
+            response.status.as_u16()
+        )));
+    }
+    if response
+        .body
+        .iter()
+        .find(|byte| !byte.is_ascii_whitespace())
+        .is_some_and(|byte| *byte == b'<')
+    {
+        return Err(AppError::auth_required("one.hust 登录已失效"));
+    }
+    let parsed: SceneResponse = serde_json::from_slice(&response.body)
+        .map_err(|e| AppError::upstream(format!("获取场景信息返回非 JSON 响应：{e}")))?;
+    if matches!(parsed.code, 401 | 403) {
+        return Err(AppError::auth_required("one.hust 登录已失效"));
+    }
+    if parsed.code != 200 {
+        return Err(AppError::upstream(format!(
+            "获取场景信息失败：{}（code {}）",
+            parsed.msg, parsed.code
+        )));
+    }
+    parsed
+        .data
+        .and_then(|data| data.scene.templates.into_iter().next())
+        .map(|template| template.id)
+        .filter(|id| !id.is_empty())
+        .ok_or_else(|| AppError::upstream("获取场景信息失败：响应缺少场景 ID"))
+}
+
 /// 使用指定 accessToken 查询余额
 pub async fn fetch_balance_at(
     client: &HttpClient,
@@ -81,6 +162,7 @@ pub async fn fetch_balance_at(
     access_token: &str,
 ) -> Result<Balance, AppError> {
     let base = one_base_url.trim_end_matches('/');
+    let scene_id = fetch_scene_id(client, jar, base, access_token).await?;
     let url = Url::parse(&format!("{base}{BALANCE_PATH}"))
         .map_err(|e| AppError::other(format!("无效的余额查询地址：{e}")))?;
     let referer = format!("{base}/");
@@ -91,6 +173,7 @@ pub async fn fetch_balance_at(
         ("X-Requested-With", "XMLHttpRequest"),
         ("Referer", referer.as_str()),
         ("Authorization", authorization.as_str()),
+        ("sceneId", scene_id.as_str()),
     ];
     let response = client.post(&url, jar, &headers, "{}", false).await?;
     if matches!(response.status.as_u16(), 401 | 403) {
