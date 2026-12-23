@@ -35,7 +35,7 @@ SUPPORTED_TARGETS: tuple[SupportedTarget, ...] = (
         target=Target("x86_64-apple-darwin"),
         actions=_ALL_ACTIONS,
         kinds=frozenset({Kind.PORTABLE}),
-        runner="macos-13",
+        runner="macos-15-intel",
     ),
     SupportedTarget(
         target=Target("aarch64-apple-darwin"),
