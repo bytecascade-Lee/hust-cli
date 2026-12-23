@@ -5,7 +5,8 @@ updates:
     -   package-ecosystem: "cargo"
         directory: "/"
         schedule:
-            interval: "monthly"
+            interval: "weekly"
+            day: "wednesday"
         open-pull-requests-limit: 5
         groups:
             patch-and-minor:
