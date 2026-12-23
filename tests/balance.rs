@@ -18,6 +18,26 @@ const BALANCE_JSON: &str = r#"{
     }
 }"#;
 
+const SCENE_JSON: &str = r#"{
+    "code": 200,
+    "msg": "操作成功",
+    "data": {
+        "SCENE": {
+            "TEMPLATE": [
+                { "TEMPLATE_ID": "scene-1", "TEMPLATE_NAME": "我的首页" }
+            ]
+        }
+    }
+}"#;
+
+async fn mount_scene(server: &MockServer) {
+    Mock::given(method("POST"))
+        .and(path("/apim/sems-tp-nup/homePage/sceneData"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(SCENE_JSON))
+        .mount(server)
+        .await;
+}
+
 fn insert_access_token(jar: &mut CookieJar, one_base_url: &str, token: &str) {
     let domain = url::Url::parse(one_base_url)
         .expect("解析 mock 地址")
@@ -45,10 +65,12 @@ fn hust(home: &std::path::Path) -> Command {
 async fn fetches_balance_and_sends_bearer_token() {
     let server = MockServer::start().await;
     let base = server.uri();
+    mount_scene(&server).await;
 
     Mock::given(method("POST"))
         .and(path("/apim/sems-tp-nup/card/balance/getHustPersonBalance"))
         .and(header("authorization", "Bearer tok-123"))
+        .and(header("sceneid", "scene-1"))
         .and(header("content-type", "application/json;charset=UTF-8"))
         .respond_with(ResponseTemplate::new(200).set_body_string(BALANCE_JSON))
         .mount(&server)
@@ -64,7 +86,10 @@ async fn fetches_balance_and_sends_bearer_token() {
     assert_eq!(balance.internet_fees.to_string(), "20.00");
 
     let requests = server.received_requests().await.expect("记录请求");
-    let request = &requests[0];
+    let request = requests
+        .iter()
+        .find(|req| req.url.path().ends_with("/getHustPersonBalance"))
+        .expect("存在余额请求");
     assert_eq!(
         request.headers.get("referer").and_then(|v| v.to_str().ok()),
         Some(format!("{base}/").as_str())
@@ -76,6 +101,7 @@ async fn fetches_balance_and_sends_bearer_token() {
 async fn refreshes_expired_access_token_and_retries() {
     let server = MockServer::start().await;
     let base = server.uri();
+    mount_scene(&server).await;
 
     Mock::given(method("GET"))
         .and(path("/cas/login"))
@@ -147,6 +173,7 @@ async fn refreshes_expired_access_token_and_retries() {
 async fn missing_access_token_triggers_refresh_before_query() {
     let server = MockServer::start().await;
     let base = server.uri();
+    mount_scene(&server).await;
 
     Mock::given(method("GET"))
         .and(path("/cas/login"))
