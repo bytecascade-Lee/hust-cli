@@ -33,26 +33,33 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
+    prepare:
+        name: Prepare
+        runs-on: ubuntu-latest
+        outputs:
+            matrix: ${{ steps.prepare.outputs.matrix }}
+        steps:
+            -   name: Check out repository
+                uses: actions/checkout@v7
+
+            -   name: Set up uv
+                uses: ./.github/actions/setup
+                with:
+                    uv: true
+
+            -   name: Generate quality matrix
+                id: prepare
+                run: uv run --frozen ./scripts/prepare.py -q
+
     verify:
         name: Check and test (${{ matrix.target }})
+        needs: prepare
         runs-on: ${{ matrix.runner }}
         timeout-minutes: 45
         strategy:
             fail-fast: false
             matrix:
-                include:
-                    -   target: x86_64-pc-windows-msvc
-                        runner: windows-latest
-                        os: windows
-                        arch: x86_64
-                    -   target: x86_64-apple-darwin
-                        runner: macos-15-intel
-                        os: macos
-                        arch: x86_64
-                    -   target: x86_64-unknown-linux-gnu
-                        runner: ubuntu-latest
-                        os: linux
-                        arch: x86_64
+                include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
         steps:
             -   name: Check out repository
                 uses: actions/checkout@v7

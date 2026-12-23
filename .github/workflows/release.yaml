@@ -42,9 +42,9 @@ jobs:
                 with:
                     uv: true
 
-            -   name: Validate version and generate matrix
+            -   name: Validate version and generate release matrix
                 id: prepare
-                run: uv run --frozen ./scripts/prepare.py -v "${{ inputs.version || github.ref_name }}" ${{ inputs.draft && '--draft' || '' }}
+                run: uv run --frozen ./scripts/prepare.py -r -v "${{ inputs.version || github.ref_name }}" ${{ inputs.draft && '--draft' || '' }}
 
     build:
         name: Build (${{ matrix.target }})
