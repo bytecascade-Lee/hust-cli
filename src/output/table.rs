@@ -55,9 +55,9 @@ impl Table {
         };
         let left = content_width.saturating_sub(plain_width) / 2;
         let styled = if title.is_empty() {
-            theme.heading(ICON_SECTION)
+            theme.title(ICON_SECTION)
         } else {
-            format!("{} {}", theme.heading(ICON_SECTION), theme.heading(&title))
+            format!("{} {}", theme.title(ICON_SECTION), theme.title(&title))
         };
         format!("  {}{}", " ".repeat(left), styled)
     }
