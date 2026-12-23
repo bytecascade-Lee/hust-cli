@@ -44,3 +44,13 @@ pub struct AllGradesArgs {
     #[arg(long)]
     pub gpa: bool,
 }
+
+impl GradeArgs {
+    pub fn id(&self) -> &'static str {
+        match &self.command {
+            GradeCommand::Semester(_) => "grade.semester",
+            GradeCommand::Year(_) => "grade.year",
+            GradeCommand::All(_) => "grade.all",
+        }
+    }
+}

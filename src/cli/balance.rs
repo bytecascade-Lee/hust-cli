@@ -21,3 +21,14 @@ pub enum BalanceCommand {
     /// 查询电费或管理电费房间配置
     Electricity(ElectricityArgs),
 }
+
+impl BalanceArgs {
+    pub fn id(&self) -> &'static str {
+        match &self.command {
+            None => "balance",
+            Some(BalanceCommand::Card) => "balance.card",
+            Some(BalanceCommand::Net) => "balance.net",
+            Some(BalanceCommand::Electricity(args)) => args.id(),
+        }
+    }
+}
