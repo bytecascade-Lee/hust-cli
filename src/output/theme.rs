@@ -38,8 +38,8 @@ impl Theme {
         format!("{}{}{}", style.render(), text, style.render_reset())
     }
 
-    /// 标题样式
-    pub fn heading(self, text: &str) -> String {
+    /// 卡片与表格标题样式（加粗）
+    pub fn title(self, text: &str) -> String {
         self.paint(
             text,
             Style::new()
@@ -156,7 +156,7 @@ mod tests {
     #[test]
     fn no_color_theme_leaves_text_unchanged() {
         let theme = Theme::NoColor;
-        assert_eq!(theme.heading("标题"), "标题");
+        assert_eq!(theme.title("标题"), "标题");
         assert_eq!(theme.border("─"), "─");
         assert!(!theme.is_color());
     }
@@ -164,8 +164,9 @@ mod tests {
     #[test]
     fn default_theme_applies_ansi_codes() {
         let theme = Theme::Default;
-        let styled = theme.heading("标题");
+        let styled = theme.title("标题");
         assert!(styled.contains("\x1b["), "{styled:?}");
+        assert!(styled.contains("\x1b[1"), "标题应加粗：{styled:?}");
         assert!(styled.contains("标题"));
         assert!(styled.ends_with("\x1b[0m") || styled.contains("\x1b[0m"));
     }
