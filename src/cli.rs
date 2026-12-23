@@ -16,9 +16,13 @@ use schedule::ScheduleArgs;
 #[derive(Debug, Parser)]
 #[command(name = "hust", version, about = "HUST 校园服务命令行工具")]
 pub struct CLI {
-    /// 输出机器可读的 JSON（暂未实现）
+    /// 输出机器可读的 JSON
     #[arg(long, global = true)]
     pub json: bool,
+
+    /// 禁用彩色输出
+    #[arg(long, global = true)]
+    pub no_color: bool,
 
     /// 提高日志详细程度：-v 调试，-vv 追踪，-vvv 同时输出到终端
     #[arg(short = 'v', long = "verbose", action = ArgAction::Count, global = true)]
@@ -42,4 +46,29 @@ pub enum Command {
     Grade(GradeArgs),
     /// 显示版本与构建信息
     Info,
+}
+
+impl Command {
+    /// 稳定的命令标识，用于 JSON 信封
+    pub fn id(&self) -> &'static str {
+        match self {
+            Command::Auth(args) => args.command.id(),
+            Command::Balance(args) => args.id(),
+            Command::Exam(args) => args.id(),
+            Command::Schedule(args) => args.id(),
+            Command::Grade(args) => args.id(),
+            Command::Info => "info",
+        }
+    }
+
+    /// 结果来源：网络请求为 `live`，本地结果为 `local`
+    pub fn source(&self) -> &'static str {
+        match self {
+            Command::Auth(args) => args.command.source(),
+            Command::Balance(_) | Command::Exam(_) | Command::Schedule(_) | Command::Grade(_) => {
+                "live"
+            }
+            Command::Info => "local",
+        }
+    }
 }
