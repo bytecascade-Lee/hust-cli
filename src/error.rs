@@ -14,6 +14,18 @@ pub enum ErrorKind {
 }
 
 impl ErrorKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ErrorKind::Usage => "usage",
+            ErrorKind::InteractiveRequired => "interactive_required",
+            ErrorKind::AuthRequired => "auth_required",
+            ErrorKind::Network => "network",
+            ErrorKind::Upstream => "upstream",
+            ErrorKind::Config => "config",
+            ErrorKind::Other => "other",
+        }
+    }
+
     pub fn exit_code(self) -> u8 {
         match self {
             ErrorKind::Usage => 2,
