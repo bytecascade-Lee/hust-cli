@@ -38,34 +38,48 @@ impl Card {
 }
 
 const MAX_CARD_WIDTH: usize = 88;
+const MIN_CARD_WIDTH: usize = 12;
 
 impl Render for Card {
     fn human(&self, theme: &Theme, width: usize) -> String {
-        let box_width = width.saturating_sub(2).clamp(24, MAX_CARD_WIDTH);
-        let inner_width = box_width.saturating_sub(4);
+        let max_box_width = width
+            .saturating_sub(2)
+            .clamp(MIN_CARD_WIDTH, MAX_CARD_WIDTH);
         let mut heading = self.title.clone();
         if let Some(subtitle) = &self.subtitle {
             heading.push_str(" · ");
             heading.push_str(subtitle);
         }
-        let heading = truncate(&heading, box_width.saturating_sub(5));
         let heading_width = display_width(&heading);
-        let fill = box_width.saturating_sub(5 + heading_width);
-        let border_top = format!(
-            "  {}{} {}",
-            theme.border("╭─ "),
-            theme.heading(&heading),
-            theme.border(&"─".repeat(fill))
-        );
-        let mut lines = vec![format!("{border_top}╮")];
-
         let label_width = self
             .entries
             .iter()
             .map(|(label, _)| display_width(label))
             .max()
-            .unwrap_or(0)
-            .min(inner_width.saturating_sub(2));
+            .unwrap_or(0);
+        let value_width = self
+            .entries
+            .iter()
+            .map(|(_, value)| value.split('\n').map(display_width).max().unwrap_or(0))
+            .max()
+            .unwrap_or(0);
+        let desired_box_width = (heading_width + 5)
+            .max(label_width + value_width + 6)
+            .max(MIN_CARD_WIDTH);
+        let box_width = desired_box_width.min(max_box_width);
+        let inner_width = box_width.saturating_sub(4);
+        let heading = truncate(&heading, box_width.saturating_sub(5));
+        let fill = box_width.saturating_sub(5 + display_width(&heading));
+        let border_top = format!(
+            "  {}{} {}{}",
+            theme.border("╭─ "),
+            theme.heading(&heading),
+            theme.border(&"─".repeat(fill)),
+            theme.border("╮")
+        );
+        let mut lines = vec![border_top];
+
+        let label_width = label_width.min(inner_width.saturating_sub(2));
         let value_width = inner_width.saturating_sub(label_width + 2).max(1);
 
         for (label, value) in &self.entries {
@@ -132,6 +146,21 @@ mod tests {
         assert!(text.contains("U000000001"), "{text}");
         for line in text.lines() {
             assert!(line.starts_with("  "), "卡片行应统一缩进：{line:?}");
+        }
+    }
+
+    #[test]
+    fn card_shrinks_to_content_width() {
+        let card = Card::new("会话信息").entry("姓名", "张三");
+        let text = card.human(&Theme::NoColor, 200);
+        let line_width = display_width(text.lines().next().unwrap());
+        assert!(line_width <= 20, "卡片不应撑满终端：{text}");
+        for line in text.lines() {
+            assert_eq!(
+                display_width(line),
+                line_width,
+                "卡片各行宽度应一致：{line:?}"
+            );
         }
     }
 
