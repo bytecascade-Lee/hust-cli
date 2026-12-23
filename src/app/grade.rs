@@ -7,13 +7,14 @@ use crate::auth::{session, store};
 use crate::cli::grade::{GradeArgs, GradeCommand};
 use crate::common::time;
 use crate::error::AppError;
+use crate::output::{Table, Type};
 use crate::providers::mhub::grade as grade_provider;
 use crate::providers::mhub::grade::{
     AllGrades, CourseInfo, SemesterGrade, YearGrade, current_term,
 };
 use crate::state::http::HttpClient;
 
-pub async fn run(args: GradeArgs) -> Result<String, AppError> {
+pub async fn run(args: GradeArgs) -> Result<Type, AppError> {
     let credential_store = open_store();
 
     let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
@@ -30,14 +31,14 @@ pub async fn run(args: GradeArgs) -> Result<String, AppError> {
                 _ => current_term(time::today()),
             };
             let grade = grade_provider::query_semester_grade(&client, &mut jar, year, term).await?;
-            format_semester(&grade)
+            semester_table(&grade)
         }
         GradeCommand::Year(year_args) => {
             let year = year_args
                 .year
                 .unwrap_or_else(|| current_term(time::today()).0);
             let grade = grade_provider::query_year_grade(&client, &mut jar, year).await?;
-            format_year(&grade)
+            year_table(&grade)
         }
         GradeCommand::All(all_args) => {
             let grades = if all_args.gpa {
@@ -45,7 +46,7 @@ pub async fn run(args: GradeArgs) -> Result<String, AppError> {
             } else {
                 grade_provider::query_all_grades(&client, &mut jar).await?
             };
-            format_all(&grades)
+            all_table(&grades)
         }
     };
 
@@ -74,119 +75,117 @@ fn format_score(course: &CourseInfo) -> String {
     }
 }
 
-fn format_courses(out: &mut String, courses: &[CourseInfo], indent: &str) {
-    for (index, course) in courses.iter().enumerate() {
-        out.push_str(&format!("{indent}{}. {}\n", index + 1, course.name));
-        out.push_str(&format!(
-            "{indent}   学分：{}    成绩：{}",
+fn semester_title(grade: &SemesterGrade) -> String {
+    let mut title = format!(
+        "成绩 · {} {} · 绩点 {}",
+        grade.year,
+        grade.term,
+        format_decimal(grade.gpa, 2)
+    );
+    if let Some(weighted_avg) = grade.weighted_avg {
+        title.push_str(&format!(" · 加权平均 {weighted_avg}"));
+    }
+    if let Some(required_credits) = grade.required_credits {
+        title.push_str(&format!(" · 必修学分 {required_credits}"));
+    }
+    if let Some(total_credits) = grade.total_credits {
+        title.push_str(&format!(" · 总学分 {total_credits}"));
+    }
+    title
+}
+
+fn semester_table(grade: &SemesterGrade) -> Type {
+    let mut table = Table::new(
+        semester_title(grade),
+        ["课程", "学分", "成绩", "绩点", "备注"],
+    )
+    .index(1);
+    for course in &grade.courses {
+        table.push_row([
+            course.name.clone(),
             format_optional_decimal(course.credits),
-            format_score(course)
-        ));
-        if let Some(gpa) = course.gpa {
-            out.push_str(&format!("    绩点：{}", format_decimal(gpa, 1)));
-        }
-        out.push('\n');
-        if let Some(remark) = course.remark.as_deref() {
-            out.push_str(&format!("{indent}   备注：{remark}\n"));
-        }
+            format_score(course),
+            course
+                .gpa
+                .map(|gpa| format_decimal(gpa, 1))
+                .unwrap_or_else(|| "-".to_owned()),
+            course.remark.clone().unwrap_or_else(|| "-".to_owned()),
+        ]);
     }
+    table.into()
 }
 
-fn format_semester_summary(out: &mut String, semester: &SemesterGrade, indent: &str) {
-    if let Some(weighted_avg) = semester.weighted_avg {
-        out.push_str(&format!("{indent}加权平均成绩：{}\n", weighted_avg));
-    }
-    out.push_str(&format!(
-        "{indent}学期绩点：{}\n",
-        format_decimal(semester.gpa, 2)
-    ));
-    if let Some(required_credits) = semester.required_credits {
-        out.push_str(&format!("{indent}必修课总学分：{required_credits}\n"));
-    }
-    if let Some(total_credits) = semester.total_credits {
-        out.push_str(&format!("{indent}总学分：{total_credits}\n"));
-    }
-}
-
-fn format_semester(grade: &SemesterGrade) -> String {
-    let mut out = format!("学年：{}\n学期：{}\n", grade.year, grade.term);
-    if grade.courses.is_empty() {
-        out.push_str("\n暂无课程成绩。\n");
-    } else {
-        out.push_str(&format!("\n共 {} 门课程：\n\n", grade.courses.len()));
-        format_courses(&mut out, &grade.courses, "");
-    }
-    out.push('\n');
-    format_semester_summary(&mut out, grade, "");
-    out
-}
-
-fn format_year(grade: &YearGrade) -> String {
-    let mut out = format!("学年：{}\n", grade.year);
+fn year_table(grade: &YearGrade) -> Type {
+    let mut title = format!(
+        "学年成绩 · {} · 学年绩点 {}",
+        grade.year,
+        format_decimal(grade.gpa, 2)
+    );
     if let Some(weighted_avg) = grade.year_weighted_avg {
-        out.push_str(&format!("学年加权平均成绩：{}\n", weighted_avg));
+        title.push_str(&format!(" · 学年加权平均 {weighted_avg}"));
     }
-    out.push_str(&format!("学年绩点：{}\n", format_decimal(grade.gpa, 2)));
-
+    let mut table = Table::new(title, ["学期", "课程", "学分", "成绩", "绩点", "备注"]).index(1);
     for semester in &grade.semesters {
-        out.push_str(&format!("\n{}\n", semester.term));
-        if semester.courses.is_empty() {
-            out.push_str("  暂无课程成绩。\n");
-        } else {
-            format_courses(&mut out, &semester.courses, "  ");
+        for course in &semester.courses {
+            table.push_row([
+                semester.term.to_string(),
+                course.name.clone(),
+                format_optional_decimal(course.credits),
+                format_score(course),
+                course
+                    .gpa
+                    .map(|gpa| format_decimal(gpa, 1))
+                    .unwrap_or_else(|| "-".to_owned()),
+                course.remark.clone().unwrap_or_else(|| "-".to_owned()),
+            ]);
         }
-        format_semester_summary(&mut out, semester, "  ");
     }
-    out
+    table.into()
 }
 
-fn format_all(grades: &AllGrades) -> String {
-    let mut out = String::from("全部成绩：\n");
-    for year in &grades.years {
-        out.push_str(&format!("\n学年：{}\n", year.year));
-        if let Some(weighted_avg) = year.year_weighted_avg {
-            out.push_str(&format!("  学年加权平均成绩：{}\n", weighted_avg));
-        }
-        out.push_str(&format!("  学年绩点：{}\n", format_decimal(year.gpa, 2)));
-        for semester in &year.semesters {
-            out.push_str(&format!("  {}\n", semester.term));
-            if let Some(weighted_avg) = semester.weighted_avg {
-                out.push_str(&format!("    学期加权平均成绩：{}\n", weighted_avg));
-            }
-            out.push_str(&format!(
-                "    学期绩点：{}\n",
-                format_decimal(semester.gpa, 2)
-            ));
-            if let Some(required_credits) = semester.required_credits {
-                out.push_str(&format!("    必修学分：{}\n", required_credits));
-            }
-        }
-    }
-
-    out.push_str("\n总计：\n");
-    out.push_str(&format!(
-        "  总加权平均成绩：{}\n",
+fn all_table(grades: &AllGrades) -> Type {
+    let mut title = format!(
+        "全部成绩 · 总绩点 {} · 加权平均 {}",
+        format_decimal(grades.gpa, 2),
         format_optional_decimal(grades.total_weighted_avg)
-    ));
-    out.push_str(&format!("  总绩点：{}\n", format_decimal(grades.gpa, 2)));
-    out.push_str(&format!(
-        "  必修课总学分：{}\n",
-        format_optional_decimal(grades.total_required_credits)
-    ));
-    out.push_str(&format!(
-        "  公选课总学分：{}\n",
-        format_optional_decimal(grades.total_elective_credits)
-    ));
-    out.push_str(&format!(
-        "  总学分：{}\n",
+    );
+    title.push_str(&format!(
+        " · 总学分 {}",
         format_optional_decimal(grades.total_credits)
     ));
-    out
+    let mut table = Table::new(
+        title,
+        [
+            "学年",
+            "学年绩点",
+            "学期",
+            "加权平均",
+            "学期绩点",
+            "必修学分",
+            "总学分",
+        ],
+    )
+    .index(1);
+    for year in &grades.years {
+        for semester in &year.semesters {
+            table.push_row([
+                year.year.to_string(),
+                format_decimal(year.gpa, 2),
+                semester.term.to_string(),
+                format_optional_decimal(semester.weighted_avg),
+                format_decimal(semester.gpa, 2),
+                format_optional_decimal(semester.required_credits),
+                format_optional_decimal(semester.total_credits),
+            ]);
+        }
+    }
+    table.into()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::output::{Render, Theme};
     use crate::providers::mhub::grade::{AcademicYear, Score, SemesterTerm};
     use std::str::FromStr;
 
@@ -223,22 +222,22 @@ mod tests {
 
     #[test]
     fn formats_semester_grade() {
-        let text = format_semester(&sample_semester());
-        assert!(text.contains("学年：2026 ～ 2027"), "{text}");
-        assert!(text.contains("学期：第一学期"), "{text}");
-        assert!(text.contains("1. 测试课程甲"), "{text}");
-        assert!(text.contains("绩点：4.5"), "{text}");
-        assert!(text.contains("备注：缓考"), "{text}");
-        assert!(text.contains("加权平均成绩：85.00"), "{text}");
-        assert!(text.contains("学期绩点：4.00"), "{text}");
+        let text = semester_table(&sample_semester()).human(&Theme::NoColor, 120);
+        assert!(text.contains("2026 ～ 2027"), "{text}");
+        assert!(text.contains("第一学期"), "{text}");
+        assert!(text.contains("测试课程甲"), "{text}");
+        assert!(text.contains("4.5"), "{text}");
+        assert!(text.contains("缓考"), "{text}");
+        assert!(text.contains("加权平均 85.00"), "{text}");
+        assert!(text.contains("绩点 4.00"), "{text}");
     }
 
     #[test]
     fn formats_empty_semester_grade() {
         let mut semester = sample_semester();
         semester.courses.clear();
-        let text = format_semester(&semester);
-        assert!(text.contains("暂无课程成绩。"), "{text}");
+        let text = semester_table(&semester).human(&Theme::NoColor, 120);
+        assert!(text.contains("暂无数据"), "{text}");
     }
 
     #[test]
@@ -258,10 +257,10 @@ mod tests {
             total_elective_credits: Some(decimal("0")),
             total_credits: Some(decimal("5.00")),
         };
-        let text = format_all(&all);
-        assert!(text.contains("全部成绩："), "{text}");
-        assert!(text.contains("学年：2026 ～ 2027"), "{text}");
-        assert!(text.contains("学期绩点：4.00"), "{text}");
-        assert!(text.contains("总绩点：4.00"), "{text}");
+        let text = all_table(&all).human(&Theme::NoColor, 120);
+        assert!(text.contains("全部成绩"), "{text}");
+        assert!(text.contains("2026 ～ 2027"), "{text}");
+        assert!(text.contains("学期绩点"), "{text}");
+        assert!(text.contains("总绩点 4.00"), "{text}");
     }
 }

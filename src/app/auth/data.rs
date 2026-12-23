@@ -1,6 +1,5 @@
-//! auth 命令的响应数据与文本输出
+//! auth 命令的响应数据与卡片输出
 
-use std::fmt;
 use std::path::PathBuf;
 
 use jiff::Timestamp;
@@ -8,26 +7,13 @@ use uuid::Uuid;
 
 use crate::auth::one::UserInfo;
 use crate::common::time::ISO8601;
+use crate::output::Card;
 
 /// 登录结果
 #[derive(Debug, Clone)]
 pub struct LoginData {
     pub expired_at: Option<Timestamp>,
     pub user_info: Option<UserInfo>,
-}
-
-impl fmt::Display for LoginData {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        writeln!(f, "登录成功。")?;
-        match &self.expired_at {
-            Some(expired_at) => writeln!(f, "会话过期时间：{}", ISO8601(expired_at))?,
-            None => writeln!(f, "会话有效期：无过期时间")?,
-        }
-        if let Some(user_info) = &self.user_info {
-            write!(f, "基本信息：\n{user_info}")?;
-        }
-        Ok(())
-    }
 }
 
 /// 二维码图片生成结果
@@ -38,17 +24,6 @@ pub struct QrSaveData {
     pub expired_at: Timestamp,
 }
 
-impl fmt::Display for QrSaveData {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let uuid = self.uuid.to_string();
-        writeln!(f, "UUID：{uuid}")?;
-        writeln!(f, "二维码图片：{}", self.path.display())?;
-        writeln!(f, "二维码过期时间：{}", ISO8601(&self.expired_at))?;
-        writeln!(f, "使用企业微信扫码后，运行以下命令完成登录：")?;
-        write!(f, "  hust auth qr --uuid {uuid}")
-    }
-}
-
 /// 会话状态
 #[derive(Debug, Clone)]
 pub struct StatusData {
@@ -56,15 +31,59 @@ pub struct StatusData {
     pub user_info: Option<UserInfo>,
 }
 
-impl fmt::Display for StatusData {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match &self.expired_at {
-            Some(expired_at) => write!(f, "已登录。\n会话过期时间：{}", ISO8601(expired_at))?,
-            None => f.write_str("已登录。")?,
+fn append_expired(card: Card, expired_at: Option<&Timestamp>) -> Card {
+    match expired_at {
+        Some(expired_at) => card.entry("会话过期时间", ISO8601(expired_at).to_string()),
+        None => card.entry("会话有效期", "无过期时间"),
+    }
+}
+
+fn append_user_info(card: Card, user_info: Option<&UserInfo>) -> Card {
+    let Some(info) = user_info else {
+        return card;
+    };
+    let fields = [
+        ("姓名", info.name.as_deref()),
+        ("学号/工号", info.id_number.as_deref()),
+        ("身份", info.identity.as_deref()),
+        ("院系", info.unit.as_deref()),
+        ("性别", info.sex.as_deref()),
+        ("邮箱", info.email.as_deref()),
+        ("手机", info.mobile.as_deref()),
+    ];
+    let mut card = card;
+    for (label, value) in fields {
+        if let Some(value) = value.filter(|value| !value.is_empty()) {
+            card.push_entry(label, value);
         }
-        if let Some(user_info) = &self.user_info {
-            write!(f, "\n基本信息：\n{user_info}")?;
-        }
-        Ok(())
+    }
+    card
+}
+
+impl LoginData {
+    pub fn into_card(self) -> Card {
+        let card = Card::new("登录成功").subtitle("已登录");
+        let card = append_expired(card, self.expired_at.as_ref());
+        append_user_info(card, self.user_info.as_ref())
+    }
+}
+
+impl QrSaveData {
+    pub fn into_card(self) -> Card {
+        let uuid = self.uuid.to_string();
+        Card::new("二维码信息")
+            .subtitle("等待扫码")
+            .entry("UUID", uuid.clone())
+            .entry("二维码图片", self.path.display().to_string())
+            .entry("过期时间", ISO8601(&self.expired_at).to_string())
+            .entry("下一步", format!("hust auth qr --uuid {uuid}"))
+    }
+}
+
+impl StatusData {
+    pub fn into_card(self) -> Card {
+        let card = Card::new("会话信息").subtitle("已登录");
+        let card = append_expired(card, self.expired_at.as_ref());
+        append_user_info(card, self.user_info.as_ref())
     }
 }

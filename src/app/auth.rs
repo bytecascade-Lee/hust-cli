@@ -14,6 +14,7 @@ use crate::cli::auth::{LoginArgs, QrArgs};
 use crate::common::time;
 use crate::config::app_paths;
 use crate::error::AppError;
+use crate::output::{Hint, HintLevel, Type};
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
 use crate::util::qr;
@@ -32,7 +33,7 @@ fn default_qr_path(uuid: &Uuid) -> PathBuf {
     app_paths::temp_dir().join(format!("hust-qr-{short}.png"))
 }
 
-pub async fn login(args: LoginArgs) -> Result<String, AppError> {
+pub async fn login(args: LoginArgs) -> Result<Type, AppError> {
     if !std::io::stderr().is_terminal() {
         return Err(
             AppError::interactive("无法在终端显示二维码：stderr 不是终端").with_hint(
@@ -51,16 +52,16 @@ pub async fn login(args: LoginArgs) -> Result<String, AppError> {
     eprintln!("正在等待扫码（最多 3 分钟）...");
 
     let data = wait_for_login(&uuid, &credential_store).await?;
-    Ok(data.to_string())
+    Ok(data.into_card().into())
 }
 
-pub async fn qr(args: QrArgs) -> Result<String, AppError> {
+pub async fn qr(args: QrArgs) -> Result<Type, AppError> {
     if let Some(uuid) = args.uuid {
         let credential_store = open_store();
 
         eprintln!("正在等待扫码（UUID：{uuid}）...");
         let data = wait_for_login(&uuid, &credential_store).await?;
-        return Ok(data.to_string());
+        return Ok(data.into_card().into());
     }
 
     if args.save || args.out.is_some() {
@@ -75,7 +76,7 @@ pub async fn qr(args: QrArgs) -> Result<String, AppError> {
             path: absolute,
             expired_at: qr_expired_at()?,
         };
-        return Ok(data.to_string());
+        return Ok(data.into_card().into());
     }
 
     Err(AppError::usage("需要指定 --save/--out 或 --uuid")
@@ -136,7 +137,7 @@ async fn wait_for_login(
     })
 }
 
-pub async fn status() -> Result<String, AppError> {
+pub async fn status() -> Result<Type, AppError> {
     let credential_store = open_store();
 
     let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
@@ -156,12 +157,12 @@ pub async fn status() -> Result<String, AppError> {
         expired_at: saved.expired_at(),
         user_info: saved.user_info,
     };
-    Ok(data.to_string())
+    Ok(data.into_card().into())
 }
 
-pub async fn logout() -> Result<String, AppError> {
+pub async fn logout() -> Result<Type, AppError> {
     let credential_store = open_store();
     session::clear(&credential_store).map_err(store::to_app_error)?;
     tracing::info!("已清除本地会话");
-    Ok("已退出登录。".to_owned())
+    Ok(Hint::new(HintLevel::Success, "已退出登录。").into())
 }

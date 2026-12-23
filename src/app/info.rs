@@ -1,37 +1,25 @@
 //! 构建信息命令
 
-use std::fmt::Write as _;
-
 use crate::common::time::ISO8601;
 use crate::config::{app_info, mode};
+use crate::output::{Card, Type};
 
 /// 构建信息
-pub fn run() -> String {
+pub fn run() -> Type {
     let info = app_info::app_info();
     let build = &info.build_info;
-    let rows: Vec<(&str, String)> = vec![
-        ("version", info.version.to_string()),
-        (
-            "commit",
+    Card::new("构建信息")
+        .entry("版本", info.version.to_string())
+        .entry(
+            "提交",
             format!(
                 "{}@{}-{}",
                 build.ref_name, build.abbreviated_hash, build.commit_count
             ),
-        ),
-        ("commit_time", ISO8601(&build.commit_time).to_string()),
-        ("build_time", ISO8601(&build.build_time).to_string()),
-        ("target", info.target.clone()),
-        ("mode", mode::MODE.to_string()),
-    ];
-    let width = rows
-        .iter()
-        .map(|(key, _)| key.chars().count())
-        .max()
-        .unwrap_or(0);
-    let mut out = String::new();
-    // 此处整理为可读的输出结构
-    for (key, value) in rows {
-        let _ = writeln!(out, "{key:<width$}: {value}", width = width + 1);
-    }
-    out
+        )
+        .entry("提交时间", ISO8601(&build.commit_time).to_string())
+        .entry("构建时间", ISO8601(&build.build_time).to_string())
+        .entry("目标", info.target.clone())
+        .entry("模式", mode::MODE)
+        .into()
 }
