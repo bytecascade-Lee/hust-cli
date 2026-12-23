@@ -12,7 +12,7 @@
 import zipfile
 from pathlib import Path
 
-from common.constant.app import BINARY_NAME
+from common.constant.app import BINARY_NAME, ASSET_NAME
 from common.constant.paths import LICENSE_PATH, README_PATH, TARGET_DIR
 from common.entity.target import Target
 from common.entity.version import Version
@@ -25,8 +25,8 @@ class PackageError(Exception):
 
 
 def asset_name(version: Version, target: Target, kind: Kind) -> str:
-    """产物文件名：hust-<version>-<os>-<arch><extension>"""
-    return f"{BINARY_NAME}-{version}-{target.os}-{target.arch}{kind.suffix(target.os)}"
+    """产物文件名：hust-cli-<version>-<os>-<arch><extension>"""
+    return f"{ASSET_NAME}-{version}-{target.os}-{target.arch}{kind.suffix(target.os)}"
 
 
 def produce(version: Version, target: Target, kind: Kind) -> Path:
