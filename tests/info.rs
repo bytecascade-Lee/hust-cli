@@ -19,7 +19,16 @@ fn info_prints_build_metadata() {
         stdout.contains(env!("CARGO_PKG_VERSION")),
         "stdout: {stdout}"
     );
-    for key in ["版本", "提交", "提交时间", "构建时间", "目标", "模式"] {
+    for key in [
+        "版本",
+        "模式",
+        "操作系统",
+        "架构",
+        "目标三元组",
+        "构建时间",
+        "提交信息",
+        "提交时间",
+    ] {
         assert!(stdout.contains(key), "缺少 {key}：{stdout}");
     }
 }
@@ -44,7 +53,23 @@ fn info_supports_json_output() {
     assert_eq!(value["meta"]["source"], "local");
     assert!(value["meta"]["fetched_at"].is_string());
     let entries = value["data"]["entries"].as_array().expect("entries 数组");
-    assert!(entries.iter().any(|entry| entry["label"] == "版本"));
+    let labels: Vec<_> = entries
+        .iter()
+        .map(|entry| entry["label"].as_str().expect("label 字符串"))
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            "版本",
+            "模式",
+            "操作系统",
+            "架构",
+            "目标三元组",
+            "构建时间",
+            "提交信息",
+            "提交时间"
+        ]
+    );
 }
 
 #[test]

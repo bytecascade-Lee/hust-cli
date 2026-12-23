@@ -7,7 +7,7 @@ use crate::auth::{session, store};
 use crate::cli::balance::{BalanceArgs, BalanceCommand};
 use crate::config::{self, app_paths};
 use crate::error::AppError;
-use crate::output::{Card, Type};
+use crate::output::{Card, Table, Type};
 use crate::providers::one;
 use crate::providers::sdhq;
 use crate::state::http::HttpClient;
@@ -38,16 +38,23 @@ pub async fn run(args: BalanceArgs) -> Result<Type, AppError> {
             let electricity_data =
                 sdhq::get_electricity_balance(&client, &mut jar, &electricity_config.meter_id)
                     .await?;
-            let mut card = Card::new("余额")
-                .subtitle("校园卡 · 网费 · 电费")
-                .entry("校园卡余额", format!("{} 元", fetched.balance.school_card))
-                .entry("网费余额", format!("{} 元", fetched.balance.internet_fees));
-            for (label, value) in
-                electricity::electricity_entries(&electricity_data, &electricity_config)
-            {
-                card.push_entry(label, value);
-            }
-            card.into()
+            Table::new("余额", ["类型", "余额"])
+                .row([
+                    "校园卡".to_owned(),
+                    format!("￥{}", fetched.balance.school_card),
+                ])
+                .row([
+                    "网费".to_owned(),
+                    format!("￥{}", fetched.balance.internet_fees),
+                ])
+                .row([
+                    "电费".to_owned(),
+                    format!(
+                        "{} {}",
+                        electricity_data.remain_power, electricity_data.unit
+                    ),
+                ])
+                .into()
         }
         Some(BalanceCommand::Card) => {
             let fetched = one::fetch_balance(&client, &mut jar).await?;

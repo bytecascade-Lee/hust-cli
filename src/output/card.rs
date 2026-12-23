@@ -73,7 +73,7 @@ impl Render for Card {
         let border_top = format!(
             "  {}{} {}{}",
             theme.border("╭─ "),
-            theme.heading(&heading),
+            theme.title(&heading),
             theme.border(&"─".repeat(fill)),
             theme.border("╮")
         );
