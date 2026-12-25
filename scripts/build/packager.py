@@ -12,7 +12,7 @@
 import zipfile
 from pathlib import Path
 
-from common.constant.app import BINARY_NAME, ASSET_NAME
+from common.constant.app import ASSET_NAME, BINARY_NAME
 from common.constant.paths import LICENSE_PATH, README_PATH, TARGET_DIR
 from common.entity.target import Target
 from common.entity.version import Version
