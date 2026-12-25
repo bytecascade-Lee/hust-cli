@@ -1,0 +1,81 @@
+name: 功能请求
+description: 提出新的校园服务能力、命令或输出改进
+title: "[功能] "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **提交前请脱敏。** 不得粘贴真实 Cookie、学号、姓名、房间号、银行卡号或未脱敏的抓包文件。
+
+  - type: textarea
+    id: background
+    attributes:
+      label: 需求背景
+      description: 当前在企业微信、网页或终端中的操作流程，以及希望解决的问题。
+    validations:
+      required: true
+
+  - type: input
+    id: service
+    attributes:
+      label: 目标系统或能力
+      description: 涉及的系统、页面或业务能力，例如成绩查询、图书馆预约、校园卡充值。
+      placeholder: ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+      description: 期望的命令形式、参数与输出内容。可写出示例命令与期望输出。
+      placeholder: |
+        hust <command> <subcommand>
+        ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: operation
+    attributes:
+      label: 操作类型
+      options:
+        - 只读查询
+        - 写操作（充值、预约、申请等）
+        - 不确定
+    validations:
+      required: true
+
+  - type: dropdown
+    id: capture
+    attributes:
+      label: 是否可提供脱敏抓包或响应样本
+      description: 协议实现通常需要真实响应作为夹具依据。
+      options:
+        - 可以提供脱敏样本
+        - 可以提供但不方便公开
+        - 无法提供
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充信息
+      description: 可补充接口参考、响应结构、使用频率或验收标准。
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 已搜索现有 Issue，未发现重复请求
+          required: true
+        - label: 已移除所有真实凭据与个人信息
+          required: true
+        - label: 已确认不包含需要登录才能访问的私有地址或内部密钥
+          required: true
