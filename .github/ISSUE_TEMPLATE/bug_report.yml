@@ -1,0 +1,115 @@
+name: 缺陷报告
+description: 报告可复现的错误、异常输出或功能失效
+title: "[缺陷] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **提交前请脱敏。** 不得粘贴 Cookie、TGC、JSESSIONID、accessToken、学号、姓名、房间号、银行卡号或未脱敏的抓包文件。
+
+  - type: textarea
+    id: reproduce_steps
+    attributes:
+      label: 复现步骤
+      description: 请按顺序写出可稳定复现问题的步骤。
+      placeholder: |
+        1. 执行 ...
+        2. 执行 ...
+        3. 观察到 ...
+    validations:
+      required: true
+
+  - type: input
+    id: command
+    attributes:
+      label: 复现命令
+      description: 使用的完整命令与参数（可隐去个人路径）。
+      placeholder: hust balance
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 实际输出、错误信息或异常现象。请先移除个人信息与凭据。
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+      description: 你期望得到的结果。
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本与构建信息
+      description: 请粘贴 `hust info` 的关键输出，至少包含版本、提交与目标三元组。
+      placeholder: 版本 0.1.0 / 提交 abc1234 / 目标 ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: 操作系统
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - 其他
+    validations:
+      required: true
+
+  - type: dropdown
+    id: arch
+    attributes:
+      label: 架构
+      options:
+        - x86_64
+        - aarch64
+        - 其他
+    validations:
+      required: true
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: 涉及模块
+      options:
+        - 登录与会话（auth）
+        - 余额与电费（balance）
+        - 考试（exam）
+        - 课表（schedule）
+        - 成绩（grade）
+        - 输出与配置（output/config）
+        - 其他
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: 补充信息
+      description: 可补充脱敏后的日志、`--json` 输出、是否首次登录可复现、是否使用代理等信息。
+      placeholder: 可粘贴脱敏输出；不得包含个人信息与凭据。
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 已搜索现有 Issue，未发现重复报告
+          required: true
+        - label: 已移除 Cookie、凭据、学号、姓名、房间号等敏感信息
+          required: true
+        - label: 已确认问题与最新 `develop` 或最新正式版本相关
+          required: true
