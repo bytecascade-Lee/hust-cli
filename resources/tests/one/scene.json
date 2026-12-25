@@ -1,0 +1,11 @@
+{
+    "code": 200,
+    "msg": "操作成功",
+    "data": {
+        "SCENE": {
+            "TEMPLATE": [
+                { "TEMPLATE_ID": "scene-1", "TEMPLATE_NAME": "我的首页" }
+            ]
+        }
+    }
+}
