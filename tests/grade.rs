@@ -13,59 +13,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 mod common;
 
-const SEMESTER_HTML: &str = r#"
-<html><body>
-<table>
-  <thead><tr><th>课程名称</th><th>学分</th><th>成绩</th><th>备注</th></tr></thead>
-  <tbody>
-    <tr class="tablelist1"><td>测试课程甲</td><td>2.5</td><td>90</td><td></td></tr>
-    <tr class="tablelist1"><td>测试课程乙</td><td>2.5</td><td>80</td><td>缓考</td></tr>
-    <tr><th class="tigbg">加权排名成绩</th><th colspan="3">85.00</th></tr>
-    <tr><th class="tigbg">必修课总学分</th><th colspan="3">5.00</th></tr>
-    <tr><th class="tigbg">公选课总学分</th><th colspan="3">0</th></tr>
-    <tr><th class="tigbg">总学分</th><th colspan="3">5</th></tr>
-  </tbody>
-</table>
-</body></html>
-"#;
-
-const SEMESTER_EMPTY_HTML: &str = r#"
-<html><body>
-<table>
-  <thead><tr><th>课程名称</th><th>学分</th><th>成绩</th><th>备注</th></tr></thead>
-  <tbody>
-    <tr><th class="tigbg">加权排名成绩</th><th colspan="3">90.00</th></tr>
-    <tr><th class="tigbg">必修课总学分</th><th colspan="3">5.00</th></tr>
-  </tbody>
-</table>
-</body></html>
-"#;
-
-const ALL_GRADES_HTML: &str = r#"
-<html><body>
-<table>
-  <thead><tr><th>学年</th><th>学期</th><th>学期加权</th><th>必修学分</th><th>学年加权</th></tr></thead>
-  <tbody>
-    <tr class="tablelist1">
-      <td rowspan="2">2025 ～ 2026</td>
-      <td>第一学期</td>
-      <td>80.00</td>
-      <td>5.00</td>
-      <td rowspan="2">85.00</td>
-    </tr>
-    <tr class="tablelist1">
-      <td>第二学期</td>
-      <td>90.00</td>
-      <td>5.00</td>
-    </tr>
-    <tr><td colspan="2">总加权成绩</td><td colspan="3">85.00</td></tr>
-    <tr><td colspan="2">必修课总学分</td><td colspan="3">10.00</td></tr>
-    <tr><td colspan="2">公选课总学分</td><td colspan="3">0</td></tr>
-    <tr><td colspan="2">总学分</td><td colspan="3">10.00</td></tr>
-  </tbody>
-</table>
-</body></html>
-"#;
+use common::fixtures::fixture;
 
 fn decimal(text: &str) -> rust_decimal::Decimal {
     rust_decimal::Decimal::from_str(text).expect("解析小数")
@@ -86,7 +34,7 @@ async fn mount_mhub_login(server: &MockServer, session_cookie: &str) {
         .respond_with(
             ResponseTemplate::new(200)
                 .insert_header("Set-Cookie", format!("JSESSIONID={session_cookie}; Path=/"))
-                .set_body_string("<html>landing</html>"),
+                .set_body_string(fixture("common/landing.html")),
         )
         .mount(server)
         .await;
@@ -107,7 +55,9 @@ async fn queries_semester_grade_html() {
         .and(path("/CjcxController/fianCjInfo"))
         .and(query_param("xn", "2026"))
         .and(query_param("xq", "1"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(SEMESTER_HTML))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(fixture("mhub/grade_semester.html")),
+        )
         .mount(&server)
         .await;
 
@@ -145,14 +95,18 @@ async fn queries_year_grade_across_both_terms() {
         .and(path("/CjcxController/fianCjInfo"))
         .and(query_param("xn", "2025"))
         .and(query_param("xq", "1"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(SEMESTER_HTML))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(fixture("mhub/grade_semester.html")),
+        )
         .mount(&server)
         .await;
     Mock::given(method("GET"))
         .and(path("/CjcxController/fianCjInfo"))
         .and(query_param("xn", "2025"))
         .and(query_param("xq", "2"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(SEMESTER_EMPTY_HTML))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(fixture("mhub/grade_semester_empty.html")),
+        )
         .mount(&server)
         .await;
 
@@ -179,7 +133,7 @@ async fn queries_all_grades_summary() {
     mount_mhub_login(&server, "session-1").await;
     Mock::given(method("GET"))
         .and(path("/CjcxController/lncjcx"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(ALL_GRADES_HTML))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("mhub/grade_all.html")))
         .mount(&server)
         .await;
 
@@ -207,21 +161,25 @@ async fn queries_all_grades_with_course_details() {
 
     Mock::given(method("GET"))
         .and(path("/CjcxController/lncjcx"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(ALL_GRADES_HTML))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("mhub/grade_all.html")))
         .mount(&server)
         .await;
     Mock::given(method("GET"))
         .and(path("/CjcxController/fianCjInfo"))
         .and(query_param("xn", "2025"))
         .and(query_param("xq", "1"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(SEMESTER_HTML))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(fixture("mhub/grade_semester.html")),
+        )
         .mount(&server)
         .await;
     Mock::given(method("GET"))
         .and(path("/CjcxController/fianCjInfo"))
         .and(query_param("xn", "2025"))
         .and(query_param("xq", "2"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(SEMESTER_EMPTY_HTML))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(fixture("mhub/grade_semester_empty.html")),
+        )
         .mount(&server)
         .await;
 
@@ -245,7 +203,7 @@ async fn login_failure_returns_auth_required() {
     let base = server.uri();
     Mock::given(method("GET"))
         .and(path("/cas/login"))
-        .respond_with(ResponseTemplate::new(200).set_body_string("<html>login form</html>"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("common/login_form.html")))
         .mount(&server)
         .await;
 
