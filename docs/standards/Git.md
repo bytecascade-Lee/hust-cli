@@ -63,7 +63,9 @@ feat/…        临时分支，合并后立即删除
 
 ### 原则 1：公共分支永不变基
 
-`master` 与 `develop` 的历史 **绝对不可改写**。禁止对它们执行 `rebase`、`commit --amend` 后强推、`reset` 后强推。发现公共分支历史需要修正时，只能通过新的提交（`git revert`）向前修复。
+已推送的 `master` 与 `develop` 历史 **绝对不可改写**。禁止对它们执行 `rebase`、`commit --amend` 后强推、`reset` 后强推。发现公共分支历史需要修正时，只能通过新的提交（`git revert`）向前修复。
+
+唯一例外是本地尚未推送的集成状态：本地 `develop` 仅包含本地创建的、未推送的提交（如本地合并提交），且从未推送、也未被其他仓库作为上游拉取时，可按 §4.6 整理本地历史。整理后新的本地历史必须直接建立在最新 `github/develop` 之上，使推送成为快进；不得修改任何远端已有提交，也不得对已推送的 `develop` 执行。一旦 `develop` 已推送，即恢复绝对不可改写。
 
 ### 原则 2：临时分支在推送前可自由整理
 
@@ -142,7 +144,9 @@ git commit -m "feat(grade): 支持按学期查询成绩"
 
 ### 4.3 同步最新的 develop
 
-**未推送的分支**：直接变基，保持线性历史。
+同步应发生在**确有需要时**（出现冲突、准备合并前、分支长期未更新），不要求每次推送前都同步，避免无意义的提交与 CI 重跑。
+
+**未推送的分支**：可直接变基，保持线性历史。
 
 ```bash
 git fetch github develop
@@ -179,18 +183,128 @@ git merge --abort
 
 ### 4.5 合并回 develop
 
+合并前先把 feature 分支同步到最新 `develop`，再执行 `--no-ff` 合并。若本地 `develop` 已包含未推送的合并提交，先按 §4.6 整理，不能直接执行 `git pull --ff-only`。
+
 ```bash
+# 1. 同步本地 develop（要求本地没有未推送的合并提交）
 git checkout develop
 git pull --ff-only github develop
+
+# 2. 让 feature 基于最新 develop
+git checkout feat/grade-semester
+git rebase develop
+
+# 3. 合并回 develop
+git checkout develop
 git merge --no-ff feat/grade-semester -m "Merge branch 'feat/grade-semester' into develop"
 git push github develop
 
-# 清理
+# 4. 清理
 git branch -d feat/grade-semester
 git push github --delete feat/grade-semester
 ```
 
+其中第 2 步仅适用于尚未推送的 feature 分支；若 feature 分支已推送，按 §4.3 与 §8.2 执行合并而不是变基，再完成第 3 步。合并后的拓扑为：
+
+```text
+       A ── ... ── B ─────────── D       develop
+                         \       /
+                          F1' ── F2'     feat/grade-semester
+```
+
+`B` 是合并前远端 `develop` 的提交，`D` 是 `--no-ff` 生成的合并提交，其父提交为 `B` 与 `F2'`。
+
 通过 Pull Request 合并时，同样必须选择 **Merge（Create a merge commit）**，不得选择 Squash 或 Rebase。
+
+### 4.6 本地 develop 已合并 feature 且远端已前进
+
+场景：本地 `develop` 已经完成一次 `--no-ff` 合并，但尚未推送；此时远端 `develop` 又被其他人推进。若允许重写这些尚未推送的本地提交，应使用 `--rebase-merges` 将本地历史整体重放到最新 `github/develop` 之上，既保留合并结构，又使推送成为快进。
+
+#### 前置条件
+
+以下条件必须**同时满足**：
+
+- 工作区干净，没有未提交改动；
+- 待重写的本地提交均未推送到任何远端，也没有被其他仓库或协作者作为上游拉取：`git log --oneline github/develop..develop` 中的提交均为本地产生，且 `git branch -r --contains <sha>` 查不到远端分支；
+- 本地 `develop` 相对 `github/develop` 的独有历史仅由本地 `--no-ff` 合并及其 feature 提交组成，不存在直接提交到 `develop` 的普通提交；
+- 待合并的 feature 分支未推送，或虽已推送但尚未形成需要保留的 PR 协作历史；已推送的 feature 分支和 PR 按 §4.3、§8.2 处理。
+
+任一条件不满足，按“不可整理时的回退”处理。
+
+#### 变基方式
+
+设 `A` 为共同祖先，`B` 为远端 `develop` 最新提交，本地 `develop` 在 `A` 上合并 feature 得到合并提交 `C`（`C` 的父提交为 `A` 与 `F2`）：
+
+```text
+       A ── ... ── B                   远端 github/develop
+       ├─ F1 ── F2 ─┐
+       └────────────┴─ C               本地 develop（未推送）
+```
+
+执行：
+
+```bash
+git fetch github
+git status --short
+git log --oneline --graph github/develop..develop
+git rebase --rebase-merges github/develop
+# 若出现冲突：解决后 git add <file>，再执行 git rebase --continue
+git push github develop
+```
+
+`--rebase-merges` 会把 `F1`、`F2` 与合并结构一并重放到 `B` 之上：
+
+```text
+       A ── ... ── B ───────────────┐
+                     \              ├─ C'   develop
+                      └─ F1' ── F2' ┘
+```
+
+其中 `C'` 的父提交为 `B` 与 `F2'`，`F1'`、`F2'` 是重放到 `B` 之后的提交。
+
+- `B` 未被修改；
+- `F1`、`F2`、`C` 被替换为 `F1'`、`F2'`、`C'`，哈希均变化；
+- 推送 `develop` 是从 `B` 到 `C'` 的快进，无需强制推送；
+- 最终拓扑与 §4.5“先变基 feature 再合并回 develop”一致。
+
+约束如下：
+
+- 必须使用 `--rebase-merges`。普通 `git rebase` 会丢弃合并提交 `C`，把 `F1`、`F2` 变成线性提交，不符合本仓库保留合并记录的约定。
+- 旧 feature 分支仍指向旧提交；推送成功后应删除该本地分支，不得再将旧分支合并进 `develop`。若仍需继续开发，从新的 `develop` 重新创建分支。
+- 推送前远端若再次前进，重复执行 `git fetch github` 与 `git rebase --rebase-merges github/develop`，推送仍为快进。
+- 若变基冲突无法解决或无法确认满足前置条件，执行 `git rebase --abort`，按“不可整理时的回退”处理。
+
+#### 不可整理时的回退
+
+以下任一情况不得改写本地历史：
+
+- 本地 `develop` 曾推送过，或其提交已存在于远端或其他仓库；
+- feature 分支已推送并用于 Pull Request（按 §8.2 处理）；
+- 工作区不干净，或存在不属于本地合并历史的直接提交；
+- 变基冲突无法安全解决。
+
+此时直接合并远端，不重写已有提交：
+
+```bash
+git fetch github
+git checkout develop
+git merge github/develop
+# 解决冲突后 git commit
+git push github develop
+```
+
+结果会产生额外的合并提交，这是可接受的回退方案；**不得强推 `develop`**。
+
+### 4.7 减少分叉与 CI 开销
+
+为尽量避免出现 §4.6 的情况，同时不因频繁同步增加 CI 开销，遵循以下约定：
+
+- **本地 `develop` 尽量保持与远端同步**：不在 `develop` 上直接开发；合并完成后尽快推送，不长期保留未推送的合并提交，也不连续叠加多个未推送合并。
+- **合并前同步**：从 `develop` 创建分支前，以及准备把功能合回 `develop` 前，执行 `git fetch github` 与 `git pull --ff-only github develop`；合回前按 §4.5 确保 feature 基于最新 `develop`。
+- **保持分支短生命周期**：功能完成后尽快合并并推送；不长期保留已经完成但未合并的功能分支。
+- **按需同步 feature 分支**：不要在每次提交后都同步 `develop`；仅在出现冲突、准备合并或分支明显落后时执行。CI 已有同分支并发取消策略，但无意义的同步仍会产生额外流水线执行。
+- **PR 不要求始终基于最新 `develop`**：由平台的 Merge commit 完成汇合；仅在冲突或平台明确要求时更新 PR 分支，更新方式按 §4.3 与 §8.2 执行。
+- **文档与发布提交合并后立即推送**：避免在本地 `develop` 上连续叠加多个未推送合并提交。
 
 ---
 
@@ -366,7 +480,29 @@ GitHub 仓库关闭 Squash 与 Rebase 合并，仅保留 **Merge commit**：
 
 PR 标题遵循 §七 的提交信息格式；描述应写明动机、影响面与验证方式。
 
-### 8.2 自动化 PR
+### 8.2 PR 分支与目标分支分叉
+
+PR 源分支基于旧基点、目标分支后来前进，是本工作流的正常运行状态，推荐但不要求 PR 分支始终基于最新 `develop`：
+
+- 平台生成的合并提交以目标分支当前 tip 与 PR 分支当前 tip 为父提交，合并结果包含最新目标分支内容；
+- “平台可合并”不等于“PR 已建立在最新 `develop` 上”，二者无需等价；
+- CI 应在 PR 的合并结果或 PR 当前提交上验证；不得为满足“最新”而强制所有 PR 频繁 rebase 和强推；
+- 不启用强制要求分支基于最新目标分支的合并策略；如后续确有需要，应优先使用平台合并队列，在合并前针对最新目标分支生成并测试合并结果，而不是要求贡献者改写 PR 历史。
+
+冲突处理责任：
+
+- 若 PR 与 `develop` 无冲突，直接由平台以 Merge commit 合并，不要求贡献者更新分支。
+- 若出现冲突，由贡献者将 `develop` 合并进 PR 源分支，解决冲突后提交并推送：
+  ```bash
+  git fetch github develop
+  git merge github/develop
+  # 解决冲突并提交，不 force push
+  ```
+- 已推送的 PR 分支不得 rebase 或强推；PR 来自 fork、维护者无写权限时，也只通过合并目标分支解决冲突。
+- 未推送的 PR 分支在首次推送前可以按 §4.3 变基整理；一旦推送即遵守「不再变基」。
+- 不接受以 semilinear、fast-forward 或 Rebase merge 作为仓库合并策略；这些策略会把 rebase、强推、冲突解决与 CI 重跑责任转嫁给所有贡献者，与本规范原则冲突。
+
+### 8.3 自动化 PR
 
 Dependabot 等自动化 PR 同样遵守本规范：
 
@@ -389,6 +525,8 @@ Dependabot 等自动化 PR 同样遵守本规范：
 | 场景 | 处理 |
 |:-----|:-----|
 | 在 `develop` 上误提交，尚未推送 | `git reset --soft HEAD~1` 撤回提交、保留改动，转移到临时分支重新提交 |
+| 本地 `develop` 已合并 feature 但未推送，远端 `develop` 已前进 | 按 §4.6：确认本地提交均未推送后执行 `git rebase --rebase-merges github/develop`，保留合并结构并快进推送；冲突无法解决则 `git rebase --abort` 后改用 `git merge github/develop`，禁止强推 |
+| 本地 `develop` 已推送或无法安全重建 | 按 §4.6“不可整理时的回退”：`git merge github/develop` 后推送，接受额外合并提交 |
 | 在公共分支误提交，已推送 | `git revert <sha>` 生成反向提交；绝不 force push |
 | 临时分支 rebase 后无法推送 | 确认无他人依赖后使用 `git push --force-with-lease`；公共分支禁止 |
 | tag 打错但未推送 | `git tag -d vX.Y.Z` 后重新打 |
@@ -434,9 +572,11 @@ Dependabot 等自动化 PR 同样遵守本规范：
 | 检查开发环境 | `just doctor`（只读） |
 | 同步 `develop` | `git pull --ff-only github develop` |
 | 从 `develop` 建分支 | `git checkout -b feat/xxx develop` |
-| 未推送分支同步 `develop` | `git rebase github/develop` |
+| 未推送分支同步 `develop` | `git rebase github/develop`（仅临时分支） |
 | 已推送分支同步 `develop` | `git merge github/develop` |
-| 合并功能到 `develop` | `git merge --no-ff feat/xxx -m "Merge branch 'feat/xxx' into develop"` |
+| 合并功能到 `develop` | 先确保 feature 基于最新 `develop`，再 `git merge --no-ff feat/xxx -m "Merge branch 'feat/xxx' into develop"` |
+| 本地未推送合并提交被远端超越 | 按 §4.6：`git rebase --rebase-merges github/develop` 后快进推送；无需也不得强推 |
+| 本地 `develop` 已推送且与远端分叉 | `git merge github/develop` 后推送，禁止强推 |
 | 预览下一个版本号 | `just bump patch --dry-run` |
 | 创建发布 tag | `just bump patch`（在 `master` 上，只创建不推送） |
 | 推送 tag 触发发布 | `git push github vX.Y.Z` |
