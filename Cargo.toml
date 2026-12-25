@@ -24,7 +24,7 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 sm2 = "0.14"
 sm3 = "0.5"
 rust_decimal = "1"
-scraper = "0.24"
+scraper = "0.29"
 secrecy = "0.10"
 semver = { version = "1", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
