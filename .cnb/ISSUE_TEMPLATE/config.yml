@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 请转到 GitHub 上贡献
+    url: https://github.com/bytecascade-Lee/hust-cli/issues
+    about: 本仓库是 GitHub 的只读镜像与 Release 产物的加速下载源，请到 GitHub 上提交 Issue 与 Pull Request。
