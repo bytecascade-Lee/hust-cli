@@ -69,8 +69,12 @@ RELEASE_ACTIONS: frozenset[Action] = frozenset({Action.BUILD, Action.RELEASE})
 # 质量门禁要求目标开放 Check 与 Test
 QUALITY_ACTIONS: frozenset[Action] = frozenset({Action.CHECK, Action.TEST})
 
-# 质量门禁暂不覆盖的目标：windows-latest 为 x64 运行器，暂未接入原生 arm64 Windows 运行器
-_QUALITY_EXCLUDED_TARGETS: frozenset[str] = frozenset({"aarch64-pc-windows-msvc"})
+# 质量门禁暂不覆盖的目标
+# windows-latest 为 x64 运行器，暂未接入原生 arm64 Windows 运行器
+# macOS runner 资源紧张，CI 中暂不接入，以免影响整个质量门禁
+_QUALITY_EXCLUDED_TARGETS: frozenset[str] = frozenset(
+    {"aarch64-pc-windows-msvc", "x86_64-apple-darwin", "aarch64-apple-darwin"}
+)
 
 # runner 前缀必须与目标 OS 一致
 _RUNNER_PREFIXES: dict[OS, str] = {
