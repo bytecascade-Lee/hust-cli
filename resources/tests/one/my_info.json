@@ -1,0 +1,16 @@
+{
+    "code": 200,
+    "msg": "操作成功",
+    "data": {
+        "DEVICES_LIST": [],
+        "ID_NUMBER": "U000000001",
+        "USER_SEX": "男",
+        "WORKING_PLACE": null,
+        "USER_NAME": "张三",
+        "EMAIL": null,
+        "ID_TYPE_NAME": "本科生",
+        "UNIT_NAME": "示例学院",
+        "MOBILE": null
+    },
+    "errorData": null
+}

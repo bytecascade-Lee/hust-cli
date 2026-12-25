@@ -5,22 +5,9 @@ use hust_cli_rs::state::http::HttpClient;
 use wiremock::matchers::{header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
-const MY_INFO_JSON: &str = r#"{
-    "code": 200,
-    "msg": "操作成功",
-    "data": {
-        "DEVICES_LIST": [],
-        "ID_NUMBER": "U000000001",
-        "USER_SEX": "男",
-        "WORKING_PLACE": null,
-        "USER_NAME": "张三",
-        "EMAIL": null,
-        "ID_TYPE_NAME": "本科生",
-        "UNIT_NAME": "示例学院",
-        "MOBILE": null
-    },
-    "errorData": null
-}"#;
+mod common;
+
+use common::fixtures::fixture;
 
 #[tokio::test]
 async fn obtains_access_token_and_fetches_my_info() {
@@ -44,18 +31,14 @@ async fn obtains_access_token_and_fetches_my_info() {
         .await;
     Mock::given(method("GET"))
         .and(path("/apim/sems-authc/oauth2/casToken/test-code/nup"))
-        .respond_with(
-            ResponseTemplate::new(200).set_body_string(
-                r#"{"code":200,"msg":"操作成功","data":{"accessToken":"tok-123"}}"#,
-            ),
-        )
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("one/oauth_token.json")))
         .mount(&server)
         .await;
     Mock::given(method("POST"))
         .and(path("/apim/sems-tp-nup/infoData/getMyInfo"))
         .and(header("authorization", "Bearer tok-123"))
         .and(header("content-type", "application/json;charset=UTF-8"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(MY_INFO_JSON))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("one/my_info.json")))
         .mount(&server)
         .await;
 
@@ -121,8 +104,7 @@ async fn token_exchange_reports_upstream_error() {
     Mock::given(method("GET"))
         .and(path("/apim/sems-authc/oauth2/casToken/bad-code/nup"))
         .respond_with(
-            ResponseTemplate::new(200)
-                .set_body_string(r#"{"code":500,"msg":"授权码无效","data":null}"#),
+            ResponseTemplate::new(200).set_body_string(fixture("one/oauth_token_error.json")),
         )
         .mount(&server)
         .await;
@@ -144,7 +126,7 @@ async fn oauth_without_redirect_reports_session_expired() {
 
     Mock::given(method("GET"))
         .and(path("/cas/login"))
-        .respond_with(ResponseTemplate::new(200).set_body_string("<html>login</html>"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("common/login.html")))
         .mount(&server)
         .await;
 
@@ -169,10 +151,7 @@ async fn my_info_api_error_is_upstream_error() {
 
     Mock::given(method("POST"))
         .and(path("/apim/sems-tp-nup/infoData/getMyInfo"))
-        .respond_with(
-            ResponseTemplate::new(200)
-                .set_body_string(r#"{"code":401,"msg":"未登录","data":null}"#),
-        )
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("one/my_info_error.json")))
         .mount(&server)
         .await;
 

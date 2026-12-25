@@ -9,31 +9,12 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 mod common;
 
-const BALANCE_JSON: &str = r#"{
-    "code": 200,
-    "msg": "操作成功",
-    "data": {
-        "SCHOOL_CARD": "88.50",
-        "INTERNET_FEES": "20.00"
-    }
-}"#;
-
-const SCENE_JSON: &str = r#"{
-    "code": 200,
-    "msg": "操作成功",
-    "data": {
-        "SCENE": {
-            "TEMPLATE": [
-                { "TEMPLATE_ID": "scene-1", "TEMPLATE_NAME": "我的首页" }
-            ]
-        }
-    }
-}"#;
+use common::fixtures::fixture;
 
 async fn mount_scene(server: &MockServer) {
     Mock::given(method("POST"))
         .and(path("/apim/sems-tp-nup/homePage/sceneData"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(SCENE_JSON))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("one/scene.json")))
         .mount(server)
         .await;
 }
@@ -72,7 +53,7 @@ async fn fetches_balance_and_sends_bearer_token() {
         .and(header("authorization", "Bearer tok-123"))
         .and(header("sceneid", "scene-1"))
         .and(header("content-type", "application/json;charset=UTF-8"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(BALANCE_JSON))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("one/balance.json")))
         .mount(&server)
         .await;
 
@@ -121,9 +102,7 @@ async fn refreshes_expired_access_token_and_retries() {
     Mock::given(method("GET"))
         .and(path("/apim/sems-authc/oauth2/casToken/refresh-code/nup"))
         .respond_with(
-            ResponseTemplate::new(200).set_body_string(
-                r#"{"code":200,"msg":"操作成功","data":{"accessToken":"tok-new"}}"#,
-            ),
+            ResponseTemplate::new(200).set_body_string(fixture("one/oauth_token_refresh.json")),
         )
         .mount(&server)
         .await;
@@ -131,15 +110,14 @@ async fn refreshes_expired_access_token_and_retries() {
         .and(path("/apim/sems-tp-nup/card/balance/getHustPersonBalance"))
         .and(header("authorization", "Bearer tok-old"))
         .respond_with(
-            ResponseTemplate::new(200)
-                .set_body_string(r#"{"code":401,"msg":"登录已过期","data":null}"#),
+            ResponseTemplate::new(200).set_body_string(fixture("one/balance_expired.json")),
         )
         .mount(&server)
         .await;
     Mock::given(method("POST"))
         .and(path("/apim/sems-tp-nup/card/balance/getHustPersonBalance"))
         .and(header("authorization", "Bearer tok-new"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(BALANCE_JSON))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("one/balance.json")))
         .mount(&server)
         .await;
 
@@ -186,16 +164,14 @@ async fn missing_access_token_triggers_refresh_before_query() {
     Mock::given(method("GET"))
         .and(path("/apim/sems-authc/oauth2/casToken/first-code/nup"))
         .respond_with(
-            ResponseTemplate::new(200).set_body_string(
-                r#"{"code":200,"msg":"操作成功","data":{"accessToken":"tok-first"}}"#,
-            ),
+            ResponseTemplate::new(200).set_body_string(fixture("one/oauth_token_first.json")),
         )
         .mount(&server)
         .await;
     Mock::given(method("POST"))
         .and(path("/apim/sems-tp-nup/card/balance/getHustPersonBalance"))
         .and(header("authorization", "Bearer tok-first"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(BALANCE_JSON))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("one/balance.json")))
         .mount(&server)
         .await;
 

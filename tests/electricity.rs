@@ -15,61 +15,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 mod common;
 
-const AREAS_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
-<root>
-  <resultInfo><result>1</result><msg>成功</msg></resultInfo>
-  <areaInfoList>
-    <areaInfo><AreaID>0005</AreaID><AreaName>测试公寓</AreaName></areaInfo>
-  </areaInfoList>
-</root>"#;
-
-const BUILDINGS_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
-<root>
-  <resultInfo><result>1</result><msg>成功</msg></resultInfo>
-  <architectureInfoList>
-    <architectureInfo>
-      <ArchitectureID>000068</ArchitectureID>
-      <ArchitectureName>测试楼栋</ArchitectureName>
-      <ArchitectureStorys>6</ArchitectureStorys>
-    </architectureInfo>
-  </architectureInfoList>
-</root>"#;
-
-const ROOMS_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
-<root>
-  <resultInfo><result>1</result><msg>成功</msg></resultInfo>
-  <roomInfoList>
-    <RoomInfo><RoomNo>ROOM-001</RoomNo><RoomName>501</RoomName></RoomInfo>
-  </roomInfoList>
-</root>"#;
-
-const ROOM_METER_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
-<root>
-  <resultInfo><result>1</result><msg>成功</msg></resultInfo>
-  <roomInfo>
-    <RoomNo>ROOM-001</RoomNo>
-    <RoomName>501</RoomName>
-    <RoomAddr>测试公寓·测试楼栋·5层·501</RoomAddr>
-  </roomInfo>
-  <meterList>
-    <MeterInfo><meterId>METER-001</meterId></MeterInfo>
-  </meterList>
-</root>"#;
-
-const ELECTRICITY_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
-<root>
-  <resultInfo><result>1</result><msg>成功</msg></resultInfo>
-  <remainPower>12.34</remainPower>
-  <unit>度</unit>
-  <state>电表--在线</state>
-  <readTime>2026-12-20 07:13:13</readTime>
-  <meterPrice><basePrice>0.5800</basePrice></meterPrice>
-</root>"#;
-
-const ERROR_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
-<root>
-  <resultInfo><result>0</result><msg>测试错误</msg></resultInfo>
-</root>"#;
+use common::fixtures::fixture;
 
 async fn mount_sdhq_login(server: &MockServer) {
     let base = server.uri();
@@ -86,7 +32,7 @@ async fn mount_sdhq_login(server: &MockServer) {
         .respond_with(
             ResponseTemplate::new(200)
                 .insert_header("Set-Cookie", "ASP.NET_SessionId=sdhq-session; Path=/")
-                .set_body_string("<html>ok</html>"),
+                .set_body_string(fixture("common/ok.html")),
         )
         .mount(server)
         .await;
@@ -109,7 +55,7 @@ async fn fetches_all_electricity_endpoints_with_signed_headers() {
             "/MobileUtilityPay/PurchaseWebService.asmx/getAreaInfo",
         ))
         .and(query_param("areaType", "0"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(AREAS_XML))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("sdhq/areas.xml")))
         .mount(&server)
         .await;
     Mock::given(method("GET"))
@@ -117,7 +63,7 @@ async fn fetches_all_electricity_endpoints_with_signed_headers() {
             "/MobileUtilityPay/PurchaseWebService.asmx/getArchitectureInfo",
         ))
         .and(query_param("Area_ID", "0005"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(BUILDINGS_XML))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("sdhq/buildings.xml")))
         .mount(&server)
         .await;
     Mock::given(method("GET"))
@@ -126,7 +72,7 @@ async fn fetches_all_electricity_endpoints_with_signed_headers() {
         ))
         .and(query_param("Architecture_ID", "000068"))
         .and(query_param("Floor", "5"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(ROOMS_XML))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("sdhq/rooms.xml")))
         .mount(&server)
         .await;
     Mock::given(method("GET"))
@@ -134,7 +80,7 @@ async fn fetches_all_electricity_endpoints_with_signed_headers() {
             "/MobileUtilityPay/PurchaseWebService.asmx/getRoomMeterInfo",
         ))
         .and(query_param("Room_ID", "ROOM-001"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(ROOM_METER_XML))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("sdhq/room_meter.xml")))
         .mount(&server)
         .await;
     Mock::given(method("GET"))
@@ -142,7 +88,7 @@ async fn fetches_all_electricity_endpoints_with_signed_headers() {
             "/MobileUtilityPay/PurchaseWebService.asmx/getReserveHKAM",
         ))
         .and(query_param("AmMeter_ID", "METER-001"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(ELECTRICITY_XML))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("sdhq/electricity.xml")))
         .mount(&server)
         .await;
 
@@ -241,7 +187,7 @@ async fn api_error_xml_is_reported_as_upstream_error() {
         .and(path(
             "/MobileUtilityPay/PurchaseWebService.asmx/getAreaInfo",
         ))
-        .respond_with(ResponseTemplate::new(200).set_body_string(ERROR_XML))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("sdhq/error.xml")))
         .mount(&server)
         .await;
 
@@ -260,7 +206,7 @@ async fn login_failure_returns_auth_required() {
     let base = server.uri();
     Mock::given(method("GET"))
         .and(path("/cas/login"))
-        .respond_with(ResponseTemplate::new(200).set_body_string("<html>login</html>"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("common/login.html")))
         .mount(&server)
         .await;
 

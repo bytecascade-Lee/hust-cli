@@ -6,6 +6,8 @@ pub mod exam;
 pub mod grade;
 pub mod schedule;
 
+use std::path::PathBuf;
+
 use auth::AuthArgs;
 use balance::BalanceArgs;
 use clap::{ArgAction, Parser, Subcommand};
@@ -27,6 +29,10 @@ pub struct CLI {
     /// 提高日志详细程度：-v 调试，-vv 追踪，-vvv 同时输出到终端
     #[arg(short = 'v', long = "verbose", action = ArgAction::Count, global = true)]
     pub verbose: u8,
+
+    /// 把原始 HTTP 响应落盘到指定目录，便于采集协议夹具
+    #[arg(long, global = true, value_name = "DIR", env = "HUST_CLI_DUMP_DIR")]
+    pub dump_dir: Option<PathBuf>,
 
     #[command(subcommand)]
     pub command: Command,

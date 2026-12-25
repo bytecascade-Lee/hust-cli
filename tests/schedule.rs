@@ -15,71 +15,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 mod common;
 
-const CURRENT_SEMESTER_JSON: &str = r#"{
-    "QMKSZC": 18,
-    "XQMC": "2026年秋季",
-    "QSRQ": "2026-08-31",
-    "JSRQ": "2027-01-16",
-    "XQH": "20261"
-}"#;
-
-const WEEK_INFO_JSON: &str = r#"{
-    "SFFJ": "0",
-    "ZZC": 20,
-    "ZCFW": [
-        {"KS": "2026-12-21", "JS": "2026-12-27", "ZC": 16}
-    ],
-    "DQXQ": {
-        "QMKSZC": 18,
-        "XQMC": "2026年秋季",
-        "QSRQ": "2026-08-31",
-        "JSRQ": "2027-01-16",
-        "XQH": "20261"
-    },
-    "DQZC": "16"
-}"#;
-
-const COURSES_JSON: &str = r#"[
-    {
-        "JSJC": "2",
-        "MXNJ": "2025",
-        "ZC": 16,
-        "KTBH": "TEST-CLASS-001",
-        "KCMC": "理论力学（二）",
-        "QSZC": 1,
-        "XQH": "20261",
-        "KCZXF": 3.0,
-        "JSZC": 16,
-        "JGXM": "王老师",
-        "QZZC": "1-16周",
-        "SKXS": "线下",
-        "XQ": "1",
-        "JC": "1-2",
-        "KTMC": "理论力学教学班",
-        "QSJC": "1",
-        "KCBH": "TEST-001",
-        "KCZXS": 48,
-        "JSMC": "示例楼101",
-        "BZ": ""
-    }
-]"#;
-
-const SEMESTER_WEEKS_JSON: &str = r#"[
-    {
-        "ZC": 1,
-        "KS": "2026-08-31",
-        "JS": "2026-09-06",
-        "MONDAY": [
-            {"JC": "1-2", "KCMC": "高等数学", "JSMC": "示例楼101"}
-        ],
-        "TUESDAY": [],
-        "WEDNESDAY": [],
-        "THURSDAY": [],
-        "FRIDAY": [],
-        "SATURDAY": [],
-        "SUNDAY": []
-    }
-]"#;
+use common::fixtures::fixture;
 
 fn date(year: i16, month: i8, day: i8) -> Date {
     Date::new(year, month, day).expect("构造日期")
@@ -112,7 +48,7 @@ async fn mount_hubs_login(server: &MockServer, session_cookie: &str, xsrf_token:
         .respond_with(
             ResponseTemplate::new(200)
                 .insert_header("Set-Cookie", format!("XSRF-TOKEN={xsrf_token}; Path=/"))
-                .set_body_string("<html>landing</html>"),
+                .set_body_string(fixture("common/landing.html")),
         )
         .mount(server)
         .await;
@@ -151,21 +87,23 @@ async fn logs_in_and_queries_all_schedule_endpoints() {
         .and(path("/schedule/getCurrentXq"))
         .and(header_regex("cookie", "JSESSIONID=session-1"))
         .and(header("x-xsrf-token", "xsrf-1"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(CURRENT_SEMESTER_JSON))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(fixture("hubs/current_semester.json")),
+        )
         .mount(&server)
         .await;
     Mock::given(method("GET"))
         .and(path("/schedule/selectZzc"))
         .and(query_param("dateTime", "2026-12-21"))
         .and(header("x-xsrf-token", "xsrf-1"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(WEEK_INFO_JSON))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("hubs/week_info.json")))
         .mount(&server)
         .await;
     Mock::given(method("GET"))
         .and(path("/schedule/getStudentScheduleByDate"))
         .and(query_param("DATE", "2026-12-21"))
         .and(header("x-xsrf-token", "xsrf-1"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(COURSES_JSON))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("hubs/courses.json")))
         .mount(&server)
         .await;
     Mock::given(method("GET"))
@@ -173,14 +111,16 @@ async fn logs_in_and_queries_all_schedule_endpoints() {
         .and(query_param("XQH", "20261"))
         .and(query_param("ZC", "16"))
         .and(header("x-xsrf-token", "xsrf-1"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(COURSES_JSON))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("hubs/courses.json")))
         .mount(&server)
         .await;
     Mock::given(method("GET"))
         .and(path("/schedule/getStudentScheduleByXqh"))
         .and(query_param("XQH", "20261"))
         .and(header("x-xsrf-token", "xsrf-1"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(SEMESTER_WEEKS_JSON))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(fixture("hubs/semester_weeks.json")),
+        )
         .mount(&server)
         .await;
 
@@ -234,14 +174,16 @@ async fn relogs_in_when_api_returns_login_html() {
     Mock::given(method("GET"))
         .and(path("/schedule/getCurrentXq"))
         .and(header_regex("cookie", "JSESSIONID=session-old"))
-        .respond_with(ResponseTemplate::new(200).set_body_string("<html>login</html>"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("common/login.html")))
         .mount(&server)
         .await;
     Mock::given(method("GET"))
         .and(path("/schedule/getCurrentXq"))
         .and(header_regex("cookie", "JSESSIONID=session-new"))
         .and(header("x-xsrf-token", "xsrf-new"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(CURRENT_SEMESTER_JSON))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(fixture("hubs/current_semester.json")),
+        )
         .mount(&server)
         .await;
 
@@ -265,7 +207,7 @@ async fn login_failure_returns_auth_required() {
     let base = server.uri();
     Mock::given(method("GET"))
         .and(path("/cas/login"))
-        .respond_with(ResponseTemplate::new(200).set_body_string("<html>login form</html>"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("common/login_form.html")))
         .mount(&server)
         .await;
 
@@ -291,7 +233,7 @@ async fn retry_still_returning_login_html_is_auth_required() {
 
     Mock::given(method("GET"))
         .and(path("/schedule/getCurrentXq"))
-        .respond_with(ResponseTemplate::new(200).set_body_string("<html>login</html>"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("common/login.html")))
         .mount(&server)
         .await;
 

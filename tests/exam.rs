@@ -13,61 +13,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 mod common;
 
-const CURRENT_SEMESTER_JSON: &str = r#"{
-    "xqOptions": {
-        "QMKSZC": 18,
-        "XQMC": "2025-2026学年第2学期",
-        "QSRQ": "2026-02-17",
-        "JSRQ": "2026-06-28",
-        "BZXQMC": "2025-2026-2",
-        "XQH": "20252"
-    }
-}"#;
-
-const EXAM_LIST_JSON: &str = r#"{
-    "endRow": 1,
-    "hasNextPage": false,
-    "list": [
-        {
-            "KSRQ": "2026-05-30 AM",
-            "SCHEDULEID": "1001",
-            "XQMC": "2025-2026学年第2学期",
-            "SFID": "U000000001",
-            "DWMC": "示例学院",
-            "PKBH": "1",
-            "KTBH": "01",
-            "KCMC": "高等数学",
-            "XQH": "20252",
-            "XM": "张三",
-            "KSLX": "1",
-            "KCBH": "MATH101",
-            "JSMC": "示例楼101",
-            "ZHSKZC": 12
-        }
-    ],
-    "pageNum": 1,
-    "pageSize": 100,
-    "pages": 1,
-    "size": 1,
-    "total": 1
-}"#;
-
-const SEMESTER_LIST_JSON: &str = r#"[
-    {
-        "XQMC": "2025-2026学年第2学期",
-        "QSRQ": "2026-02-17",
-        "JDXQMC": "25-26-2",
-        "JSRQ": "2026-06-28",
-        "XQH": "20252"
-    },
-    {
-        "XQMC": "2025-2026学年第1学期",
-        "QSRQ": "2025-09-01",
-        "JDXQMC": "25-26-1",
-        "JSRQ": "2026-01-16",
-        "XQH": "20251"
-    }
-]"#;
+use common::fixtures::fixture;
 
 async fn mount_mhub_login(server: &MockServer, session_cookie: &str) {
     let base = server.uri();
@@ -87,7 +33,7 @@ async fn mount_mhub_login(server: &MockServer, session_cookie: &str) {
                     "Set-Cookie",
                     format!("JSESSIONID={session_cookie}; Path=/; HttpOnly"),
                 )
-                .set_body_string("<html>landing</html>"),
+                .set_body_string(fixture("common/landing.html")),
         )
         .mount(server)
         .await;
@@ -125,7 +71,9 @@ async fn logs_in_and_queries_current_semester_and_exams() {
     Mock::given(method("GET"))
         .and(path("/CommonController/xqOpthions"))
         .and(header("cookie", "JSESSIONID=session-1"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(CURRENT_SEMESTER_JSON))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(fixture("mhub/current_semester.json")),
+        )
         .mount(&server)
         .await;
     Mock::given(method("POST"))
@@ -143,7 +91,7 @@ async fn logs_in_and_queries_current_semester_and_exams() {
             "kcmc": "高等数学",
             "xqh": "20252"
         })))
-        .respond_with(ResponseTemplate::new(200).set_body_string(EXAM_LIST_JSON))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("mhub/exam_list.json")))
         .mount(&server)
         .await;
 
@@ -188,15 +136,16 @@ async fn relogs_in_when_api_returns_login_html() {
         .and(path("/CommonController/getXqList"))
         .and(header("cookie", "JSESSIONID=session-old"))
         .respond_with(
-            ResponseTemplate::new(200)
-                .set_body_string("<html><script>location.href='/cas/login'</script></html>"),
+            ResponseTemplate::new(200).set_body_string(fixture("common/login_redirect.html")),
         )
         .mount(&server)
         .await;
     Mock::given(method("GET"))
         .and(path("/CommonController/getXqList"))
         .and(header("cookie", "JSESSIONID=session-new"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(SEMESTER_LIST_JSON))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(fixture("mhub/semester_list.json")),
+        )
         .mount(&server)
         .await;
 
@@ -222,7 +171,7 @@ async fn login_failure_returns_auth_required() {
     let base = server.uri();
     Mock::given(method("GET"))
         .and(path("/cas/login"))
-        .respond_with(ResponseTemplate::new(200).set_body_string("<html>login form</html>"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("common/login_form.html")))
         .mount(&server)
         .await;
 
@@ -248,7 +197,7 @@ async fn retry_still_returning_login_html_is_auth_required() {
 
     Mock::given(method("GET"))
         .and(path("/CommonController/getXqList"))
-        .respond_with(ResponseTemplate::new(200).set_body_string("<html>login</html>"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("common/login.html")))
         .mount(&server)
         .await;
 

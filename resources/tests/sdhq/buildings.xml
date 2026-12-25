@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resultInfo><result>1</result><msg>成功</msg></resultInfo>
+  <architectureInfoList>
+    <architectureInfo>
+      <ArchitectureID>000068</ArchitectureID>
+      <ArchitectureName>测试楼栋</ArchitectureName>
+      <ArchitectureStorys>6</ArchitectureStorys>
+    </architectureInfo>
+  </architectureInfoList>
+</root>

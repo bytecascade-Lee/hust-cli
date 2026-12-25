@@ -1,0 +1,8 @@
+{
+    "code": 200,
+    "msg": "操作成功",
+    "data": {
+        "SCHOOL_CARD": "88.50",
+        "INTERNET_FEES": "20.00"
+    }
+}

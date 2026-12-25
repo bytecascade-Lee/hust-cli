@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resultInfo><result>1</result><msg>成功</msg></resultInfo>
+  <roomInfo>
+    <RoomNo>ROOM-001</RoomNo>
+    <RoomName>501</RoomName>
+    <RoomAddr>测试公寓·测试楼栋·5层·501</RoomAddr>
+  </roomInfo>
+  <meterList>
+    <MeterInfo><meterId>METER-001</meterId></MeterInfo>
+  </meterList>
+</root>

@@ -1,5 +1,7 @@
 //! exam 命令处理
 
+use std::path::Path;
+
 use crate::app::open_store;
 use crate::auth::{session, store};
 use crate::cli::exam::{ExamArgs, ExamCommand};
@@ -9,7 +11,7 @@ use crate::output::{Hint, HintLevel, Table, Type};
 use crate::providers::mhub::exam::{self, Exam, Semester};
 use crate::state::http::HttpClient;
 
-pub async fn run(args: ExamArgs) -> Result<Type, AppError> {
+pub async fn run(args: ExamArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
     let credential_store = open_store();
 
     let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
@@ -18,7 +20,7 @@ pub async fn run(args: ExamArgs) -> Result<Type, AppError> {
     let original_cookies = saved.cookies.clone();
     let mut jar = saved.cookies;
 
-    let client = HttpClient::new()?;
+    let client = HttpClient::with_dump_dir(dump_dir)?;
     let output = match args.command {
         Some(ExamCommand::List) => {
             let semesters = exam::fetch_semesters(&client, &mut jar).await?;

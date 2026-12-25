@@ -20,17 +20,19 @@ pub(crate) fn open_store() -> FileStore {
 }
 
 pub async fn run(cli: CLI) -> Result<Type, AppError> {
+    let dump_dir = cli.dump_dir;
+    let dump = dump_dir.as_deref();
     match cli.command {
         Command::Auth(args) => match args.command {
-            AuthCommand::Login(args) => auth::login(args).await,
-            AuthCommand::Qr(args) => auth::qr(args).await,
-            AuthCommand::Status => auth::status().await,
+            AuthCommand::Login(args) => auth::login(args, dump).await,
+            AuthCommand::Qr(args) => auth::qr(args, dump).await,
+            AuthCommand::Status => auth::status(dump).await,
             AuthCommand::Logout => auth::logout().await,
         },
-        Command::Balance(args) => balance::run(args).await,
-        Command::Exam(args) => exam::run(args).await,
-        Command::Schedule(args) => schedule::run(args).await,
-        Command::Grade(args) => grade::run(args).await,
+        Command::Balance(args) => balance::run(args, dump).await,
+        Command::Exam(args) => exam::run(args, dump).await,
+        Command::Schedule(args) => schedule::run(args, dump).await,
+        Command::Grade(args) => grade::run(args, dump).await,
         Command::Info => Ok(info::run()),
     }
 }

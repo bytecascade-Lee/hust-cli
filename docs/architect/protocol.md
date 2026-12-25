@@ -1,0 +1,232 @@
+# 校园协议说明
+
+> 本文档是 `hust-cli` 的协议架构说明，记录认证、子系统会话、端点、响应格式与调试观测约定。
+> 所有字段以当前实现代码为准；学校接口改版时需同步更新本文档与测试夹具。
+
+## 1. 通用约束
+
+- **响应格式混杂**：同一域名下可能同时存在 JSON、HTML 页面片段、XML/SOAP 与登录页。解析前必须先按状态码、Content-Type 与正文特征判别类型，禁止假设响应一定是 JSON。
+- **登录页检测**：多数接口在会话失效时返回 `200` 的 HTML 登录页或跳转脚本，需要识别后重登一次；重试仍失败返回 `auth_required`。
+- **会话存储**：凭据文件 `config/credentials.json`，键为 `session:cas`，内容为 `CasSession { version, saved_at, cookies, user_info }`。
+- **日志脱敏**：HTTP 日志只记录 `origin + path`，不把查询参数中的票据写入日志。
+- **Cookie**：请求按域名、路径、Secure 与过期时间匹配；CAS Cookie 不复制到业务子域，每个子系统单独换票。
+
+## 2. HUSTPass CAS（`pass.hust.edu.cn`）
+
+### 2.1 扫码登录
+
+1. 生成随机 UUID，二维码内容为：
+
+   ```text
+   https://pass.hust.edu.cn/cas/qyQrLogin?uuid=<32位无连字符hex>&service=
+   ```
+
+2. 轮询扫码状态：
+
+   ```http
+   GET https://pass.hust.edu.cn/cas/checkQRCodeScan?random=<随机值>&uuid=<uuid>
+   X-Requested-With: XMLHttpRequest
+   Accept: application/json, text/javascript, */*; q=0.01
+   Referer: https://pass.hust.edu.cn/cas/login
+   ```
+
+   - 空响应（或纯空白）表示尚未扫码；
+   - JSON `{"redirect_url":"..."}` 表示扫码完成；
+   - 非空且非 JSON 响应视为上游错误。
+   - 轮询间隔 3 秒，最多 60 次。
+
+3. 跟随 `redirect_url`，允许重定向并逐跳保存 `Set-Cookie`；随后请求 `GET /cas/login` 校验：
+   - 3xx 且 `Location` 包含 `one.hust.edu.cn` ⇒ 已登录；
+   - 否则会话无效。
+
+4. 通过 one.hust OAuth2 获取 `accessToken` 并调用 `getMyInfo` 缓存用户信息；失败只记录警告，不阻断登录。
+
+### 2.2 二维码图片与两段式
+
+- `hust auth login` 在终端渲染二维码并轮询；要求 stderr 为终端，否则提示改用两段式。
+- `hust auth qr --save [--out PATH]` 生成 PNG 并输出 UUID、图片路径、过期时间与下一步命令。
+- `hust auth qr --uuid <UUID>` 单独等待扫码。
+- 二维码默认路径：`<temp_dir>/hust-qr-<uuid前8位>.png`。
+
+## 3. mhub（`mhub.hust.edu.cn`）
+
+### 3.1 会话
+
+```http
+GET https://pass.hust.edu.cn/cas/login?service=https%3A%2F%2Fmhub.hust.edu.cn%2Fcas%2Flogin%3FredirectUrl%3D%2FksapController%2FurlUserKs
+```
+
+跟随重定向后保存 `JSESSIONID`（域 `mhub.hust.edu.cn`）。业务请求自动附 Cookie 与 `Referer: https://mhub.hust.edu.cn/ksapController/urlUserKs`；遇到登录 HTML 自动重登一次。
+
+### 3.2 接口
+
+| 功能 | 请求 | 响应 |
+|---|---|---|
+| 当前学期 | `GET /CommonController/xqOpthions` | JSON `{ xqOptions: { XQH, XQMC, QSRQ, JSRQ, ... } }` |
+| 学期列表 | `GET /CommonController/getXqList` | JSON 数组 `[{ XQH, XQMC, QSRQ, JSRQ, JDXQMC }]` |
+| 考试查询 | `POST /ksapController/getStuKsxx` | JSON `{ list: [...] }` |
+| 学期成绩 | `GET /CjcxController/fianCjInfo?xn=<学年>&xq=<1|2>` | **HTML 表格** |
+| 历年成绩 | `GET /CjcxController/lncjcx` | **HTML 表格** |
+
+考试请求体字段（小写）：
+
+```json
+{
+  "pageIndex": 1,
+  "pageSize": 100,
+  "kslx": "1",
+  "kcmc": "",
+  "xqh": "20252"
+}
+```
+
+- `kslx=1` 正常考试，`kslx=0` 补考/缓考。
+- 考试记录字段：`KCMC` 课程、`KSRQ` 日期（如 `2026-05-30 AM`）、`JSMC` 地点、`KSLX` 类型、`DWMC` 院系、`XQH` 学期、`XM` 姓名、`SFID` 学号等。
+
+### 3.3 成绩 HTML 解析
+
+- 使用 `scraper` 按表头列名定位，不按位置或 `<td>` 字面量切分。
+- 学期页字段：`课程名称`、`学分`、`成绩`、`备注`；汇总行包括 `加权排名成绩`、`必修课总学分`、`公选课总学分`、`总学分`。
+- 历年页按 `学年`、`学期`、`学期加权`、`必修学分`、`学年加权` 解析，含 `rowspan` 行合并。
+- 绩点公式：`score >= 95 → 5.0`；`60 <= score < 95 → 1.5 + (score - 60) * 0.1`；`< 60 → 0`；按学分加权并保留 2 位小数。
+- 当前学期推算：9–12 月为当年第一学期，2–8 月为上一学年第二学期，1 月为上一学年第一学期；优先使用服务端 `xqOpthions`。
+
+## 4. hubs（`hubs.hust.edu.cn`）
+
+### 4.1 会话
+
+```http
+GET https://hubs.hust.edu.cn/cas/login
+```
+
+跟随重定向，保存 `JSESSIONID` 与 `XSRF-TOKEN`。业务请求需同时携带 Cookie 与请求头 `x-xsrf-token: <XSRF-TOKEN>`，并设置 `Referer: https://hubs.hust.edu.cn/basicInformation/scheduleInformation/index`。登录 HTML 检测后自动重登一次。
+
+### 4.2 课表接口
+
+| 功能 | 请求 | 说明 |
+|---|---|---|
+| 当前学期 | `GET /schedule/getCurrentXq` | JSON `{ XQH, XQMC, QSRQ, JSRQ, QMKSZC }` |
+| 当前周信息 | `GET /schedule/selectZzc?dateTime=YYYY-MM-DD` | JSON 含 `DQZC`、`ZZC`、`ZCFW`、`DQXQ`、`SFFJ` |
+| 单日课表 | `GET /schedule/getStudentScheduleByDate?DATE=YYYY-MM-DD` | JSON 数组，字段 `KCMC`、`JC`、`JSMC`、`JGXM`、`QZZC`、`SKXS`、`XQ` |
+| 周课表 | `GET /schedule/getStudentScheduleByzc?XQH=<学期>&ZC=<周>` | 同上课程数组 |
+| 学期课表 | `GET /schedule/getStudentScheduleByXqh?XQH=<学期>` | 数组，每项含 `ZC`、`KS`、`JS` 与 `MONDAY`…`SUNDAY` |
+
+`XQ` 兼容数字与英文星期名（`1`/`MONDAY` 等）；`ZC` 等数字字段兼容字符串、数字与 null。
+
+## 5. one.hust（`one.hust.edu.cn`）
+
+### 5.1 OAuth2 与 accessToken
+
+```text
+GET https://pass.hust.edu.cn/cas/login?service=https://pass.hust.edu.cn/cas/oauth2.0/authorize?client_id=nup&response_type=code&redirect_uri=https://one.hust.edu.cn/cas.html?service=https://one.hust.edu.cn/&scope=all
+  → 3xx 链路（最多 5 跳）→ Location 中带 code
+GET https://one.hust.edu.cn/apim/sems-authc/oauth2/casToken/<code>/nup
+  → {"code":200,"msg":"操作成功","data":{"accessToken":"..."}}
+```
+
+- 该流程手动跟随且不自动跟随重定向，以捕获 `code`；成功后把 `accessToken` 写入 Cookie（域 one、路径 `/`），同时作为 `Authorization: Bearer <token>`。
+- token 响应非 JSON、`code != 200` 或缺少 `data.accessToken` 都归为 `upstream`。
+
+### 5.2 用户信息
+
+```http
+POST https://one.hust.edu.cn/apim/sems-tp-nup/infoData/getMyInfo
+Content-Type: application/json;charset=UTF-8
+X-Requested-With: XMLHttpRequest
+Referer: https://one.hust.edu.cn/
+Authorization: Bearer <accessToken>
+
+{}
+```
+
+响应 `data` 中映射：`USER_NAME` 姓名、`ID_NUMBER` 学工号、`ID_TYPE_NAME` 身份、`UNIT_NAME` 院系、`USER_SEX` 性别、`EMAIL` 邮箱、`MOBILE` 手机。
+
+### 5.3 场景与余额
+
+余额接口要求额外请求头 `sceneId`，值来自首页场景接口：
+
+```http
+POST https://one.hust.edu.cn/apim/sems-tp-nup/homePage/sceneData
+Authorization: Bearer <accessToken>
+Content-Type: application/json;charset=UTF-8
+X-Requested-With: XMLHttpRequest
+Referer: https://one.hust.edu.cn/
+
+{}
+→ data.SCENE.TEMPLATE[0].TEMPLATE_ID
+```
+
+随后查询余额：
+
+```http
+POST https://one.hust.edu.cn/apim/sems-tp-nup/card/balance/getHustPersonBalance
+Authorization: Bearer <accessToken>
+sceneId: <TEMPLATE_ID>
+Content-Type: application/json;charset=UTF-8
+X-Requested-With: XMLHttpRequest
+Referer: https://one.hust.edu.cn/
+
+{}
+→ data.SCHOOL_CARD / data.INTERNET_FEES
+```
+
+- 状态码 401/403、正文以 `<` 开头、业务 `code` 为 401/403 均视为认证失效。
+- 认证失效时用 CAS OAuth2 自动刷新 `accessToken` 并重试一次；成功后更新会话 Cookie。
+
+## 6. sdhq 电费 WebService（`http://sdhq.hust.edu.cn`）
+
+### 6.1 会话与请求头
+
+- CAS 入口：`https://pass.hust.edu.cn/cas/login?service=http://sdhq.hust.edu.cn/MobileUtilityPay/cas/neusoftcas.aspx`。
+- 使用企业微信移动端 UA（`MOBILE_USER_AGENT`），先请求 CAS，再跟随一次到 sdhq 登录页，保存 `ASP.NET_SessionId`。
+- 每个电费接口请求携带签名头：
+
+  ```text
+  payload = {"um":"phAPI","pw":"phAPI","tm":<unix秒>}
+  X-AuthToken = 小写 hex(SM2_encrypt(固定 SEC1 公钥, payload))
+  X-Timestamp = <unix秒>
+  X-Signature = 小写 hex(SM3(X-AuthToken + X-Timestamp + SIGN_SALT))
+  User-Agent: <企业微信移动端 UA>
+  Referer: http://sdhq.hust.edu.cn/MobileUtilityPay/hust/
+  Accept: application/json, text/plain, */*
+  ```
+
+- 响应为 XML；`resultInfo.result == 1` 表示成功，否则提取 `msg` 返回 `upstream` 错误。
+- 401/403、3xx 或正文以 `<!doctype` / `<html` 开头视为登录失效，重登一次。
+
+### 6.2 端点
+
+| 功能 | 请求 | 关键响应 |
+|---|---|---|
+| 区域 | `GET /MobileUtilityPay/PurchaseWebService.asmx/getAreaInfo?areaType=0` | `areaInfoList.areaInfo[]`：`AreaID`、`AreaName` |
+| 楼栋 | `GET .../getArchitectureInfo?Area_ID=<区域ID>` | `architectureInfoList.architectureInfo[]`：`ArchitectureID`、`ArchitectureName`、`ArchitectureStorys` |
+| 房间 | `GET .../getRoomInfo?Architecture_ID=<楼栋ID>&Floor=<楼层>` | `roomInfoList.RoomInfo[]`：`RoomNo`、`RoomName` |
+| 电表 | `GET .../getRoomMeterInfo?Room_ID=<房间ID>` | `roomInfo.RoomAddr`、`meterList.MeterInfo[].meterId` |
+| 电量余额 | `GET .../getReserveHKAM?AmMeter_ID=<电表ID>` | `remainPower`、`unit`、`state`、`readTime`、`meterPrice.basePrice` |
+
+配置保存在 `config/config.json` 的 `balance.electricity`，完整保存区域/楼栋/楼层/房间/地址/电表快照；必须配置后才能查询电费。
+
+## 7. 调试观测与夹具
+
+### 7.1 响应落盘
+
+全局选项：
+
+```text
+hust --dump-dir <DIR> <command>
+HUST_CLI_DUMP_DIR=<DIR> hust <command>
+```
+
+每个 HTTP 响应写入一对文件：
+
+- `NNNN-<method>-<path_slug>.raw`：原始响应体；
+- `NNNN-<method>-<path_slug>.json`：元数据（序号、方法、去掉查询参数的 URL、状态码、Content-Type、去掉查询参数的 Location、非敏感响应头）。
+
+`Set-Cookie`、`Cookie`、`Authorization` 等敏感响应头不会写入元数据；查询参数中的 ticket/code 也不会落盘。落盘失败只记录警告，不影响命令执行。
+
+### 7.2 测试夹具
+
+- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/` 分组。
+- 集成测试通过 `tests/common/fixtures.rs::fixture("路径")` 读取，不在测试代码中硬编码大段响应。
+- 夹具必须脱敏：不要包含真实 Cookie、票据、学号、姓名、房间号等个人信息。
+- 新增协议或接口改版时：先用 `--dump-dir` 采集 → 人工脱敏 → 放入 `resources/tests/` → 更新本文档与 wiremock 测试。

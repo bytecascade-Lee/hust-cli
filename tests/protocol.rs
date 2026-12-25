@@ -12,6 +12,10 @@ use uuid::Uuid;
 use wiremock::matchers::{method, path, query_param};
 use wiremock::{Mock, MockServer, Request, ResponseTemplate};
 
+mod common;
+
+use common::fixtures::fixture;
+
 const UUID_SIMPLE: &str = "0123456789abcdef0123456789abcdef";
 
 fn test_uuid() -> Uuid {
@@ -35,8 +39,7 @@ async fn polls_until_scan_returns_redirect_url() {
             if n < 2 {
                 ResponseTemplate::new(200).set_body_string("")
             } else {
-                ResponseTemplate::new(200)
-                    .set_body_string(r#"{"redirect_url":"https://one.hust.edu.cn/done"}"#)
+                ResponseTemplate::new(200).set_body_string(fixture("cas/qr_check_scanned.json"))
             }
         })
         .mount(&server)
@@ -106,7 +109,7 @@ async fn poll_timeout_returns_interactive_error() {
 async fn invalid_qr_check_body_is_upstream_error() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
-        .respond_with(ResponseTemplate::new(200).set_body_string("<html>login</html>"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("common/login.html")))
         .mount(&server)
         .await;
 
@@ -142,7 +145,7 @@ async fn complete_login_follows_redirects_and_harvests_cookies() {
         .await;
     Mock::given(method("GET"))
         .and(path("/cas/final"))
-        .respond_with(ResponseTemplate::new(200).set_body_string("done"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("common/done.txt")))
         .mount(&server)
         .await;
 
@@ -210,7 +213,7 @@ async fn status_check_rejects_login_page_response() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/cas/login"))
-        .respond_with(ResponseTemplate::new(200).set_body_string("<html>login</html>"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("common/login.html")))
         .mount(&server)
         .await;
 
