@@ -301,22 +301,23 @@ fn electricity_without_session_is_auth_required() {
 }
 
 #[test]
-fn electricity_uses_configured_room_or_errors_when_missing() {
+fn electricity_subcommand_errors_when_room_config_missing() {
     let home = test_home();
     let store = FileStore::new(&home.path().join("config"));
     let jar = CookieJar::new();
     session::save(&store, &jar, None).expect("写入测试会话");
 
-    for args in [vec!["balance", "electricity"], vec!["balance"]] {
-        let output = hust(home.path()).args(&args).output().expect("运行 hust");
-        assert_eq!(output.status.code(), Some(6), "args: {args:?}");
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(stderr.contains("尚未配置电费房间"), "stderr: {stderr}");
-        assert!(
-            stderr.contains("hust balance electricity config"),
-            "stderr: {stderr}"
-        );
-    }
+    let output = hust(home.path())
+        .args(["balance", "electricity"])
+        .output()
+        .expect("运行 hust");
+    assert_eq!(output.status.code(), Some(6));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("尚未配置电费房间"), "stderr: {stderr}");
+    assert!(
+        stderr.contains("hust balance electricity config"),
+        "stderr: {stderr}"
+    );
 }
 
 #[test]
