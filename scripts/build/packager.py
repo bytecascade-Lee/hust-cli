@@ -13,7 +13,12 @@ import zipfile
 from pathlib import Path
 
 from common.constant.app import ASSET_NAME, BINARY_NAME
-from common.constant.paths import LICENSE_PATH, README_PATH, TARGET_DIR
+from common.constant.paths import (
+    LICENSE_MIT_PATH,
+    README_PATH,
+    TARGET_DIR,
+    LICENSE_APACHE_2_0_PATH,
+)
 from common.entity.target import Target
 from common.entity.version import Version
 from common.enums.kind import Kind, KindStyle
@@ -43,7 +48,11 @@ def _produce_archive(version: Version, target: Target, kind: Kind) -> Path:
     exe = release_dir / exe_name
 
     members: list[tuple[Path, str]] = [(exe, exe_name)]
-    for path, name in ((README_PATH, "README.md"), (LICENSE_PATH, "LICENSE")):
+    for path, name in (
+        (README_PATH, "README.md"),
+        (LICENSE_MIT_PATH, "LICENSE-MIT"),
+        (LICENSE_APACHE_2_0_PATH, "LICENSE-APACHE-2.0"),
+    ):
         if path.is_file():
             members.append((path, name))
 
