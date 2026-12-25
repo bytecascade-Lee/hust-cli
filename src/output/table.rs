@@ -12,6 +12,8 @@ pub struct Table {
     pub title: String,
     pub headers: Vec<String>,
     pub rows: Vec<Vec<String>>,
+    /// 仅供人类可读渲染使用的行；`None` 时与 `rows` 相同
+    display_rows: Option<Vec<Vec<String>>>,
     /// `None` 不显示序号列；`Some(n)` 从 n 开始编号
     pub index: Option<i32>,
 }
@@ -25,19 +27,44 @@ impl Table {
             title: title.into(),
             headers: headers.into_iter().map(Into::into).collect(),
             rows: Vec::new(),
+            display_rows: None,
             index: None,
         }
     }
 
     pub fn row(mut self, row: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        self.rows
-            .push(row.into_iter().map(Into::into).collect::<Vec<_>>());
+        self.push_row(row);
+        self
+    }
+
+    /// 添加一行，并单独指定人类可读渲染使用的显示内容；JSON 仍输出原始行
+    pub fn row_with_display(
+        mut self,
+        row: impl IntoIterator<Item = impl Into<String>>,
+        display: impl IntoIterator<Item = impl Into<String>>,
+    ) -> Self {
+        let row = row.into_iter().map(Into::into).collect::<Vec<_>>();
+        let display = display.into_iter().map(Into::into).collect::<Vec<_>>();
+        let mut display_rows = self
+            .display_rows
+            .take()
+            .unwrap_or_else(|| self.rows.clone());
+        self.rows.push(row);
+        display_rows.push(display);
+        self.display_rows = Some(display_rows);
         self
     }
 
     pub fn push_row(&mut self, row: impl IntoIterator<Item = impl Into<String>>) {
-        self.rows
-            .push(row.into_iter().map(Into::into).collect::<Vec<_>>());
+        let row = row.into_iter().map(Into::into).collect::<Vec<_>>();
+        if let Some(display_rows) = &mut self.display_rows {
+            display_rows.push(row.clone());
+        }
+        self.rows.push(row);
+    }
+
+    fn human_rows(&self) -> &[Vec<String>] {
+        self.display_rows.as_deref().unwrap_or(&self.rows)
     }
 
     pub fn index(mut self, start: i32) -> Self {
@@ -66,8 +93,9 @@ impl Table {
 impl Render for Table {
     fn human(&self, theme: &Theme, width: usize) -> String {
         let available = width.saturating_sub(2).max(20);
+        let rows = self.human_rows();
 
-        if self.rows.is_empty() {
+        if rows.is_empty() {
             let content_width = display_width(ICON_EMPTY) + 1 + display_width("暂无数据");
             return [
                 self.title_line(theme, available, content_width),
@@ -86,8 +114,7 @@ impl Render for Table {
         let mut widths = vec![0usize; column_count];
         if let Some(start) = self.index {
             widths[0] = display_width("序号").max(
-                self.rows
-                    .iter()
+                rows.iter()
                     .enumerate()
                     .map(|(i, _)| display_width(&(start + i as i32).to_string()))
                     .max()
@@ -98,7 +125,7 @@ impl Render for Table {
         for (col, header) in self.headers.iter().enumerate() {
             widths[header_offset + col] = display_width(header);
         }
-        for (row_index, row) in self.rows.iter().enumerate() {
+        for (row_index, row) in rows.iter().enumerate() {
             if let Some(start) = self.index {
                 widths[0] = widths[0].max(display_width(&(start + row_index as i32).to_string()));
             }
@@ -141,7 +168,7 @@ impl Render for Table {
         };
         lines.push(format!("  {}", theme.border(&separator_line)));
 
-        for (row_index, row) in self.rows.iter().enumerate() {
+        for (row_index, row) in rows.iter().enumerate() {
             let mut cells = Vec::with_capacity(column_count);
             if let Some(start) = self.index {
                 cells.push(pad_left(&(start + row_index as i32).to_string(), widths[0]));
@@ -254,6 +281,16 @@ mod tests {
         assert!(text.contains("代码"), "{text}");
         assert!(text.contains("名称"), "{text}");
         assert!(text.contains("20252"), "{text}");
+    }
+
+    #[test]
+    fn table_uses_display_rows_only_for_human_output() {
+        let table = Table::new("余额", ["类型", "余额"])
+            .row_with_display(["电费", "82.90 度"], ["电费", "￥48.08"]);
+        let human = table.human(&Theme::NoColor, 80);
+        assert!(human.contains("￥48.08"), "{human}");
+        assert!(!human.contains("82.90 度"), "{human}");
+        assert_eq!(table.json()["rows"][0][1], "82.90 度");
     }
 
     #[test]
