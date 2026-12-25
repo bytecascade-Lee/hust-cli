@@ -1,0 +1,17 @@
+# 测试夹具
+
+本目录保存协议测试使用的脱敏响应样本，路径按子系统分组：
+
+- `common/`：登录页、落地页等通用响应
+- `cas/`：HUSTPass CAS 扫码登录响应
+- `one/`：one.hust.edu.cn OAuth2、用户信息、场景与余额响应
+- `mhub/`：mhub.hust.edu.cn 学期、考试、成绩响应
+- `hubs/`：hubs.hust.edu.cn 课表响应
+- `sdhq/`：sdhq.hust.edu.cn 电费 WebService 响应
+
+约定：
+
+1. 文件名使用小写蛇形命名，并保留原始扩展名（`.json`、`.html`、`.xml`、`.txt`）。
+2. 夹具只保留协议测试需要的字段，禁止提交真实 Cookie、票据、学号、姓名、房间号等个人信息。
+3. 新增接口时先落夹具，再写解析测试；测试通过 `tests/common/fixtures.rs` 读取，不在测试代码里继续硬编码大段响应。
+4. 真实环境可用 `hust --dump-dir <DIR> <command>` 或 `HUST_CLI_DUMP_DIR=<DIR>` 把响应原样落盘，人工脱敏后再整理到本目录。
