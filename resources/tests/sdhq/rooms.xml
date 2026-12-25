@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resultInfo><result>1</result><msg>成功</msg></resultInfo>
+  <roomInfoList>
+    <RoomInfo><RoomNo>ROOM-001</RoomNo><RoomName>501</RoomName></RoomInfo>
+  </roomInfoList>
+</root>

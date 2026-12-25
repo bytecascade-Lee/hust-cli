@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resultInfo><result>1</result><msg>成功</msg></resultInfo>
+  <areaInfoList>
+    <areaInfo><AreaID>0005</AreaID><AreaName>测试公寓</AreaName></areaInfo>
+  </areaInfoList>
+</root>

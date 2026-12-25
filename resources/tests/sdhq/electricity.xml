@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resultInfo><result>1</result><msg>成功</msg></resultInfo>
+  <remainPower>12.34</remainPower>
+  <unit>度</unit>
+  <state>电表--在线</state>
+  <readTime>2026-12-20 07:13:13</readTime>
+  <meterPrice><basePrice>0.5800</basePrice></meterPrice>
+</root>
