@@ -19,6 +19,7 @@ fn help_lists_auth_commands() {
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("auth"));
+    assert!(stdout.contains("--dump-dir"), "stdout: {stdout}");
 }
 
 #[test]
