@@ -2,6 +2,8 @@
 
 pub mod electricity;
 
+use std::path::Path;
+
 use rust_decimal::RoundingStrategy;
 
 use crate::app::open_store;
@@ -48,7 +50,7 @@ fn build_balance_table(balance: &Balance, electricity: Option<&ElectricityData>)
     table
 }
 
-pub async fn run(args: BalanceArgs) -> Result<Type, AppError> {
+pub async fn run(args: BalanceArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
     let credential_store = open_store();
 
     let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
@@ -56,7 +58,7 @@ pub async fn run(args: BalanceArgs) -> Result<Type, AppError> {
     };
     let original_cookies = saved.cookies.clone();
     let mut jar = saved.cookies;
-    let client = HttpClient::new()?;
+    let client = HttpClient::with_dump_dir(dump_dir)?;
 
     let output: Type = match args.command {
         None => {

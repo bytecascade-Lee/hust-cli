@@ -4,7 +4,7 @@ pub mod data;
 
 use jiff::Timestamp;
 use std::io::IsTerminal;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 use uuid::Uuid;
 
@@ -33,7 +33,7 @@ fn default_qr_path(uuid: &Uuid) -> PathBuf {
     app_paths::temp_dir().join(format!("hust-qr-{short}.png"))
 }
 
-pub async fn login(args: LoginArgs) -> Result<Type, AppError> {
+pub async fn login(args: LoginArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
     if !std::io::stderr().is_terminal() {
         return Err(
             AppError::interactive("无法在终端显示二维码：stderr 不是终端").with_hint(
@@ -51,16 +51,16 @@ pub async fn login(args: LoginArgs) -> Result<Type, AppError> {
     eprintln!("请使用企业微信扫描上方二维码（UUID：{uuid}）。");
     eprintln!("正在等待扫码（最多 3 分钟）...");
 
-    let data = wait_for_login(&uuid, &credential_store).await?;
+    let data = wait_for_login(&uuid, &credential_store, dump_dir).await?;
     Ok(data.into_card().into())
 }
 
-pub async fn qr(args: QrArgs) -> Result<Type, AppError> {
+pub async fn qr(args: QrArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
     if let Some(uuid) = args.uuid {
         let credential_store = open_store();
 
         eprintln!("正在等待扫码（UUID：{uuid}）...");
-        let data = wait_for_login(&uuid, &credential_store).await?;
+        let data = wait_for_login(&uuid, &credential_store, dump_dir).await?;
         return Ok(data.into_card().into());
     }
 
@@ -99,8 +99,9 @@ fn write_png(path: &PathBuf, png: &[u8]) -> Result<(), AppError> {
 async fn wait_for_login(
     uuid: &Uuid,
     store: &dyn store::CredentialStore,
+    dump_dir: Option<&Path>,
 ) -> Result<LoginData, AppError> {
-    let client = HttpClient::new()?;
+    let client = HttpClient::with_dump_dir(dump_dir)?;
     let mut jar = CookieJar::new();
     let redirect_url = cas::poll_qr(
         &client,
@@ -137,14 +138,14 @@ async fn wait_for_login(
     })
 }
 
-pub async fn status() -> Result<Type, AppError> {
+pub async fn status(dump_dir: Option<&Path>) -> Result<Type, AppError> {
     let credential_store = open_store();
 
     let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
         return Err(AppError::auth_required("未登录").with_hint("运行 hust auth login"));
     };
 
-    let client = HttpClient::new()?;
+    let client = HttpClient::with_dump_dir(dump_dir)?;
     let mut jar = saved.cookies.clone();
     if !cas::check_login_status(&client, &mut jar).await? {
         return Err(
