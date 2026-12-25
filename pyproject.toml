@@ -3,7 +3,7 @@ name = "hust-cli"
 version = "0.1.0-dev"
 description = "hust-cli 开发与发布脚本"
 license = "MIT OR Apache-2.0"
-license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+license-files = ["LICENSE-MIT", "LICENSE-APACHE-2.0"]
 authors = [
     { name = "Serene Lee", email = "181802246+bytecascade-Lee@users.noreply.github.com" }
 ]
