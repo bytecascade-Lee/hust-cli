@@ -18,7 +18,7 @@ hex = "0.4"
 image = { version = "0.25", default-features = false, features = ["png"] }
 jiff = "1.1"
 nf-icons = "0.1"
-quick-xml = { version = "0.37", features = ["serialize"] }
+quick-xml = { version = "0.43", features = ["serialize"] }
 qrcode = { version = "0.15", default-features = false, features = ["std", "image"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip"] }
 sm2 = "0.14"
