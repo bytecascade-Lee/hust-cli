@@ -9,7 +9,7 @@ path = "src/main.rs"
 
 [dependencies]
 anstyle = "1"
-base64 = "0.22"
+base64 = "0.23"
 clap = { version = "4", features = ["derive", "env", "wrap_help"] }
 cookie = "0.18"
 dirs = "7"
