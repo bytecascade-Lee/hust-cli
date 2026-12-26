@@ -14,10 +14,10 @@ from pathlib import Path
 
 from common.constant.app import ASSET_NAME, BINARY_NAME
 from common.constant.paths import (
+    LICENSE_APACHE_2_0_PATH,
     LICENSE_MIT_PATH,
     README_PATH,
     TARGET_DIR,
-    LICENSE_APACHE_2_0_PATH,
 )
 from common.entity.target import Target
 from common.entity.version import Version
