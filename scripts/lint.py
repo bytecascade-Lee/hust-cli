@@ -2,14 +2,14 @@
 # -*- coding: UTF-8 -*-
 
 """
-检查入口
+Lint 入口
 
 顺序执行：
-    Rust 格式 -> Rust lint -> 脚本入口 -> 脚本格式 -> 脚本 lint -> 脚本类型
+    Rust 格式检查 -> Rust lint -> 脚本入口 -> 脚本格式检查 -> 脚本 lint -> 脚本类型
 
 用法:
-    uv run ./scripts/check.py -t x86_64-pc-windows-msvc
-    uv run ./scripts/check.py --target x86_64-pc-windows-msvc
+    uv run ./scripts/lint.py -t x86_64-pc-windows-msvc
+    uv run ./scripts/lint.py --target x86_64-pc-windows-msvc
 """
 
 import argparse
@@ -30,7 +30,7 @@ MANUAL_TOOL_DIR = SCRIPTS_DIR / "tool"
 _ENTRY_POINT_RE = re.compile(r'^if __name__ == ["\']__main__["\']:', re.MULTILINE)
 
 
-class CheckError(Exception):
+class LintError(Exception):
     """仓库自身的约定被破坏"""
 
 
@@ -42,11 +42,11 @@ def _check_entry_points() -> None:
         and _ENTRY_POINT_RE.search(path.read_text(encoding="UTF-8"))
     )
     if stray:
-        raise CheckError(f"包内出现 __main__：{join_repr(stray)}；包只提供函数，需要手动触发就在根上建入口")
+        raise LintError(f"包内出现 __main__：{join_repr(stray)}；包只提供函数，需要手动触发就在根上建入口")
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="检查入口：Rust 格式 / lint，以及脚本检查")
+    parser = argparse.ArgumentParser(description="Lint 入口：Rust 格式 / lint，以及脚本检查")
     _ = parser.add_argument("-t", "--target", required=True, metavar="TRIPLE", help="完整 Rust 目标三元组")
     return parser.parse_args()
 
@@ -60,7 +60,7 @@ def main(*, is_interrupted: Callable[[], bool] = never_interrupted) -> int:
     _ = gate.ensure(target, Action.CHECK, host=rustc.host_target())
 
     info("检查 Rust 格式")
-    cargo.format(check=True)
+    cargo.check_format()
     if is_interrupted():
         return 0
 
@@ -75,7 +75,7 @@ def main(*, is_interrupted: Callable[[], bool] = never_interrupted) -> int:
         return 0
 
     info("检查脚本格式")
-    ruff.format(check=True)
+    ruff.check_format()
     if is_interrupted():
         return 0
 
@@ -87,7 +87,7 @@ def main(*, is_interrupted: Callable[[], bool] = never_interrupted) -> int:
     info("检查脚本类型")
     basedpyright.typecheck()
 
-    success("Rust 与脚本检查通过")
+    success("Rust 与脚本 lint 通过")
     return 0
 
 
@@ -97,7 +97,7 @@ if __name__ == "__main__":
             sys.exit(main(is_interrupted=is_interrupted))
         except (
             gate.GateError,
-            CheckError,
+            LintError,
             basedpyright.BasedpyrightError,
             cargo.CargoError,
             ruff.RuffError,
@@ -105,5 +105,5 @@ if __name__ == "__main__":
             UnsupportedTargetError,
         ) as e:
             if not is_interrupted():
-                error(f"检查失败: {e}")
+                error(f"Lint 失败: {e}")
                 sys.exit(1)

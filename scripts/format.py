@@ -7,9 +7,6 @@
 顺序执行：
     Rust 格式 -> 脚本格式
 
-写入式入口：只负责把代码改成符合各自格式权威（rustfmt / ruff format）的样子。
-只检查不写文件请用 check.py。
-
 用法:
     uv run ./scripts/format.py
 """
