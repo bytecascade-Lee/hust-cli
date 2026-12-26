@@ -54,14 +54,17 @@ just dev x86_64-pc-windows-msvc -- info
 # 格式化 Rust 与脚本代码
 just format
 
-# 运行类型检查、lint、格式检查与脚本检查
-just check x86_64-pc-windows-msvc
+# 应用 Rust 与脚本的安全自动修复（不包含格式化）
+just fix x86_64-pc-windows-msvc
+
+# 运行所有只读检查（格式、lint、类型）
+just lint x86_64-pc-windows-msvc
 
 # 运行测试
 just test x86_64-pc-windows-msvc
 ```
 
-`<target>` 替换为当前平台对应的 Rust 目标三元组，例如 `x86_64-pc-windows-msvc`、`x86_64-unknown-linux-gnu`、`aarch64-apple-darwin`。提交 PR 前至少应通过当前平台的 `just check` 与 `just test`。
+`<target>` 替换为当前平台对应的 Rust 目标三元组，例如 `x86_64-pc-windows-msvc`、`x86_64-unknown-linux-gnu`、`aarch64-apple-darwin`。提交 PR 前至少应通过当前平台的 `just lint` 与 `just test`。
 
 ## 代码与架构约定
 
@@ -93,7 +96,7 @@ just test x86_64-pc-windows-msvc
 提交 Pull Request 前确认：
 
 - [ ] 改动范围聚焦，与 Issue 目标一致
-- [ ] 已通过 `just check <target>` 与 `just test <target>`
+- [ ] 已通过 `just lint <target>` 与 `just test <target>`
 - [ ] 新增或修改行为有对应测试与文档
 - [ ] 涉及协议或夹具的变更已脱敏，且不含个人信息
 - [ ] PR 标题符合提交信息规范，描述写明动机、影响面与验证方式

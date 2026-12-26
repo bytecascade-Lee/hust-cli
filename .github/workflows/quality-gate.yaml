@@ -77,8 +77,8 @@ jobs:
                     rust: true
                     target: ${{ matrix.target }}
 
-            -   name: Run checks
-                run: uv run --frozen ./scripts/check.py -t ${{ matrix.target }}
+            -   name: Run lint
+                run: uv run --frozen ./scripts/lint.py -t ${{ matrix.target }}
 
             -   name: Run tests
                 run: uv run --frozen ./scripts/test.py -t ${{ matrix.target }} -m ci

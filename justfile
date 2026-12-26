@@ -40,15 +40,19 @@ release ver:
 test target:
     {{ uv }} run python {{ scripts_dir }}/test.py -t {{ target }} -m local
 
-# 检查 & 格式化
+# 检查 & 修复
 
-# 运行所有检查，用法: just check x86_64-pc-windows-msvc
-check target:
-    {{ uv }} run python {{ scripts_dir }}/check.py -t {{ target }}
+# 运行所有只读检查，用法: just lint x86_64-pc-windows-msvc
+lint target:
+    {{ uv }} run python {{ scripts_dir }}/lint.py -t {{ target }}
 
 # 格式化 Rust 与脚本代码
 format:
     {{ uv }} run python {{ scripts_dir }}/format.py
+
+# 应用安全自动修复，用法: just fix x86_64-pc-windows-msvc
+fix target:
+    {{ uv }} run python {{ scripts_dir }}/fix.py -t {{ target }}
 
 # 脚本工具
 

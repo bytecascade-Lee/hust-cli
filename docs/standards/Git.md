@@ -360,7 +360,7 @@ tag 由 `just bump` 生成，基准是仓库中最大的 `v*` tag：
 ### 6.2 发布前检查
 
 - [ ] `develop` 上目标功能已全部合入，工作区干净
-- [ ] `just check <target>`、`just test <target>` 通过
+- [ ] `just lint <target>`、`just test <target>` 通过
 - [ ] `RELEASE_NOTES.md` 已新增本版本章节：`## X.Y.Z {#...}`，面向用户，只写可感知变化
 - [ ] `CHANGELOG.md` 已新增本版本章节：`## X.Y.Z {#...}`，记录内部变更
 - [ ] `master` 上尚无同名 tag
