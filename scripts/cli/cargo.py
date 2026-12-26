@@ -75,7 +75,48 @@ def lint(target: Target) -> None:
         raise
 
 
-def format(*, check: bool = False) -> None:
-    """格式化：`cargo fmt [--check]`；check=True 时只检查不写文件"""
-    args = ["fmt", *(["--check"] if check else [])]
-    _ = TOOL.run(args)
+def fix(target: Target) -> None:
+    """
+    应用编译器提供的安全自动修复：
+
+    `cargo fix --locked --target <triple> --all-targets --allow-dirty --allow-staged`
+    """
+    args = ["fix", "--locked", "--target", target.triple, CLIPPY_ALL_TARGETS, "--allow-dirty", "--allow-staged"]
+    _ = TOOL.run(args, timeout=Timeout.EXTENDED)
+
+
+def clippy_fix(target: Target) -> None:
+    """
+    应用 clippy 提供的安全自动修复：
+
+    `cargo clippy --fix --locked --target <triple> --all-targets --allow-dirty --allow-staged -- -D warnings`
+    """
+    args = [
+        "clippy",
+        "--fix",
+        "--locked",
+        "--target",
+        target.triple,
+        CLIPPY_ALL_TARGETS,
+        "--allow-dirty",
+        "--allow-staged",
+        "--",
+        "-D",
+        CLIPPY_DENY,
+    ]
+    try:
+        _ = TOOL.run(args, timeout=Timeout.EXTENDED)
+    except CargoError as error:
+        if "no such command" in str(error) or "not installed" in str(error):
+            raise CargoError("未找到 'cargo-clippy'，请执行 'rustup component add clippy' 安装") from error
+        raise
+
+
+def format() -> None:
+    """格式化：`cargo fmt`"""
+    _ = TOOL.run(["fmt"])
+
+
+def check_format() -> None:
+    """检查格式：`cargo fmt --check`"""
+    _ = TOOL.run(["fmt", "--check"])
