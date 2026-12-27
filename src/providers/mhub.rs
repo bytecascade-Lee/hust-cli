@@ -1,6 +1,7 @@
 //! mhub.hust.edu.cn 业务接口公共层
 
 pub mod exam;
+pub mod free_room;
 pub mod grade;
 
 use reqwest::Method;
@@ -18,7 +19,9 @@ struct RequestSpec<'a> {
     method: Method,
     path: &'a str,
     body: Option<&'a str>,
+    headers: &'a [(&'a str, &'a str)],
     html_is_auth: bool,
+    empty_is_auth: bool,
 }
 
 /// 发送需要 mhub 会话的请求并反序列化 JSON
@@ -35,7 +38,36 @@ pub(crate) async fn request_json<T: DeserializeOwned>(
         method,
         path,
         body,
+        headers: &[],
         html_is_auth: true,
+        empty_is_auth: false,
+    };
+    let text = request_text_inner(client, jar, base_url, cas_login_url, spec).await?;
+    serde_json::from_str(&text)
+        .map_err(|e| AppError::upstream(format!("mhub 接口 {path} 返回非 JSON 响应：{e}")))
+}
+
+/// 发送带额外请求头的 mhub 请求并反序列化 JSON
+///
+/// 部分 mhub 子系统在缺少授权时会返回 200 空响应，因此这里把空响应视作登录失效。
+#[expect(clippy::too_many_arguments)]
+pub(crate) async fn request_json_with_headers<T: DeserializeOwned>(
+    client: &HttpClient,
+    jar: &mut CookieJar,
+    base_url: &str,
+    cas_login_url: &str,
+    method: Method,
+    path: &str,
+    body: Option<&str>,
+    headers: &[(&str, &str)],
+) -> Result<T, AppError> {
+    let spec = RequestSpec {
+        method,
+        path,
+        body,
+        headers,
+        html_is_auth: true,
+        empty_is_auth: true,
     };
     let text = request_text_inner(client, jar, base_url, cas_login_url, spec).await?;
     serde_json::from_str(&text)
@@ -56,7 +88,9 @@ pub(crate) async fn request_text(
         method,
         path,
         body,
+        headers: &[],
         html_is_auth: false,
+        empty_is_auth: false,
     };
     request_text_inner(client, jar, base_url, cas_login_url, spec).await
 }
@@ -102,7 +136,7 @@ async fn fetch_once(
     spec: &RequestSpec<'_>,
 ) -> Result<Vec<u8>, AppError> {
     let response = send_once(client, jar, base_url, spec).await?;
-    if is_auth_failure(&response, spec.html_is_auth) {
+    if is_auth_failure(&response, spec.html_is_auth, spec.empty_is_auth) {
         return Err(AppError::auth_required("mhub 登录已失效"));
     }
     if !response.status.is_success() {
@@ -133,6 +167,7 @@ async fn send_once(
     if spec.method == Method::POST {
         headers.push(("Content-Type", content_type));
     }
+    headers.extend_from_slice(spec.headers);
 
     if spec.method == Method::POST {
         client
@@ -143,10 +178,11 @@ async fn send_once(
     }
 }
 
-fn is_auth_failure(response: &HttpResponse, html_is_auth: bool) -> bool {
+fn is_auth_failure(response: &HttpResponse, html_is_auth: bool, empty_is_auth: bool) -> bool {
     matches!(response.status.as_u16(), 401 | 403)
         || response.status.is_redirection()
         || (html_is_auth && looks_like_html(&response.body))
+        || (empty_is_auth && response.body.is_empty())
 }
 
 fn looks_like_html(body: &[u8]) -> bool {
