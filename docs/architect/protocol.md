@@ -261,9 +261,40 @@ GET https://smartcourse.hust.edu.cn/mooc-smartcourse/mooc-ans/mooc2/work/all-tas
    - 返回 HTML 片段，每条课程为 `li.w_couritem`：`cname` 属性或 `h3` 为课程名，`dd.myxueke_dd` 中 `学分：` 与 `课时：` 分别为学分和课时。
    - 会话失效时返回 302（跳转 `/mh-smartcourse/?loginType=4...`）或登录页 HTML，需清除旧 smartcourse 会话 Cookie 后重新 CAS 登录并重试一次。
 
-## 8. 调试观测与夹具
+## 8. inqseat 自习座位（`http://inqseat.mhub.hust.edu.cn`）
 
-### 8.1 响应落盘
+该服务无需 CAS 或 Cookie，直接返回 JSON。前端页面位于 `http://inqseat.mhub.hust.edu.cn/wechat`，接口统一前缀为 `/student-api/v1/mobile`，业务成功判定为 `code == 0`。
+
+### 8.1 校区与教学楼总览
+
+```http
+GET http://inqseat.mhub.hust.edu.cn/student-api/v1/mobile/campus
+→ data: ["主校区", "同济校区", "军山校区"]
+```
+
+```http
+GET http://inqseat.mhub.hust.edu.cn/student-api/v1/mobile/home?campus=<校区名>
+→ data.result[]: { building, exist, contain, ... }
+```
+
+- `exist` 为教学楼当前人数，`contain` 为座位总数；空余座位按 `contain - exist` 计算。
+- 校区名必须使用 `/campus` 返回的完整名称，URL 查询参数需要正确编码。
+
+### 8.2 教学楼教室明细
+
+```http
+GET http://inqseat.mhub.hust.edu.cn/student-api/v1/mobile/building/state?name=<教学楼名>
+→ data.nowLesson, data.classroomData[]
+```
+
+- 响应中的 `nowLesson` 表示当前节次，可能为小数（如 `4.5` 表示课间）。
+- `classroomData[]` 字段：`class_name`（教室）、`floor`、`contain`（座位数）、`exist`（当前人数，`-1` 表示暂无数据）、`states`（长度 12 的数组，`"1"` 表示有课，`"0"` 表示无课）。
+- 当前节次为整数时，用 `states[nowLesson - 1]` 判断是否有课；有课时不将 `contain - exist` 作为可用空余座位；当前节次为小数时按课间处理。
+- 未知教学楼或校区返回 `code: 0` 且列表为空，不返回错误。
+
+## 9. 调试观测与夹具
+
+### 9.1 响应落盘
 
 全局选项：
 
@@ -279,9 +310,9 @@ HUST_CLI_DUMP_DIR=<DIR> hust <command>
 
 `Set-Cookie`、`Cookie`、`Authorization` 等敏感响应头不会写入元数据；查询参数中的 ticket/code 也不会落盘。落盘失败只记录警告，不影响命令执行。
 
-### 8.2 测试夹具
+### 9.2 测试夹具
 
-- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/` 分组。
+- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`inqseat/` 分组。
 - 集成测试通过 `tests/common/fixtures.rs::fixture("路径")` 读取，不在测试代码中硬编码大段响应。
 - 夹具必须脱敏：不要包含真实 Cookie、票据、学号、姓名、房间号等个人信息。
 - 新增协议或接口改版时：先用 `--dump-dir` 采集 → 人工脱敏 → 放入 `resources/tests/` → 更新本文档与 wiremock 测试。
