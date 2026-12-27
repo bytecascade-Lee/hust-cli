@@ -9,6 +9,7 @@ pub mod grade;
 pub mod homework;
 pub mod info;
 pub mod schedule;
+pub mod seat;
 
 use crate::auth::store::file::FileStore;
 use crate::cli::auth::AuthCommand;
@@ -39,6 +40,7 @@ pub async fn run(cli: CLI) -> Result<Type, AppError> {
         Command::Grade(args) => grade::run(args, dump).await,
         Command::Homework(args) => homework::run(args, dump).await,
         Command::Course(args) => course::run(args, dump).await,
+        Command::Seat(args) => seat::run(args, dump).await,
         Command::Info => Ok(info::run()),
     }
 }
