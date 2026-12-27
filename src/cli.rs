@@ -3,6 +3,7 @@
 pub mod auth;
 pub mod balance;
 pub mod exam;
+pub mod free_room;
 pub mod grade;
 pub mod schedule;
 
@@ -12,6 +13,7 @@ use auth::AuthArgs;
 use balance::BalanceArgs;
 use clap::{ArgAction, Parser, Subcommand};
 use exam::ExamArgs;
+use free_room::FreeRoomArgs;
 use grade::GradeArgs;
 use schedule::ScheduleArgs;
 
@@ -46,6 +48,8 @@ pub enum Command {
     Balance(BalanceArgs),
     /// 查询考试安排
     Exam(ExamArgs),
+    /// 查询空闲教室
+    FreeRoom(FreeRoomArgs),
     /// 查询课程表
     Schedule(ScheduleArgs),
     /// 查询成绩
@@ -61,6 +65,7 @@ impl Command {
             Command::Auth(args) => args.command.id(),
             Command::Balance(args) => args.id(),
             Command::Exam(args) => args.id(),
+            Command::FreeRoom(args) => args.id(),
             Command::Schedule(args) => args.id(),
             Command::Grade(args) => args.id(),
             Command::Info => "info",
@@ -71,9 +76,11 @@ impl Command {
     pub fn source(&self) -> &'static str {
         match self {
             Command::Auth(args) => args.command.source(),
-            Command::Balance(_) | Command::Exam(_) | Command::Schedule(_) | Command::Grade(_) => {
-                "live"
-            }
+            Command::Balance(_)
+            | Command::Exam(_)
+            | Command::FreeRoom(_)
+            | Command::Schedule(_)
+            | Command::Grade(_) => "live",
             Command::Info => "local",
         }
     }
