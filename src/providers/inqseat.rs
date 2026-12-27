@@ -5,13 +5,37 @@
 
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
-use url::Url;
 
 use crate::error::AppError;
+use crate::providers::site::{AuthFailurePolicy, SiteAuth, SiteClient, SiteSpec};
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
 
 pub const BASE_URL: &str = "http://inqseat.mhub.hust.edu.cn";
+
+/// 创建 inqseat 站点客户端（无需认证）
+pub fn site<'a>(client: &'a HttpClient, jar: &'a mut CookieJar) -> SiteClient<'a> {
+    site_with(client, jar, BASE_URL)
+}
+
+/// 创建指定地址的 inqseat 站点客户端，供测试与自定义入口使用
+pub fn site_with<'a>(
+    client: &'a HttpClient,
+    jar: &'a mut CookieJar,
+    base_url: &str,
+) -> SiteClient<'a> {
+    SiteClient::new(
+        client,
+        jar,
+        SiteSpec::new(
+            "inqseat",
+            base_url,
+            "",
+            SiteAuth::None,
+            AuthFailurePolicy::HTML_NOT_AUTH,
+        ),
+    )
+}
 
 const CAMPUS_PATH: &str = "/student-api/v1/mobile/campus";
 const HOME_PATH: &str = "/student-api/v1/mobile/home";
@@ -150,46 +174,26 @@ struct BuildingStateData {
 }
 
 /// 查询全部校区
-pub async fn fetch_campuses(client: &HttpClient) -> Result<Vec<String>, AppError> {
-    fetch_campuses_at(client, BASE_URL).await
-}
-
-pub async fn fetch_campuses_at(
-    client: &HttpClient,
-    base_url: &str,
-) -> Result<Vec<String>, AppError> {
-    fetch_json(client, base_url, CAMPUS_PATH, &[]).await
+pub async fn fetch_campuses(site: &mut SiteClient<'_>) -> Result<Vec<String>, AppError> {
+    fetch_json(site, CAMPUS_PATH, &[]).await
 }
 
 /// 查询指定校区的教学楼总览
-pub async fn fetch_buildings(client: &HttpClient, campus: &str) -> Result<Vec<Building>, AppError> {
-    fetch_buildings_at(client, BASE_URL, campus).await
-}
-
-pub async fn fetch_buildings_at(
-    client: &HttpClient,
-    base_url: &str,
+pub async fn fetch_buildings(
+    site: &mut SiteClient<'_>,
     campus: &str,
 ) -> Result<Vec<Building>, AppError> {
-    let data: HomeData = fetch_json(client, base_url, HOME_PATH, &[("campus", campus)]).await?;
+    let data: HomeData = fetch_json(site, HOME_PATH, &[("campus", campus)]).await?;
     Ok(data.result)
 }
 
 /// 查询指定教学楼各教室的实时状态
 pub async fn fetch_building_state(
-    client: &HttpClient,
-    building: &str,
-) -> Result<BuildingState, AppError> {
-    fetch_building_state_at(client, BASE_URL, building).await
-}
-
-pub async fn fetch_building_state_at(
-    client: &HttpClient,
-    base_url: &str,
+    site: &mut SiteClient<'_>,
     building: &str,
 ) -> Result<BuildingState, AppError> {
     let data: BuildingStateData =
-        fetch_json(client, base_url, BUILDING_STATE_PATH, &[("name", building)]).await?;
+        fetch_json(site, BUILDING_STATE_PATH, &[("name", building)]).await?;
     Ok(BuildingState {
         now_lesson: data.now_lesson.unwrap_or(0.0),
         classrooms: data.classroom_data,
@@ -197,24 +201,11 @@ pub async fn fetch_building_state_at(
 }
 
 async fn fetch_json<T: DeserializeOwned>(
-    client: &HttpClient,
-    base_url: &str,
+    site: &mut SiteClient<'_>,
     path: &str,
     query: &[(&str, &str)],
 ) -> Result<T, AppError> {
-    let url = endpoint_url(base_url, path, query)?;
-    let mut jar = CookieJar::new();
-    let headers = [("Accept", ACCEPT)];
-    let response = client.get(&url, &mut jar, &headers, false).await?;
-    if !response.status.is_success() {
-        return Err(AppError::upstream(format!(
-            "inqseat 接口 {path} 返回 HTTP {}",
-            response.status.as_u16()
-        )));
-    }
-
-    let envelope: ApiResponse<T> = serde_json::from_slice(&response.body)
-        .map_err(|e| AppError::upstream(format!("inqseat 接口 {path} 返回非 JSON 响应：{e}")))?;
+    let envelope: ApiResponse<T> = site.get_json(path, query, &[("Accept", ACCEPT)]).await?;
     if envelope.code != 0 {
         let message = envelope
             .msg
@@ -229,16 +220,6 @@ async fn fetch_json<T: DeserializeOwned>(
     envelope
         .data
         .ok_or_else(|| AppError::upstream(format!("inqseat 接口 {path} 响应缺少 data 字段")))
-}
-
-fn endpoint_url(base_url: &str, path: &str, query: &[(&str, &str)]) -> Result<Url, AppError> {
-    let base = base_url.trim_end_matches('/');
-    let mut url = Url::parse(&format!("{base}{path}"))
-        .map_err(|e| AppError::other(format!("无效的 inqseat 请求地址：{e}")))?;
-    if !query.is_empty() {
-        url.query_pairs_mut().extend_pairs(query);
-    }
-    Ok(url)
 }
 
 #[cfg(test)]
