@@ -9,6 +9,7 @@
 - `hubs/`：hubs.hust.edu.cn 课表响应
 - `sdhq/`：sdhq.hust.edu.cn 电费 WebService 响应
 - `smartcourse/`：smartcourse.hust.edu.cn 作业列表与我学的课 HTML 页面
+- `inqseat/`：inqseat.mhub.hust.edu.cn 自习座位查询的校区、教学楼与教室状态响应
 
 约定：
 
