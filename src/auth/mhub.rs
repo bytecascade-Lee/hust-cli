@@ -11,6 +11,9 @@ pub const MHUB_BASE_URL: &str = "https://mhub.hust.edu.cn";
 /// 通过 CAS 获取 mhub 子系统会话（`JSESSIONID`）
 pub const CAS_SERVICE_LOGIN_URL: &str = "https://pass.hust.edu.cn/cas/login?service=https%3A%2F%2Fmhub.hust.edu.cn%2Fcas%2Flogin%3FredirectUrl%3D%2FksapController%2FurlUserKs";
 
+/// 空闲教室子系统（kxjsController）的 CAS 登录入口
+pub const CAS_SERVICE_LOGIN_URL_KXJS: &str = "https://pass.hust.edu.cn/cas/login?service=https%3A%2F%2Fmhub.hust.edu.cn%2Fcas%2Flogin%3FredirectUrl%3D%2FkxjsController%2FurlUserKxjs";
+
 pub const MHUB_SESSION_COOKIE: &str = "JSESSIONID";
 
 /// 检查 Cookie 中是否已有未过期的 mhub `JSESSIONID`
