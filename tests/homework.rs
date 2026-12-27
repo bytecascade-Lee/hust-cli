@@ -1,5 +1,5 @@
-use hust_cli_rs::auth::smartcourse;
-use hust_cli_rs::providers::smartcourse::{fetch_all_pages_at, fetch_page_at};
+use hust_cli_rs::auth::smartcourse as smartcourse_auth;
+use hust_cli_rs::providers::smartcourse;
 use hust_cli_rs::state::cookies::{CookieJar, StoredCookie};
 use hust_cli_rs::state::http::HttpClient;
 use wiremock::matchers::{header_regex, method, path, query_param};
@@ -39,7 +39,7 @@ fn insert_session_cookie(jar: &mut CookieJar, base_url: &str, value: &str) {
     jar.insert_cookie(StoredCookie {
         domain,
         path: "/".to_owned(),
-        name: smartcourse::SMARTCOURSE_SESSION_COOKIE.to_owned(),
+        name: smartcourse_auth::SMARTCOURSE_SESSION_COOKIE.to_owned(),
         value: value.to_owned(),
         secure: false,
         http_only: true,
@@ -75,10 +75,12 @@ async fn fetches_all_homework_pages_after_cas_login() {
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
     let cas_login_url = format!("{base}/cas/login");
+    let mut site = smartcourse::site_with(&client, &mut jar, &base, &cas_login_url);
 
-    let pages = fetch_all_pages_at(&client, &mut jar, &base, &cas_login_url)
+    let pages = smartcourse::fetch_all_pages(&mut site)
         .await
         .expect("查询全部作业页");
+    drop(site);
     assert_eq!(pages.len(), 2);
     assert_eq!(pages[0].page, 1);
     assert_eq!(pages[0].total_pages, 2);
@@ -90,7 +92,7 @@ async fn fetches_all_homework_pages_after_cas_login() {
     assert_eq!(pages[1].items.len(), 1);
     assert_eq!(pages[1].items[0].title, "第三章作业");
     assert_eq!(pages[1].items[0].status, "待批阅");
-    assert!(smartcourse::has_session_cookie(&jar, &base));
+    assert!(smartcourse_auth::has_session_cookie(&jar, &base));
 }
 
 #[tokio::test]
@@ -122,11 +124,13 @@ async fn relogs_in_when_homework_request_redirects_to_passport() {
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
     insert_session_cookie(&mut jar, &base, "session-old");
+    let mut site = smartcourse::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
 
-    let page = fetch_page_at(&client, &mut jar, &base, &format!("{base}/cas/login"), 1)
+    let page = smartcourse::fetch_page(&mut site, 1)
         .await
         .expect("查询首页作业");
+    drop(site);
     assert_eq!(page.items.len(), 2);
     assert_eq!(page.items[0].title, "第一章作业");
-    assert!(smartcourse::has_session_cookie(&jar, &base));
+    assert!(smartcourse_auth::has_session_cookie(&jar, &base));
 }

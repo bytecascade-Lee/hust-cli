@@ -4,14 +4,50 @@ pub mod course;
 
 use scraper::{ElementRef, Html, Selector};
 use serde::Serialize;
-use url::Url;
 
 use crate::auth::smartcourse::{CAS_SERVICE_LOGIN_URL, SMARTCOURSE_BASE_URL};
-use crate::error::{AppError, ErrorKind};
+use crate::error::AppError;
+use crate::providers::site::{AuthFailurePolicy, HtmlAuth, SiteAuth, SiteClient, SiteSpec};
 use crate::state::cookies::CookieJar;
-use crate::state::http::{HttpClient, HttpResponse};
+use crate::state::http::HttpClient;
 
 const WORK_LIST_PATH: &str = "/mooc-smartcourse/mooc-ans/mooc2/work/all-task";
+const HTML_ACCEPT: &str = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+
+/// smartcourse 登录页标记
+const LOGIN_PAGE_MARKERS: &[&str] = &[
+    "passport-smartcourse/login",
+    "统一身份认证系统",
+    "loginType=4",
+];
+
+/// 创建 smartcourse 站点客户端
+pub fn site<'a>(client: &'a HttpClient, jar: &'a mut CookieJar) -> SiteClient<'a> {
+    site_with(client, jar, SMARTCOURSE_BASE_URL, CAS_SERVICE_LOGIN_URL)
+}
+
+/// 创建指定地址的 smartcourse 站点客户端，供测试与自定义入口使用
+pub fn site_with<'a>(
+    client: &'a HttpClient,
+    jar: &'a mut CookieJar,
+    base_url: &str,
+    cas_login_url: &str,
+) -> SiteClient<'a> {
+    SiteClient::new(
+        client,
+        jar,
+        SiteSpec::new(
+            "smartcourse",
+            base_url,
+            cas_login_url,
+            SiteAuth::Smartcourse,
+            AuthFailurePolicy {
+                html: HtmlAuth::Contains(LOGIN_PAGE_MARKERS),
+                empty: false,
+            },
+        ),
+    )
+}
 
 /// 单条作业
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -41,106 +77,34 @@ pub struct HomeworkPage {
 }
 
 /// 查询指定页作业
-pub async fn fetch_page(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    page: u32,
-) -> Result<HomeworkPage, AppError> {
-    fetch_page_at(
-        client,
-        jar,
-        SMARTCOURSE_BASE_URL,
-        CAS_SERVICE_LOGIN_URL,
-        page,
-    )
-    .await
-}
-
-/// 查询全部页作业
-pub async fn fetch_all_pages(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-) -> Result<Vec<HomeworkPage>, AppError> {
-    fetch_all_pages_at(client, jar, SMARTCOURSE_BASE_URL, CAS_SERVICE_LOGIN_URL).await
-}
-
-pub async fn fetch_page_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    base_url: &str,
-    cas_login_url: &str,
-    page: u32,
-) -> Result<HomeworkPage, AppError> {
+pub async fn fetch_page(site: &mut SiteClient<'_>, page: u32) -> Result<HomeworkPage, AppError> {
     if page == 0 {
         return Err(AppError::usage("页码必须大于 0"));
     }
-
-    if !crate::auth::smartcourse::has_session_cookie(jar, base_url) {
-        crate::auth::smartcourse::login_at(client, jar, cas_login_url, base_url).await?;
-    }
-
-    match fetch_page_once(client, jar, base_url, page).await {
-        Ok(html) => parse_page(&html, page),
-        Err(err) if err.kind() == ErrorKind::AuthRequired => {
-            crate::auth::smartcourse::login_at(client, jar, cas_login_url, base_url).await?;
-            let html = fetch_page_once(client, jar, base_url, page).await?;
-            parse_page(&html, page)
-        }
-        Err(err) => Err(err),
-    }
+    let html = fetch_page_once(site, page).await?;
+    parse_page(&html, page)
 }
 
-pub async fn fetch_all_pages_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    base_url: &str,
-    cas_login_url: &str,
-) -> Result<Vec<HomeworkPage>, AppError> {
-    let first = fetch_page_at(client, jar, base_url, cas_login_url, 1).await?;
+/// 查询全部页作业
+pub async fn fetch_all_pages(site: &mut SiteClient<'_>) -> Result<Vec<HomeworkPage>, AppError> {
+    let first = fetch_page(site, 1).await?;
     let total_pages = first.total_pages;
     let mut pages = Vec::with_capacity(total_pages as usize);
     pages.push(first);
     for page in 2..=total_pages {
-        pages.push(fetch_page_at(client, jar, base_url, cas_login_url, page).await?);
+        pages.push(fetch_page(site, page).await?);
     }
     Ok(pages)
 }
 
-async fn fetch_page_once(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    base_url: &str,
-    page: u32,
-) -> Result<String, AppError> {
-    let base = base_url.trim_end_matches('/');
-    let url = Url::parse(&format!("{base}{WORK_LIST_PATH}?pageNum={page}"))
-        .map_err(|e| AppError::other(format!("无效的 smartcourse 请求地址：{e}")))?;
-    let headers = [(
-        "Accept",
-        "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    )];
-    let response = client.get(&url, jar, &headers, false).await?;
-    if is_auth_failure(&response) {
-        return Err(AppError::auth_required("smartcourse 登录已失效"));
-    }
-    if !response.status.is_success() {
-        return Err(AppError::upstream(format!(
-            "smartcourse 作业列表返回 HTTP {}",
-            response.status.as_u16()
-        )));
-    }
-    String::from_utf8(response.body)
-        .map_err(|e| AppError::upstream(format!("smartcourse 作业列表返回非 UTF-8 文本：{e}")))
-}
-
-fn is_auth_failure(response: &HttpResponse) -> bool {
-    if matches!(response.status.as_u16(), 401 | 403) || response.status.is_redirection() {
-        return true;
-    }
-    let text = String::from_utf8_lossy(&response.body);
-    text.contains("passport-smartcourse/login")
-        || text.contains("统一身份认证系统")
-        || text.contains("loginType=4")
+async fn fetch_page_once(site: &mut SiteClient<'_>, page: u32) -> Result<String, AppError> {
+    let page_text = page.to_string();
+    site.get_text(
+        WORK_LIST_PATH,
+        &[("pageNum", page_text.as_str())],
+        &[("Accept", HTML_ACCEPT)],
+    )
+    .await
 }
 
 fn normalized_text(element: ElementRef<'_>) -> String {

@@ -9,6 +9,7 @@ use crate::auth::{session, store};
 use crate::cli::course::CourseArgs;
 use crate::error::AppError;
 use crate::output::{Hint, HintLevel, Table, Type};
+use crate::providers::smartcourse;
 use crate::providers::smartcourse::course::{self, CourseList};
 use crate::state::http::HttpClient;
 
@@ -22,7 +23,10 @@ pub async fn run(args: CourseArgs, dump_dir: Option<&Path>) -> Result<Type, AppE
     let mut jar = saved.cookies;
     let client = HttpClient::with_dump_dir(dump_dir)?;
 
-    let list = course::fetch_study_courses(&client, &mut jar, args.semester.as_ref()).await?;
+    let list = {
+        let mut site = smartcourse::site(&client, &mut jar);
+        course::fetch_study_courses(&mut site, args.semester.as_ref()).await?
+    };
 
     if jar != original_cookies {
         session::update_cookies(&credential_store, &jar).map_err(store::to_app_error)?;

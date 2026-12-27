@@ -1,6 +1,6 @@
-use hust_cli_rs::auth::smartcourse;
+use hust_cli_rs::auth::smartcourse as smartcourse_auth;
 use hust_cli_rs::common::semester::SemesterCode;
-use hust_cli_rs::providers::smartcourse::course::fetch_study_courses_at;
+use hust_cli_rs::providers::smartcourse::{self, course};
 use hust_cli_rs::state::cookies::{CookieJar, StoredCookie};
 use hust_cli_rs::state::http::HttpClient;
 use wiremock::matchers::{header, header_regex, method, path, query_param};
@@ -40,7 +40,7 @@ fn insert_session_cookie(jar: &mut CookieJar, base_url: &str, value: &str) {
     jar.insert_cookie(StoredCookie {
         domain,
         path: "/".to_owned(),
-        name: smartcourse::SMARTCOURSE_SESSION_COOKIE.to_owned(),
+        name: smartcourse_auth::SMARTCOURSE_SESSION_COOKIE.to_owned(),
         value: value.to_owned(),
         secure: false,
         http_only: true,
@@ -103,10 +103,12 @@ async fn fetches_study_courses_for_current_semester() {
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
     let cas_login_url = format!("{base}/cas/login");
+    let mut site = smartcourse::site_with(&client, &mut jar, &base, &cas_login_url);
 
-    let list = fetch_study_courses_at(&client, &mut jar, &base, &cas_login_url, None)
+    let list = course::fetch_study_courses(&mut site, None)
         .await
         .expect("查询我学的课");
+    drop(site);
     assert_eq!(list.semester.section_id, "14");
     assert_eq!(list.semester.code.as_str(), "20261");
     assert_eq!(list.semester.name, "2026-2027第一学期");
@@ -116,7 +118,7 @@ async fn fetches_study_courses_for_current_semester() {
     assert_eq!(list.courses[0].hours, Some(48));
     assert_eq!(list.courses[1].name, "示例课程乙");
     assert_eq!(list.courses[1].hours, Some(40));
-    assert!(smartcourse::has_session_cookie(&jar, &base));
+    assert!(smartcourse_auth::has_session_cookie(&jar, &base));
 }
 
 #[tokio::test]
@@ -130,15 +132,10 @@ async fn uses_requested_semester_section_id() {
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
     let code: SemesterCode = "20252".parse().expect("构造学期代码");
-    let list = fetch_study_courses_at(
-        &client,
-        &mut jar,
-        &base,
-        &format!("{base}/cas/login"),
-        Some(&code),
-    )
-    .await
-    .expect("查询指定学期课程");
+    let mut site = smartcourse::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
+    let list = course::fetch_study_courses(&mut site, Some(&code))
+        .await
+        .expect("查询指定学期课程");
 
     assert_eq!(list.semester.section_id, "13");
     assert_eq!(list.semester.code.as_str(), "20252");
@@ -167,10 +164,12 @@ async fn relogs_in_when_course_page_redirects_to_login() {
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
     insert_session_cookie(&mut jar, &base, "session-old");
+    let mut site = smartcourse::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
 
-    let list = fetch_study_courses_at(&client, &mut jar, &base, &format!("{base}/cas/login"), None)
+    let list = course::fetch_study_courses(&mut site, None)
         .await
         .expect("重新登录后查询课程");
+    drop(site);
     assert_eq!(list.courses.len(), 2);
-    assert!(smartcourse::has_session_cookie(&jar, &base));
+    assert!(smartcourse_auth::has_session_cookie(&jar, &base));
 }
