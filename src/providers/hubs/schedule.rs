@@ -3,13 +3,11 @@
 use jiff::civil::Date;
 use serde::{Deserialize, Deserializer};
 
-use crate::auth::hubs::HUBS_BASE_URL;
 use crate::common::semester::SemesterCode;
 use crate::common::time::parse_date;
 use crate::error::AppError;
 use crate::providers::hubs::get_json;
-use crate::state::cookies::CookieJar;
-use crate::state::http::HttpClient;
+use crate::providers::site::SiteClient;
 
 const CURRENT_SEMESTER_PATH: &str = "/schedule/getCurrentXq";
 const WEEK_INFO_PATH: &str = "/schedule/selectZzc";
@@ -305,94 +303,35 @@ impl SemesterWeek {
 
 /// 查询当前学期
 pub async fn fetch_current_semester(
-    client: &HttpClient,
-    jar: &mut CookieJar,
+    site: &mut SiteClient<'_>,
 ) -> Result<CurrentSemester, AppError> {
-    fetch_current_semester_at(client, jar, HUBS_BASE_URL).await
-}
-
-pub async fn fetch_current_semester_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    hubs_base_url: &str,
-) -> Result<CurrentSemester, AppError> {
-    get_json(client, jar, hubs_base_url, CURRENT_SEMESTER_PATH, &[]).await
+    get_json(site, CURRENT_SEMESTER_PATH, &[]).await
 }
 
 /// 查询指定日期所在周的信息
-pub async fn fetch_week_info(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    date: Date,
-) -> Result<WeekInfo, AppError> {
-    fetch_week_info_at(client, jar, HUBS_BASE_URL, date).await
-}
-
-pub async fn fetch_week_info_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    hubs_base_url: &str,
-    date: Date,
-) -> Result<WeekInfo, AppError> {
+pub async fn fetch_week_info(site: &mut SiteClient<'_>, date: Date) -> Result<WeekInfo, AppError> {
     let date_text = date.to_string();
-    get_json(
-        client,
-        jar,
-        hubs_base_url,
-        WEEK_INFO_PATH,
-        &[("dateTime", date_text.as_str())],
-    )
-    .await
+    get_json(site, WEEK_INFO_PATH, &[("dateTime", date_text.as_str())]).await
 }
 
 /// 查询指定日期的课表
 pub async fn fetch_schedule_by_date(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    date: Date,
-) -> Result<Vec<Course>, AppError> {
-    fetch_schedule_by_date_at(client, jar, HUBS_BASE_URL, date).await
-}
-
-pub async fn fetch_schedule_by_date_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    hubs_base_url: &str,
+    site: &mut SiteClient<'_>,
     date: Date,
 ) -> Result<Vec<Course>, AppError> {
     let date_text = date.to_string();
-    get_json(
-        client,
-        jar,
-        hubs_base_url,
-        SCHEDULE_BY_DATE_PATH,
-        &[("DATE", date_text.as_str())],
-    )
-    .await
+    get_json(site, SCHEDULE_BY_DATE_PATH, &[("DATE", date_text.as_str())]).await
 }
 
 /// 查询指定学期某一周的课表
 pub async fn fetch_schedule_by_week(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    semester: &SemesterCode,
-    week: u32,
-) -> Result<Vec<Course>, AppError> {
-    fetch_schedule_by_week_at(client, jar, HUBS_BASE_URL, semester, week).await
-}
-
-pub async fn fetch_schedule_by_week_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    hubs_base_url: &str,
+    site: &mut SiteClient<'_>,
     semester: &SemesterCode,
     week: u32,
 ) -> Result<Vec<Course>, AppError> {
     let week_text = week.to_string();
     get_json(
-        client,
-        jar,
-        hubs_base_url,
+        site,
         SCHEDULE_BY_WEEK_PATH,
         &[("XQH", semester.as_str()), ("ZC", week_text.as_str())],
     )
@@ -401,23 +340,11 @@ pub async fn fetch_schedule_by_week_at(
 
 /// 查询指定学期的完整课表
 pub async fn fetch_schedule_by_semester(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    semester: &SemesterCode,
-) -> Result<Vec<SemesterWeek>, AppError> {
-    fetch_schedule_by_semester_at(client, jar, HUBS_BASE_URL, semester).await
-}
-
-pub async fn fetch_schedule_by_semester_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    hubs_base_url: &str,
+    site: &mut SiteClient<'_>,
     semester: &SemesterCode,
 ) -> Result<Vec<SemesterWeek>, AppError> {
     get_json(
-        client,
-        jar,
-        hubs_base_url,
+        site,
         SCHEDULE_BY_SEMESTER_PATH,
         &[("XQH", semester.as_str())],
     )

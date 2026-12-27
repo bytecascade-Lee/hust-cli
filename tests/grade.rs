@@ -1,10 +1,8 @@
 use assert_cmd::Command;
 use common::app_paths::test_home;
 use hust_cli_rs::error::ErrorKind;
-use hust_cli_rs::providers::mhub::grade::{
-    SemesterTerm, query_all_grades_at, query_all_grades_with_courses_at, query_semester_grade_at,
-    query_year_grade_at,
-};
+use hust_cli_rs::providers::mhub;
+use hust_cli_rs::providers::mhub::grade::{self, SemesterTerm};
 use hust_cli_rs::state::cookies::CookieJar;
 use hust_cli_rs::state::http::HttpClient;
 use std::str::FromStr;
@@ -63,16 +61,10 @@ async fn queries_semester_grade_html() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    let grade = query_semester_grade_at(
-        &client,
-        &mut jar,
-        &base,
-        &format!("{base}/cas/login"),
-        2026,
-        SemesterTerm::First,
-    )
-    .await
-    .expect("查询学期成绩");
+    let mut site = mhub::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
+    let grade = grade::query_semester_grade(&mut site, 2026, SemesterTerm::First)
+        .await
+        .expect("查询学期成绩");
 
     assert_eq!(grade.year.to_string(), "2026 ～ 2027");
     assert_eq!(grade.courses.len(), 2);
@@ -112,7 +104,8 @@ async fn queries_year_grade_across_both_terms() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    let grade = query_year_grade_at(&client, &mut jar, &base, &format!("{base}/cas/login"), 2025)
+    let mut site = mhub::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
+    let grade = grade::query_year_grade(&mut site, 2025)
         .await
         .expect("查询学年成绩");
 
@@ -139,7 +132,8 @@ async fn queries_all_grades_summary() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    let all = query_all_grades_at(&client, &mut jar, &base, &format!("{base}/cas/login"))
+    let mut site = mhub::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
+    let all = grade::query_all_grades(&mut site)
         .await
         .expect("查询历年成绩");
 
@@ -185,10 +179,10 @@ async fn queries_all_grades_with_course_details() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    let all =
-        query_all_grades_with_courses_at(&client, &mut jar, &base, &format!("{base}/cas/login"))
-            .await
-            .expect("查询全部成绩与课程明细");
+    let mut site = mhub::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
+    let all = grade::query_all_grades_with_courses(&mut site)
+        .await
+        .expect("查询全部成绩与课程明细");
 
     assert_eq!(all.years[0].semesters[0].courses.len(), 2);
     assert!(all.years[0].semesters[1].courses.is_empty());
@@ -209,7 +203,8 @@ async fn login_failure_returns_auth_required() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    let err = query_all_grades_at(&client, &mut jar, &base, &format!("{base}/cas/login"))
+    let mut site = mhub::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
+    let err = grade::query_all_grades(&mut site)
         .await
         .expect_err("应当失败");
 

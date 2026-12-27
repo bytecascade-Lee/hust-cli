@@ -4,16 +4,12 @@ use std::fmt;
 
 use clap::ValueEnum;
 use jiff::civil::Date;
-use reqwest::Method;
 use serde::{Deserialize, Deserializer, Serialize};
 
-use crate::auth::mhub::{CAS_SERVICE_LOGIN_URL, MHUB_BASE_URL};
 use crate::common::semester::SemesterCode;
 use crate::common::time::{civil_date, parse_date};
 use crate::error::AppError;
-use crate::providers::mhub::request_json;
-use crate::state::cookies::CookieJar;
-use crate::state::http::HttpClient;
+use crate::providers::site::SiteClient;
 
 const CURRENT_SEMESTER_PATH: &str = "/CommonController/xqOpthions";
 const SEMESTER_LIST_PATH: &str = "/CommonController/getXqList";
@@ -195,83 +191,19 @@ struct ExamListResponse {
 }
 
 /// 查询当前学期
-pub async fn fetch_current_semester(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-) -> Result<Semester, AppError> {
-    fetch_current_semester_at(client, jar, MHUB_BASE_URL, CAS_SERVICE_LOGIN_URL).await
-}
-
-pub async fn fetch_current_semester_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    mhub_base_url: &str,
-    cas_login_url: &str,
-) -> Result<Semester, AppError> {
-    let response: CurrentSemesterResponse = request_json(
-        client,
-        jar,
-        mhub_base_url,
-        cas_login_url,
-        Method::GET,
-        CURRENT_SEMESTER_PATH,
-        None,
-    )
-    .await?;
+pub async fn fetch_current_semester(site: &mut SiteClient<'_>) -> Result<Semester, AppError> {
+    let response: CurrentSemesterResponse = site.get_json(CURRENT_SEMESTER_PATH, &[], &[]).await?;
     Ok(response.xq_options)
 }
 
 /// 查询可用学期列表
-pub async fn fetch_semesters(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-) -> Result<Vec<Semester>, AppError> {
-    fetch_semesters_at(client, jar, MHUB_BASE_URL, CAS_SERVICE_LOGIN_URL).await
-}
-
-pub async fn fetch_semesters_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    mhub_base_url: &str,
-    cas_login_url: &str,
-) -> Result<Vec<Semester>, AppError> {
-    request_json(
-        client,
-        jar,
-        mhub_base_url,
-        cas_login_url,
-        Method::GET,
-        SEMESTER_LIST_PATH,
-        None,
-    )
-    .await
+pub async fn fetch_semesters(site: &mut SiteClient<'_>) -> Result<Vec<Semester>, AppError> {
+    site.get_json(SEMESTER_LIST_PATH, &[], &[]).await
 }
 
 /// 查询指定学期的考试安排
 pub async fn query_exams(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    semester: &SemesterCode,
-    course: Option<&str>,
-    exam_type: ExamType,
-) -> Result<Vec<Exam>, AppError> {
-    query_exams_at(
-        client,
-        jar,
-        MHUB_BASE_URL,
-        CAS_SERVICE_LOGIN_URL,
-        semester,
-        course,
-        exam_type,
-    )
-    .await
-}
-
-pub async fn query_exams_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    mhub_base_url: &str,
-    cas_login_url: &str,
+    site: &mut SiteClient<'_>,
     semester: &SemesterCode,
     course: Option<&str>,
     exam_type: ExamType,
@@ -285,16 +217,7 @@ pub async fn query_exams_at(
     };
     let body = serde_json::to_string(&request)
         .map_err(|e| AppError::other(format!("序列化考试查询请求失败：{e}")))?;
-    let response: ExamListResponse = request_json(
-        client,
-        jar,
-        mhub_base_url,
-        cas_login_url,
-        Method::POST,
-        EXAM_LIST_PATH,
-        Some(&body),
-    )
-    .await?;
+    let response: ExamListResponse = site.post_json(EXAM_LIST_PATH, &body, &[]).await?;
     Ok(response.list)
 }
 

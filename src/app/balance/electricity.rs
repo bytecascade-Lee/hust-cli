@@ -32,7 +32,8 @@ pub async fn run<P: Prompt>(
 
 async fn query(client: &HttpClient, jar: &mut CookieJar) -> Result<Type, AppError> {
     let electricity_config = load_electricity_config()?;
-    let data = sdhq::get_electricity_balance(client, jar, &electricity_config.meter_id).await?;
+    let mut site = sdhq::site(client, jar);
+    let data = sdhq::get_electricity_balance(&mut site, &electricity_config.meter_id).await?;
     let mut card = Card::new("电费信息");
     for (label, value) in electricity_entries(&data, &electricity_config) {
         card.push_entry(label, value);
@@ -65,19 +66,23 @@ struct LiveSource<'a> {
 
 impl RoomSource for LiveSource<'_> {
     async fn areas(&mut self) -> Result<Vec<Area>, AppError> {
-        sdhq::get_areas(self.client, self.jar).await
+        let mut site = sdhq::site(self.client, self.jar);
+        sdhq::get_areas(&mut site).await
     }
 
     async fn buildings(&mut self, area_id: &str) -> Result<Vec<Building>, AppError> {
-        sdhq::get_buildings(self.client, self.jar, area_id).await
+        let mut site = sdhq::site(self.client, self.jar);
+        sdhq::get_buildings(&mut site, area_id).await
     }
 
     async fn rooms(&mut self, building_id: &str, floor: u32) -> Result<Vec<Room>, AppError> {
-        sdhq::get_rooms(self.client, self.jar, building_id, floor).await
+        let mut site = sdhq::site(self.client, self.jar);
+        sdhq::get_rooms(&mut site, building_id, floor).await
     }
 
     async fn meter_info(&mut self, room_id: &str) -> Result<RoomMeterInfo, AppError> {
-        sdhq::get_room_meter_info(self.client, self.jar, room_id).await
+        let mut site = sdhq::site(self.client, self.jar);
+        sdhq::get_room_meter_info(&mut site, room_id).await
     }
 }
 
@@ -248,7 +253,10 @@ async fn list(
     }
 
     let Some(area_id) = args.area else {
-        let areas = sdhq::get_areas(client, jar).await?;
+        let areas = {
+            let mut site = sdhq::site(client, jar);
+            sdhq::get_areas(&mut site).await?
+        };
         if areas.is_empty() {
             return Ok(Hint::new(HintLevel::Info, "未查询到可用区域。").into());
         }
@@ -260,7 +268,10 @@ async fn list(
     };
 
     let Some(building_id) = args.building else {
-        let buildings = sdhq::get_buildings(client, jar, &area_id).await?;
+        let buildings = {
+            let mut site = sdhq::site(client, jar);
+            sdhq::get_buildings(&mut site, &area_id).await?
+        };
         if buildings.is_empty() {
             return Ok(
                 Hint::new(HintLevel::Info, format!("区域 {area_id} 下没有可用楼栋。")).into(),
@@ -282,7 +293,10 @@ async fn list(
     };
 
     let Some(floor) = args.floor else {
-        let buildings = sdhq::get_buildings(client, jar, &area_id).await?;
+        let buildings = {
+            let mut site = sdhq::site(client, jar);
+            sdhq::get_buildings(&mut site, &area_id).await?
+        };
         let stories = building_stories(&buildings, &building_id).ok_or_else(|| {
             AppError::usage(format!("未找到楼栋：{building_id}")).with_hint(format!(
                 "运行 hust balance electricity list --area {area_id} 查看可用楼栋"
@@ -295,7 +309,10 @@ async fn list(
         return Ok(table.into());
     };
 
-    let rooms = sdhq::get_rooms(client, jar, &building_id, floor).await?;
+    let rooms = {
+        let mut site = sdhq::site(client, jar);
+        sdhq::get_rooms(&mut site, &building_id, floor).await?
+    };
     if rooms.is_empty() {
         return Ok(Hint::new(
             HintLevel::Info,

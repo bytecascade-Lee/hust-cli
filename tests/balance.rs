@@ -1,7 +1,7 @@
 use assert_cmd::Command;
 use common::app_paths::test_home;
 use hust_cli_rs::auth::one as one_auth;
-use hust_cli_rs::providers::one::{fetch_balance_at, fetch_balance_with_refresh};
+use hust_cli_rs::providers::one;
 use hust_cli_rs::state::cookies::{CookieJar, StoredCookie};
 use hust_cli_rs::state::http::HttpClient;
 use wiremock::matchers::{header, method, path};
@@ -59,7 +59,8 @@ async fn fetches_balance_and_sends_bearer_token() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    let balance = fetch_balance_at(&client, &mut jar, &base, "tok-123")
+    let site = one::site_with(&base, format!("{base}/cas/login"));
+    let balance = one::fetch_balance_with_token(&client, &mut jar, &site, "tok-123")
         .await
         .expect("查询余额");
 
@@ -125,10 +126,13 @@ async fn refreshes_expired_access_token_and_retries() {
     let mut jar = CookieJar::new();
     insert_access_token(&mut jar, &base, "tok-old");
 
-    let fetched =
-        fetch_balance_with_refresh(&client, &mut jar, &base, &format!("{base}/cas/login"))
-            .await
-            .expect("刷新后查询余额");
+    let fetched = one::fetch_balance_with_site(
+        &client,
+        &mut jar,
+        &one::site_with(&base, format!("{base}/cas/login")),
+    )
+    .await
+    .expect("刷新后查询余额");
 
     assert!(fetched.refreshed_token);
     assert_eq!(fetched.balance.school_card.to_string(), "88.50");
@@ -177,10 +181,13 @@ async fn missing_access_token_triggers_refresh_before_query() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    let fetched =
-        fetch_balance_with_refresh(&client, &mut jar, &base, &format!("{base}/cas/login"))
-            .await
-            .expect("刷新后查询余额");
+    let fetched = one::fetch_balance_with_site(
+        &client,
+        &mut jar,
+        &one::site_with(&base, format!("{base}/cas/login")),
+    )
+    .await
+    .expect("刷新后查询余额");
 
     assert!(fetched.refreshed_token);
     assert_eq!(

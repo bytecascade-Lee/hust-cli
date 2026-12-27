@@ -20,9 +20,12 @@ pub async fn run(args: HomeworkArgs, dump_dir: Option<&Path>) -> Result<Type, Ap
     let mut jar = saved.cookies;
     let client = HttpClient::with_dump_dir(dump_dir)?;
 
-    let pages = match args.page {
-        Some(page) => vec![smartcourse::fetch_page(&client, &mut jar, page).await?],
-        None => smartcourse::fetch_all_pages(&client, &mut jar).await?,
+    let pages = {
+        let mut site = smartcourse::site(&client, &mut jar);
+        match args.page {
+            Some(page) => vec![smartcourse::fetch_page(&mut site, page).await?],
+            None => smartcourse::fetch_all_pages(&mut site).await?,
+        }
     };
 
     if jar != original_cookies {

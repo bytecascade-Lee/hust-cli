@@ -10,6 +10,7 @@ use crate::cli::grade::{GradeArgs, GradeCommand};
 use crate::common::time;
 use crate::error::AppError;
 use crate::output::{Table, Type};
+use crate::providers::mhub;
 use crate::providers::mhub::grade as grade_provider;
 use crate::providers::mhub::grade::{
     AllGrades, CourseInfo, SemesterGrade, YearGrade, current_term,
@@ -26,29 +27,32 @@ pub async fn run(args: GradeArgs, dump_dir: Option<&Path>) -> Result<Type, AppEr
     let mut jar = saved.cookies;
     let client = HttpClient::with_dump_dir(dump_dir)?;
 
-    let output = match args.command {
-        GradeCommand::Semester(semester_args) => {
-            let (year, term) = match (semester_args.year, semester_args.semester) {
-                (Some(year), Some(term)) => (year, term),
-                _ => current_term(time::today()),
-            };
-            let grade = grade_provider::query_semester_grade(&client, &mut jar, year, term).await?;
-            semester_table(&grade)
-        }
-        GradeCommand::Year(year_args) => {
-            let year = year_args
-                .year
-                .unwrap_or_else(|| current_term(time::today()).0);
-            let grade = grade_provider::query_year_grade(&client, &mut jar, year).await?;
-            year_table(&grade)
-        }
-        GradeCommand::All(all_args) => {
-            let grades = if all_args.gpa {
-                grade_provider::query_all_grades_with_courses(&client, &mut jar).await?
-            } else {
-                grade_provider::query_all_grades(&client, &mut jar).await?
-            };
-            all_table(&grades)
+    let output = {
+        let mut site = mhub::site(&client, &mut jar);
+        match args.command {
+            GradeCommand::Semester(semester_args) => {
+                let (year, term) = match (semester_args.year, semester_args.semester) {
+                    (Some(year), Some(term)) => (year, term),
+                    _ => current_term(time::today()),
+                };
+                let grade = grade_provider::query_semester_grade(&mut site, year, term).await?;
+                semester_table(&grade)
+            }
+            GradeCommand::Year(year_args) => {
+                let year = year_args
+                    .year
+                    .unwrap_or_else(|| current_term(time::today()).0);
+                let grade = grade_provider::query_year_grade(&mut site, year).await?;
+                year_table(&grade)
+            }
+            GradeCommand::All(all_args) => {
+                let grades = if all_args.gpa {
+                    grade_provider::query_all_grades_with_courses(&mut site).await?
+                } else {
+                    grade_provider::query_all_grades(&mut site).await?
+                };
+                all_table(&grades)
+            }
         }
     };
 

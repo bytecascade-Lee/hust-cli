@@ -6,15 +6,18 @@ use crate::cli::seat::{SeatArgs, SeatCommand};
 use crate::error::AppError;
 use crate::output::{Hint, HintLevel, Table, Type};
 use crate::providers::inqseat::{self, Building, BuildingState, Classroom, ClassroomStatus};
+use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
 
 const DEFAULT_CAMPUS: &str = "主校区";
 
 pub async fn run(args: SeatArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
     let client = HttpClient::with_dump_dir(dump_dir)?;
+    let mut jar = CookieJar::new();
+    let mut site = inqseat::site(&client, &mut jar);
 
     if matches!(args.command, Some(SeatCommand::Campuses)) {
-        let campuses = inqseat::fetch_campuses(&client).await?;
+        let campuses = inqseat::fetch_campuses(&mut site).await?;
         return Ok(campuses_table(&campuses));
     }
 
@@ -24,16 +27,16 @@ pub async fn run(args: SeatArgs, dump_dir: Option<&Path>) -> Result<Type, AppErr
         .map(str::trim)
         .filter(|value| !value.is_empty())
     {
-        let state = inqseat::fetch_building_state(&client, building).await?;
+        let state = inqseat::fetch_building_state(&mut site, building).await?;
         return Ok(building_state_table(building, &state));
     }
 
-    let campuses = inqseat::fetch_campuses(&client).await?;
+    let campuses = inqseat::fetch_campuses(&mut site).await?;
     if campuses.is_empty() {
         return Ok(campuses_table(&campuses));
     }
     let campus = resolve_campus(args.campus.as_deref(), &campuses)?;
-    let buildings = inqseat::fetch_buildings(&client, &campus).await?;
+    let buildings = inqseat::fetch_buildings(&mut site, &campus).await?;
     Ok(buildings_table(&campus, &buildings))
 }
 

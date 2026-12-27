@@ -1,11 +1,10 @@
 use assert_cmd::Command;
 use common::app_paths::test_home;
-use hust_cli_rs::auth::mhub;
+use hust_cli_rs::auth::mhub as mhub_auth;
 use hust_cli_rs::common::semester::SemesterCode;
 use hust_cli_rs::error::ErrorKind;
-use hust_cli_rs::providers::mhub::exam::{
-    ExamType, fetch_current_semester_at, fetch_semesters_at, query_exams_at,
-};
+use hust_cli_rs::providers::mhub;
+use hust_cli_rs::providers::mhub::exam::{self, ExamType};
 use hust_cli_rs::state::cookies::{CookieJar, StoredCookie};
 use hust_cli_rs::state::http::HttpClient;
 use wiremock::matchers::{body_json, header, method, path};
@@ -48,7 +47,7 @@ fn insert_session_cookie(jar: &mut CookieJar, mhub_base_url: &str, value: &str) 
     jar.insert_cookie(StoredCookie {
         domain,
         path: "/".to_owned(),
-        name: mhub::MHUB_SESSION_COOKIE.to_owned(),
+        name: mhub_auth::MHUB_SESSION_COOKIE.to_owned(),
         value: value.to_owned(),
         secure: false,
         http_only: true,
@@ -98,8 +97,9 @@ async fn logs_in_and_queries_current_semester_and_exams() {
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
     let cas_login_url = format!("{base}/cas/login");
+    let mut site = mhub::site_with(&client, &mut jar, &base, &cas_login_url);
 
-    let semester = fetch_current_semester_at(&client, &mut jar, &base, &cas_login_url)
+    let semester = exam::fetch_current_semester(&mut site)
         .await
         .expect("查询当前学期");
     assert_eq!(semester.code.as_str(), "20252");
@@ -108,17 +108,9 @@ async fn logs_in_and_queries_current_semester_and_exams() {
     assert_eq!(semester.end_date.to_string(), "2026-06-28");
 
     let code: SemesterCode = semester.code.clone();
-    let exams = query_exams_at(
-        &client,
-        &mut jar,
-        &base,
-        &cas_login_url,
-        &code,
-        Some("高等数学"),
-        ExamType::Normal,
-    )
-    .await
-    .expect("查询考试");
+    let exams = exam::query_exams(&mut site, &code, Some("高等数学"), ExamType::Normal)
+        .await
+        .expect("查询考试");
     assert_eq!(exams.len(), 1);
     assert_eq!(exams[0].course_name, "高等数学");
     assert_eq!(exams[0].exam_date.to_string(), "2026-05-30 上午");
@@ -153,16 +145,17 @@ async fn relogs_in_when_api_returns_login_html() {
     let mut jar = CookieJar::new();
     insert_session_cookie(&mut jar, &base, "session-old");
     let cas_login_url = format!("{base}/cas/login");
+    let mut site = mhub::site_with(&client, &mut jar, &base, &cas_login_url);
 
-    let semesters = fetch_semesters_at(&client, &mut jar, &base, &cas_login_url)
+    let semesters = exam::fetch_semesters(&mut site)
         .await
         .expect("重新登录后查询学期");
+    drop(site);
     assert_eq!(semesters.len(), 2);
     assert_eq!(semesters[0].code.as_str(), "20252");
-    assert!(jar
-        .cookies
-        .iter()
-        .any(|cookie| cookie.name == mhub::MHUB_SESSION_COOKIE && cookie.value == "session-new"));
+    assert!(jar.cookies.iter().any(
+        |cookie| cookie.name == mhub_auth::MHUB_SESSION_COOKIE && cookie.value == "session-new"
+    ));
 }
 
 #[tokio::test]
@@ -177,7 +170,8 @@ async fn login_failure_returns_auth_required() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    let err = fetch_semesters_at(&client, &mut jar, &base, &format!("{base}/cas/login"))
+    let mut site = mhub::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
+    let err = exam::fetch_semesters(&mut site)
         .await
         .expect_err("应当失败");
 
@@ -204,7 +198,8 @@ async fn retry_still_returning_login_html_is_auth_required() {
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
     insert_session_cookie(&mut jar, &base, "session-old");
-    let err = fetch_semesters_at(&client, &mut jar, &base, &format!("{base}/cas/login"))
+    let mut site = mhub::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
+    let err = exam::fetch_semesters(&mut site)
         .await
         .expect_err("应当失败");
 

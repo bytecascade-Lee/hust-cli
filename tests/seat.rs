@@ -1,8 +1,7 @@
 use assert_cmd::Command;
 use hust_cli_rs::error::ErrorKind;
-use hust_cli_rs::providers::inqseat::{
-    ClassroomStatus, fetch_building_state_at, fetch_buildings_at, fetch_campuses_at,
-};
+use hust_cli_rs::providers::inqseat::{self, ClassroomStatus};
+use hust_cli_rs::state::cookies::CookieJar;
 use hust_cli_rs::state::http::HttpClient;
 use wiremock::matchers::{method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -39,11 +38,13 @@ async fn fetches_campuses_buildings_and_building_state_without_auth() {
         .await;
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
+    let mut jar = CookieJar::new();
+    let mut site = inqseat::site_with(&client, &mut jar, &base);
 
-    let campuses = fetch_campuses_at(&client, &base).await.expect("查询校区");
+    let campuses = inqseat::fetch_campuses(&mut site).await.expect("查询校区");
     assert_eq!(campuses, vec!["主校区", "同济校区", "军山校区"]);
 
-    let buildings = fetch_buildings_at(&client, &base, "主校区")
+    let buildings = inqseat::fetch_buildings(&mut site, "主校区")
         .await
         .expect("查询教学楼");
     assert_eq!(buildings.len(), 2);
@@ -54,7 +55,7 @@ async fn fetches_campuses_buildings_and_building_state_without_auth() {
     assert_eq!(buildings[1].name, "东九楼A");
     assert_eq!(buildings[1].free_seats(), Some(1734));
 
-    let state = fetch_building_state_at(&client, &base, "东九楼A")
+    let state = inqseat::fetch_building_state(&mut site, "东九楼A")
         .await
         .expect("查询教学楼座位");
     assert_eq!(state.now_lesson, 10.0);
@@ -94,7 +95,9 @@ async fn maps_non_zero_business_code_to_upstream_error() {
         .await;
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
-    let err = fetch_campuses_at(&client, &server.uri())
+    let mut jar = CookieJar::new();
+    let mut site = inqseat::site_with(&client, &mut jar, &server.uri());
+    let err = inqseat::fetch_campuses(&mut site)
         .await
         .expect_err("应当返回业务错误");
     assert_eq!(err.kind(), ErrorKind::Upstream);
@@ -112,7 +115,9 @@ async fn maps_http_error_to_upstream_error() {
         .await;
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
-    let err = fetch_campuses_at(&client, &server.uri())
+    let mut jar = CookieJar::new();
+    let mut site = inqseat::site_with(&client, &mut jar, &server.uri());
+    let err = inqseat::fetch_campuses(&mut site)
         .await
         .expect_err("应当返回 HTTP 错误");
     assert_eq!(err.kind(), ErrorKind::Upstream);

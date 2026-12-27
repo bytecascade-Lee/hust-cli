@@ -73,7 +73,8 @@ pub async fn run<P: Prompt>(
             let fetched = one::fetch_balance(&client, &mut jar).await?;
             let electricity_data = match &electricity_config {
                 Some(config) => {
-                    Some(sdhq::get_electricity_balance(&client, &mut jar, &config.meter_id).await?)
+                    let mut site = sdhq::site(&client, &mut jar);
+                    Some(sdhq::get_electricity_balance(&mut site, &config.meter_id).await?)
                 }
                 None => None,
             };

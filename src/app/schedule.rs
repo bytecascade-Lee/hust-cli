@@ -10,6 +10,7 @@ use crate::cli::schedule::{ScheduleArgs, ScheduleCommand};
 use crate::common::time;
 use crate::error::AppError;
 use crate::output::{Hint, HintLevel, Table, Type};
+use crate::providers::hubs;
 use crate::providers::hubs::schedule::{self, Course, SemesterWeek, Weekday};
 use crate::state::http::HttpClient;
 
@@ -29,47 +30,46 @@ pub async fn run(args: ScheduleArgs, dump_dir: Option<&Path>) -> Result<Type, Ap
         command,
     } = args;
 
-    let output = match command {
-        None => {
-            let date = date.unwrap_or_else(time::today);
-            let courses = schedule::fetch_schedule_by_date(&client, &mut jar, date).await?;
-            daily_table(&courses, date)
-        }
-        Some(ScheduleCommand::Today(today)) => {
-            let date = today.date.or(date).unwrap_or_else(time::today);
-            let courses = schedule::fetch_schedule_by_date(&client, &mut jar, date).await?;
-            daily_table(&courses, date)
-        }
-        Some(ScheduleCommand::Week(week_args)) => {
-            let mut semester_code = semester;
-            let mut week = week_args.week;
-            if semester_code.is_none() || week.is_none() {
-                let info = schedule::fetch_week_info(&client, &mut jar, time::today()).await?;
-                if semester_code.is_none() {
-                    semester_code = Some(info.current_semester.code);
-                }
-                if week.is_none() {
-                    week = Some(info.current_week);
-                }
+    let output = {
+        let mut site = hubs::site(&client, &mut jar);
+        match command {
+            None => {
+                let date = date.unwrap_or_else(time::today);
+                let courses = schedule::fetch_schedule_by_date(&mut site, date).await?;
+                daily_table(&courses, date)
             }
-            let semester_code = semester_code.ok_or_else(|| AppError::other("无法确定当前学期"))?;
-            let week = week.ok_or_else(|| AppError::other("无法确定当前周"))?;
-            let courses =
-                schedule::fetch_schedule_by_week(&client, &mut jar, &semester_code, week).await?;
-            weekly_table(&courses, week)
-        }
-        Some(ScheduleCommand::Semester) => {
-            let semester_code = match semester {
-                Some(code) => code,
-                None => {
-                    schedule::fetch_current_semester(&client, &mut jar)
-                        .await?
-                        .code
+            Some(ScheduleCommand::Today(today)) => {
+                let date = today.date.or(date).unwrap_or_else(time::today);
+                let courses = schedule::fetch_schedule_by_date(&mut site, date).await?;
+                daily_table(&courses, date)
+            }
+            Some(ScheduleCommand::Week(week_args)) => {
+                let mut semester_code = semester;
+                let mut week = week_args.week;
+                if semester_code.is_none() || week.is_none() {
+                    let info = schedule::fetch_week_info(&mut site, time::today()).await?;
+                    if semester_code.is_none() {
+                        semester_code = Some(info.current_semester.code);
+                    }
+                    if week.is_none() {
+                        week = Some(info.current_week);
+                    }
                 }
-            };
-            let weeks =
-                schedule::fetch_schedule_by_semester(&client, &mut jar, &semester_code).await?;
-            semester_table(&weeks)
+                let semester_code =
+                    semester_code.ok_or_else(|| AppError::other("无法确定当前学期"))?;
+                let week = week.ok_or_else(|| AppError::other("无法确定当前周"))?;
+                let courses =
+                    schedule::fetch_schedule_by_week(&mut site, &semester_code, week).await?;
+                weekly_table(&courses, week)
+            }
+            Some(ScheduleCommand::Semester) => {
+                let semester_code = match semester {
+                    Some(code) => code,
+                    None => schedule::fetch_current_semester(&mut site).await?.code,
+                };
+                let weeks = schedule::fetch_schedule_by_semester(&mut site, &semester_code).await?;
+                semester_table(&weeks)
+            }
         }
     };
 

@@ -5,15 +5,12 @@ use std::str::FromStr;
 use rust_decimal::Decimal;
 use scraper::{Html, Selector};
 use serde::Serialize;
-use url::form_urlencoded;
 
-use crate::auth::smartcourse::{CAS_SERVICE_LOGIN_URL, SMARTCOURSE_BASE_URL};
 use crate::common::semester::SemesterCode;
-use crate::error::{AppError, ErrorKind};
-use crate::state::cookies::CookieJar;
-use crate::state::http::HttpClient;
+use crate::error::AppError;
+use crate::providers::site::SiteClient;
 
-use super::{is_auth_failure, normalized_text};
+use super::normalized_text;
 
 const COURSE_PAGE_PATH: &str = "/fyportal-smartcourse/wfw/courselist/course3";
 const STUDY_COURSE_PATH: &str = "/fyportal-smartcourse/fyportal/wfw/courselist/getStudyCourse";
@@ -60,117 +57,43 @@ struct CoursePageInfo {
 
 /// 查询我学的课
 pub async fn fetch_study_courses(
-    client: &HttpClient,
-    jar: &mut CookieJar,
+    site: &mut SiteClient<'_>,
     semester: Option<&SemesterCode>,
 ) -> Result<CourseList, AppError> {
-    fetch_study_courses_at(
-        client,
-        jar,
-        SMARTCOURSE_BASE_URL,
-        CAS_SERVICE_LOGIN_URL,
-        semester,
-    )
-    .await
-}
-
-/// 查询指定平台的我的课列表；`semester` 缺省使用课程页面当前选中的学期
-pub async fn fetch_study_courses_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    base_url: &str,
-    cas_login_url: &str,
-    semester: Option<&SemesterCode>,
-) -> Result<CourseList, AppError> {
-    if !crate::auth::smartcourse::has_session_cookie(jar, base_url) {
-        crate::auth::smartcourse::login_at(client, jar, cas_login_url, base_url).await?;
-    }
-
-    match fetch_study_courses_once(client, jar, base_url, semester).await {
-        Ok(list) => Ok(list),
-        Err(err) if err.kind() == ErrorKind::AuthRequired => {
-            crate::auth::smartcourse::login_at(client, jar, cas_login_url, base_url).await?;
-            fetch_study_courses_once(client, jar, base_url, semester).await
-        }
-        Err(err) => Err(err),
-    }
-}
-
-async fn fetch_study_courses_once(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    base_url: &str,
-    requested_semester: Option<&SemesterCode>,
-) -> Result<CourseList, AppError> {
-    let page_html = fetch_course_page_once(client, jar, base_url).await?;
+    let page_html = fetch_course_page_once(site).await?;
     let page = parse_course_page(&page_html)?;
-    let semester = select_semester(&page, requested_semester)?;
-    let courses = fetch_study_courses_fragment_once(client, jar, base_url, &semester).await?;
+    let semester = select_semester(&page, semester)?;
+    let courses = fetch_study_courses_fragment_once(site, &semester).await?;
     Ok(CourseList { semester, courses })
 }
 
-async fn fetch_course_page_once(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    base_url: &str,
-) -> Result<String, AppError> {
-    let base = base_url.trim_end_matches('/');
-    let url = url::Url::parse(&format!("{base}{COURSE_PAGE_PATH}"))
-        .map_err(|e| AppError::other(format!("无效的 smartcourse 课程页面地址：{e}")))?;
-    let response = client
-        .get(&url, jar, &[("Accept", HTML_ACCEPT)], false)
-        .await?;
-    if is_auth_failure(&response) {
-        return Err(AppError::auth_required("smartcourse 登录已失效"));
-    }
-    if !response.status.is_success() {
-        return Err(AppError::upstream(format!(
-            "smartcourse 课程页面返回 HTTP {}",
-            response.status.as_u16()
-        )));
-    }
-    String::from_utf8(response.body)
-        .map_err(|e| AppError::upstream(format!("smartcourse 课程页面返回非 UTF-8 文本：{e}")))
+async fn fetch_course_page_once(site: &mut SiteClient<'_>) -> Result<String, AppError> {
+    site.get_text(COURSE_PAGE_PATH, &[], &[("Accept", HTML_ACCEPT)])
+        .await
 }
 
 async fn fetch_study_courses_fragment_once(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    base_url: &str,
+    site: &mut SiteClient<'_>,
     semester: &CourseSemester,
 ) -> Result<Vec<Course>, AppError> {
-    let base = base_url.trim_end_matches('/');
-    let query = form_urlencoded::Serializer::new(String::new())
-        .append_pair("searchKcxzid", "")
-        .append_pair("moreplat", "0")
-        .append_pair("sectionId", &semester.section_id)
-        .append_pair("semesterNum", semester.code.as_str())
-        .append_pair("coursesource", "0")
-        .append_pair("coursename", "")
-        .append_pair("searchkkstatus", "0")
-        .append_pair("belongSchoolId", "0")
-        .append_pair("labelid", "0")
-        .finish();
-    let url = url::Url::parse(&format!("{base}{STUDY_COURSE_PATH}?{query}"))
-        .map_err(|e| AppError::other(format!("无效的 smartcourse 课程列表地址：{e}")))?;
-    let referer = format!("{base}{COURSE_PAGE_PATH}");
+    let query = [
+        ("searchKcxzid", ""),
+        ("moreplat", "0"),
+        ("sectionId", semester.section_id.as_str()),
+        ("semesterNum", semester.code.as_str()),
+        ("coursesource", "0"),
+        ("coursename", ""),
+        ("searchkkstatus", "0"),
+        ("belongSchoolId", "0"),
+        ("labelid", "0"),
+    ];
+    let referer = site.referer(COURSE_PAGE_PATH);
     let headers = [
         ("Accept", HTML_ACCEPT),
         ("X-Requested-With", "XMLHttpRequest"),
         ("Referer", referer.as_str()),
     ];
-    let response = client.get(&url, jar, &headers, false).await?;
-    if is_auth_failure(&response) {
-        return Err(AppError::auth_required("smartcourse 登录已失效"));
-    }
-    if !response.status.is_success() {
-        return Err(AppError::upstream(format!(
-            "smartcourse 课程列表返回 HTTP {}",
-            response.status.as_u16()
-        )));
-    }
-    let html = String::from_utf8(response.body)
-        .map_err(|e| AppError::upstream(format!("smartcourse 课程列表返回非 UTF-8 文本：{e}")))?;
+    let html = site.get_text(STUDY_COURSE_PATH, &query, &headers).await?;
     parse_courses(&html)
 }
 
@@ -356,6 +279,7 @@ fn parse_hours(value: &str) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::ErrorKind;
 
     const PAGE_HTML: &str = r#"<!DOCTYPE html>
 <html><body>

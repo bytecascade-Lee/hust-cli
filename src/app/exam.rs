@@ -8,6 +8,7 @@ use crate::cli::exam::{ExamArgs, ExamCommand};
 use crate::common::semester::SemesterCode;
 use crate::error::AppError;
 use crate::output::{Hint, HintLevel, Table, Type};
+use crate::providers::mhub;
 use crate::providers::mhub::exam::{self, Exam, Semester};
 use crate::state::http::HttpClient;
 
@@ -21,25 +22,23 @@ pub async fn run(args: ExamArgs, dump_dir: Option<&Path>) -> Result<Type, AppErr
     let mut jar = saved.cookies;
 
     let client = HttpClient::with_dump_dir(dump_dir)?;
-    let output = match args.command {
-        Some(ExamCommand::List) => {
-            let semesters = exam::fetch_semesters(&client, &mut jar).await?;
-            semesters_table(&semesters)
-        }
-        None => {
-            let semester = match args.semester {
-                Some(code) => code,
-                None => exam::fetch_current_semester(&client, &mut jar).await?.code,
-            };
-            let exams = exam::query_exams(
-                &client,
-                &mut jar,
-                &semester,
-                args.course.as_deref(),
-                args.exam_type,
-            )
-            .await?;
-            exams_table(&exams, &semester)
+    let output = {
+        let mut site = mhub::site(&client, &mut jar);
+        match args.command {
+            Some(ExamCommand::List) => {
+                let semesters = exam::fetch_semesters(&mut site).await?;
+                semesters_table(&semesters)
+            }
+            None => {
+                let semester = match args.semester {
+                    Some(code) => code,
+                    None => exam::fetch_current_semester(&mut site).await?.code,
+                };
+                let exams =
+                    exam::query_exams(&mut site, &semester, args.course.as_deref(), args.exam_type)
+                        .await?;
+                exams_table(&exams, &semester)
+            }
         }
     };
 

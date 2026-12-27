@@ -1,15 +1,10 @@
 //! mhub 空闲教室接口
 
 use jiff::civil::Date;
-use reqwest::Method;
 use serde::{Deserialize, Deserializer};
-use url::form_urlencoded;
 
-use crate::auth::mhub::{CAS_SERVICE_LOGIN_URL, CAS_SERVICE_LOGIN_URL_KXJS, MHUB_BASE_URL};
 use crate::error::AppError;
-use crate::providers::mhub::{request_json, request_json_with_headers};
-use crate::state::cookies::CookieJar;
-use crate::state::http::HttpClient;
+use crate::providers::site::{AuthFailurePolicy, SiteClient};
 
 const BUILDING_LIST_PATH: &str = "/CommonController/jslOpthions";
 const FREE_ROOM_PATH: &str = "/kxjsController/selectFreeRoom";
@@ -110,60 +105,14 @@ struct FreeRoomResponse {
 }
 
 /// 查询所有可查询楼栋
-pub async fn fetch_buildings(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-) -> Result<Vec<Building>, AppError> {
-    fetch_buildings_at(client, jar, MHUB_BASE_URL, CAS_SERVICE_LOGIN_URL).await
-}
-
-pub async fn fetch_buildings_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    mhub_base_url: &str,
-    cas_login_url: &str,
-) -> Result<Vec<Building>, AppError> {
-    let response: BuildingListResponse = request_json(
-        client,
-        jar,
-        mhub_base_url,
-        cas_login_url,
-        Method::GET,
-        BUILDING_LIST_PATH,
-        None,
-    )
-    .await?;
+pub async fn fetch_buildings(site: &mut SiteClient<'_>) -> Result<Vec<Building>, AppError> {
+    let response: BuildingListResponse = site.get_json(BUILDING_LIST_PATH, &[], &[]).await?;
     Ok(response.options.unwrap_or_default())
 }
 
 /// 查询指定日期、楼栋和节次范围内的空闲教室
 pub async fn fetch_free_rooms(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    date: Date,
-    building: &str,
-    start_period: u8,
-    end_period: u8,
-) -> Result<Vec<FreeRoom>, AppError> {
-    fetch_free_rooms_at(
-        client,
-        jar,
-        MHUB_BASE_URL,
-        CAS_SERVICE_LOGIN_URL_KXJS,
-        date,
-        building,
-        start_period,
-        end_period,
-    )
-    .await
-}
-
-#[expect(clippy::too_many_arguments)]
-pub async fn fetch_free_rooms_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    mhub_base_url: &str,
-    cas_login_url: &str,
+    site: &mut SiteClient<'_>,
     date: Date,
     building: &str,
     start_period: u8,
@@ -188,24 +137,20 @@ pub async fn fetch_free_rooms_at(
     let date_text = date.to_string();
     let start_text = start_period.to_string();
     let end_text = end_period.to_string();
-    let query = form_urlencoded::Serializer::new(String::new())
-        .append_pair("sj", &date_text)
-        .append_pair("jxlbh", building)
-        .append_pair("qsjcp", &start_text)
-        .append_pair("jsjcp", &end_text)
-        .finish();
-    let path = format!("{FREE_ROOM_PATH}?{query}");
-    let response: FreeRoomResponse = request_json_with_headers(
-        client,
-        jar,
-        mhub_base_url,
-        cas_login_url,
-        Method::GET,
-        &path,
-        None,
-        &[("X-Requested-With", "XMLHttpRequest")],
-    )
-    .await?;
+    let query = [
+        ("sj", date_text.as_str()),
+        ("jxlbh", building),
+        ("qsjcp", start_text.as_str()),
+        ("jsjcp", end_text.as_str()),
+    ];
+    let response: FreeRoomResponse = site
+        .get_json_with_policy(
+            FREE_ROOM_PATH,
+            &query,
+            &[("X-Requested-With", "XMLHttpRequest")],
+            AuthFailurePolicy::MARKUP_OR_EMPTY,
+        )
+        .await?;
     Ok(response.rooms.unwrap_or_default())
 }
 
