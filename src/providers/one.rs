@@ -12,6 +12,35 @@ use crate::state::http::HttpClient;
 const BALANCE_PATH: &str = "/apim/sems-tp-nup/card/balance/getHustPersonBalance";
 const SCENE_PATH: &str = "/apim/sems-tp-nup/homePage/sceneData";
 
+/// one.hust 站点配置
+///
+/// one 使用 OAuth2 accessToken 与场景 ID，不走 CAS 子系统会话，
+/// 因此与 CAS 站点分开配置；token 刷新流程由 provider 自行编排。
+#[derive(Debug, Clone)]
+pub struct OneSite {
+    base_url: String,
+    cas_oauth_login_url: String,
+}
+
+impl OneSite {
+    fn base_url(&self) -> &str {
+        self.base_url.trim_end_matches('/')
+    }
+}
+
+/// 创建默认 one 站点配置
+pub fn site() -> OneSite {
+    site_with(ONE_BASE_URL, CAS_OAUTH_LOGIN_URL)
+}
+
+/// 创建指定地址的 one 站点配置，供测试与自定义入口使用
+pub fn site_with(base_url: impl Into<String>, cas_oauth_login_url: impl Into<String>) -> OneSite {
+    OneSite {
+        base_url: base_url.into(),
+        cas_oauth_login_url: cas_oauth_login_url.into(),
+    }
+}
+
 #[derive(Debug, Deserialize)]
 struct BalanceResponse {
     code: i32,
@@ -69,17 +98,17 @@ pub async fn fetch_balance(
     client: &HttpClient,
     jar: &mut CookieJar,
 ) -> Result<BalanceFetch, AppError> {
-    fetch_balance_with_refresh(client, jar, ONE_BASE_URL, CAS_OAUTH_LOGIN_URL).await
+    fetch_balance_with_site(client, jar, &site()).await
 }
 
-pub async fn fetch_balance_with_refresh(
+/// 使用指定 one 站点配置查询余额
+pub async fn fetch_balance_with_site(
     client: &HttpClient,
     jar: &mut CookieJar,
-    one_base_url: &str,
-    cas_oauth_login_url: &str,
+    one_site: &OneSite,
 ) -> Result<BalanceFetch, AppError> {
     if let Some(token) = one_auth::access_token_cookie(jar) {
-        match fetch_balance_at(client, jar, one_base_url, &token).await {
+        match fetch_balance_with_token(client, jar, one_site, &token).await {
             Ok(balance) => {
                 return Ok(BalanceFetch {
                     balance,
@@ -91,9 +120,14 @@ pub async fn fetch_balance_with_refresh(
         }
     }
 
-    let token =
-        one_auth::obtain_access_token_at(client, jar, cas_oauth_login_url, one_base_url).await?;
-    let balance = fetch_balance_at(client, jar, one_base_url, &token).await?;
+    let token = one_auth::obtain_access_token_at(
+        client,
+        jar,
+        &one_site.cas_oauth_login_url,
+        &one_site.base_url,
+    )
+    .await?;
+    let balance = fetch_balance_with_token(client, jar, one_site, &token).await?;
     Ok(BalanceFetch {
         balance,
         refreshed_token: true,
@@ -155,13 +189,13 @@ async fn fetch_scene_id(
 }
 
 /// 使用指定 accessToken 查询余额
-pub async fn fetch_balance_at(
+pub async fn fetch_balance_with_token(
     client: &HttpClient,
     jar: &mut CookieJar,
-    one_base_url: &str,
+    one_site: &OneSite,
     access_token: &str,
 ) -> Result<Balance, AppError> {
-    let base = one_base_url.trim_end_matches('/');
+    let base = one_site.base_url();
     let scene_id = fetch_scene_id(client, jar, base, access_token).await?;
     let url = Url::parse(&format!("{base}{BALANCE_PATH}"))
         .map_err(|e| AppError::other(format!("无效的余额查询地址：{e}")))?;
