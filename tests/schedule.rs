@@ -1,12 +1,10 @@
 use assert_cmd::Command;
 use common::app_paths::test_home;
-use hust_cli_rs::auth::hubs;
+use hust_cli_rs::auth::hubs as hubs_auth;
 use hust_cli_rs::common::semester::SemesterCode;
 use hust_cli_rs::error::ErrorKind;
-use hust_cli_rs::providers::hubs::schedule::{
-    Weekday, fetch_current_semester_at, fetch_schedule_by_date_at, fetch_schedule_by_semester_at,
-    fetch_schedule_by_week_at, fetch_week_info_at,
-};
+use hust_cli_rs::providers::hubs;
+use hust_cli_rs::providers::hubs::schedule::{self, Weekday};
 use hust_cli_rs::state::cookies::{CookieJar, StoredCookie};
 use hust_cli_rs::state::http::HttpClient;
 use jiff::civil::Date;
@@ -127,14 +125,15 @@ async fn logs_in_and_queries_all_schedule_endpoints() {
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
     let day = date(2026, 12, 21);
+    let mut site = hubs::site_with(&client, &mut jar, &base);
 
-    let semester = fetch_current_semester_at(&client, &mut jar, &base)
+    let semester = schedule::fetch_current_semester(&mut site)
         .await
         .expect("查询当前学期");
     assert_eq!(semester.code.as_str(), "20261");
     assert_eq!(semester.name, "2026年秋季");
 
-    let week_info = fetch_week_info_at(&client, &mut jar, &base, day)
+    let week_info = schedule::fetch_week_info(&mut site, day)
         .await
         .expect("查询周信息");
     assert!(!week_info.is_holiday);
@@ -142,7 +141,7 @@ async fn logs_in_and_queries_all_schedule_endpoints() {
     assert_eq!(week_info.total_weeks, 20);
     assert_eq!(week_info.current_semester.code.as_str(), "20261");
 
-    let daily = fetch_schedule_by_date_at(&client, &mut jar, &base, day)
+    let daily = schedule::fetch_schedule_by_date(&mut site, day)
         .await
         .expect("查询日课表");
     assert_eq!(daily.len(), 1);
@@ -151,12 +150,12 @@ async fn logs_in_and_queries_all_schedule_endpoints() {
     assert_eq!(daily[0].teacher.as_deref(), Some("王老师"));
 
     let code: SemesterCode = "20261".parse().expect("构造学期代码");
-    let weekly = fetch_schedule_by_week_at(&client, &mut jar, &base, &code, 16)
+    let weekly = schedule::fetch_schedule_by_week(&mut site, &code, 16)
         .await
         .expect("查询周课表");
     assert_eq!(weekly.len(), 1);
 
-    let weekly = fetch_schedule_by_semester_at(&client, &mut jar, &base, &code)
+    let weekly = schedule::fetch_schedule_by_semester(&mut site, &code)
         .await
         .expect("查询学期课表");
     assert_eq!(weekly.len(), 1);
@@ -189,15 +188,22 @@ async fn relogs_in_when_api_returns_login_html() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    insert_cookie(&mut jar, &base, hubs::HUBS_SESSION_COOKIE, "session-old");
-    insert_cookie(&mut jar, &base, hubs::HUBS_XSRF_COOKIE, "xsrf-old");
+    insert_cookie(
+        &mut jar,
+        &base,
+        hubs_auth::HUBS_SESSION_COOKIE,
+        "session-old",
+    );
+    insert_cookie(&mut jar, &base, hubs_auth::HUBS_XSRF_COOKIE, "xsrf-old");
+    let mut site = hubs::site_with(&client, &mut jar, &base);
 
-    let semester = fetch_current_semester_at(&client, &mut jar, &base)
+    let semester = schedule::fetch_current_semester(&mut site)
         .await
         .expect("重新登录后查询学期");
+    drop(site);
     assert_eq!(semester.code.as_str(), "20261");
     assert!(jar.cookies.iter().any(|cookie| {
-        cookie.name == hubs::HUBS_SESSION_COOKIE && cookie.value == "session-new"
+        cookie.name == hubs_auth::HUBS_SESSION_COOKIE && cookie.value == "session-new"
     }));
 }
 
@@ -213,7 +219,8 @@ async fn login_failure_returns_auth_required() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    let err = fetch_current_semester_at(&client, &mut jar, &base)
+    let mut site = hubs::site_with(&client, &mut jar, &base);
+    let err = schedule::fetch_current_semester(&mut site)
         .await
         .expect_err("应当失败");
 
@@ -239,8 +246,14 @@ async fn retry_still_returning_login_html_is_auth_required() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    insert_cookie(&mut jar, &base, hubs::HUBS_SESSION_COOKIE, "session-old");
-    let err = fetch_current_semester_at(&client, &mut jar, &base)
+    insert_cookie(
+        &mut jar,
+        &base,
+        hubs_auth::HUBS_SESSION_COOKIE,
+        "session-old",
+    );
+    let mut site = hubs::site_with(&client, &mut jar, &base);
+    let err = schedule::fetch_current_semester(&mut site)
         .await
         .expect_err("应当失败");
 
