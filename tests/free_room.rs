@@ -1,8 +1,8 @@
 use assert_cmd::Command;
 use common::app_paths::test_home;
-use hust_cli_rs::auth::mhub;
+use hust_cli_rs::auth::mhub as mhub_auth;
 use hust_cli_rs::error::ErrorKind;
-use hust_cli_rs::providers::mhub::free_room::{fetch_buildings_at, fetch_free_rooms_at};
+use hust_cli_rs::providers::mhub::{self, free_room};
 use hust_cli_rs::state::cookies::{CookieJar, StoredCookie};
 use hust_cli_rs::state::http::HttpClient;
 use jiff::civil::Date;
@@ -46,7 +46,7 @@ fn insert_session_cookie(jar: &mut CookieJar, mhub_base_url: &str, value: &str) 
     jar.insert_cookie(StoredCookie {
         domain,
         path: "/".to_owned(),
-        name: mhub::MHUB_SESSION_COOKIE.to_owned(),
+        name: mhub_auth::MHUB_SESSION_COOKIE.to_owned(),
         value: value.to_owned(),
         secure: false,
         http_only: true,
@@ -92,8 +92,9 @@ async fn lists_buildings_and_queries_free_rooms() {
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
     let cas_login_url = format!("{base}/cas/login");
+    let mut site = mhub::site_with(&client, &mut jar, &base, &cas_login_url);
 
-    let buildings = fetch_buildings_at(&client, &mut jar, &base, &cas_login_url)
+    let buildings = free_room::fetch_buildings(&mut site)
         .await
         .expect("查询楼栋");
     assert_eq!(buildings.len(), 18);
@@ -107,11 +108,8 @@ async fn lists_buildings_and_queries_free_rooms() {
     assert_eq!(d091.name, "东九楼A");
     assert_eq!(d091.campus_name(), "主校区");
 
-    let rooms = fetch_free_rooms_at(
-        &client,
-        &mut jar,
-        &base,
-        &cas_login_url,
+    let rooms = free_room::fetch_free_rooms(
+        &mut site,
         Date::new(2026, 12, 27).expect("构造日期"),
         "D091",
         1,
@@ -149,12 +147,10 @@ async fn relogs_in_when_free_room_api_returns_empty_response() {
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
     insert_session_cookie(&mut jar, &base, "session-old");
+    let mut site = mhub::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
 
-    let rooms = fetch_free_rooms_at(
-        &client,
-        &mut jar,
-        &base,
-        &format!("{base}/cas/login"),
+    let rooms = free_room::fetch_free_rooms(
+        &mut site,
         Date::new(2026, 12, 27).expect("构造日期"),
         "D091",
         1,
@@ -162,9 +158,10 @@ async fn relogs_in_when_free_room_api_returns_empty_response() {
     )
     .await
     .expect("重新登录后查询空闲教室");
+    drop(site);
     assert_eq!(rooms.len(), 44);
     assert!(jar.cookies.iter().any(|cookie| {
-        cookie.name == mhub::MHUB_SESSION_COOKIE && cookie.value == "session-new"
+        cookie.name == mhub_auth::MHUB_SESSION_COOKIE && cookie.value == "session-new"
     }));
 }
 
@@ -180,11 +177,9 @@ async fn free_room_login_failure_returns_auth_required() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    let err = fetch_free_rooms_at(
-        &client,
-        &mut jar,
-        &base,
-        &format!("{base}/cas/login"),
+    let mut site = mhub::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
+    let err = free_room::fetch_free_rooms(
+        &mut site,
         Date::new(2026, 12, 27).expect("构造日期"),
         "D091",
         1,

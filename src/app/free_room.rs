@@ -10,6 +10,7 @@ use crate::cli::free_room::{FreeRoomArgs, FreeRoomCommand};
 use crate::common::time;
 use crate::error::AppError;
 use crate::output::{Hint, HintLevel, Table, Type};
+use crate::providers::mhub;
 use crate::providers::mhub::free_room::{self, Building, FreeRoom};
 use crate::state::http::HttpClient;
 
@@ -33,7 +34,8 @@ pub async fn run(args: FreeRoomArgs, dump_dir: Option<&Path>) -> Result<Type, Ap
 
     let output = match command {
         Some(FreeRoomCommand::Buildings) => {
-            let buildings = free_room::fetch_buildings(&client, &mut jar).await?;
+            let mut site = mhub::site(&client, &mut jar);
+            let buildings = free_room::fetch_buildings(&mut site).await?;
             buildings_table(&buildings)
         }
         None => {
@@ -51,8 +53,8 @@ pub async fn run(args: FreeRoomArgs, dump_dir: Option<&Path>) -> Result<Type, Ap
                     "起始节次必须小于结束节次：{start}-{end}"
                 )));
             }
-            let rooms =
-                free_room::fetch_free_rooms(&client, &mut jar, date, &building, start, end).await?;
+            let mut site = mhub::site_kxjs(&client, &mut jar);
+            let rooms = free_room::fetch_free_rooms(&mut site, date, &building, start, end).await?;
             free_rooms_table(&rooms, date, &building, start, end)
         }
     };

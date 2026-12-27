@@ -5,15 +5,11 @@ use std::str::FromStr;
 
 use clap::ValueEnum;
 use jiff::civil::Date;
-use reqwest::Method;
 use rust_decimal::Decimal;
 use scraper::{ElementRef, Html, Selector};
 
-use crate::auth::mhub::{CAS_SERVICE_LOGIN_URL, MHUB_BASE_URL};
 use crate::error::AppError;
-use crate::providers::mhub::request_text;
-use crate::state::cookies::CookieJar;
-use crate::state::http::HttpClient;
+use crate::providers::site::{AuthFailurePolicy, SiteClient};
 
 const SEMESTER_GRADE_PATH: &str = "/CjcxController/fianCjInfo";
 const ALL_GRADES_PATH: &str = "/CjcxController/lncjcx";
@@ -528,78 +524,27 @@ fn parse_all_grades_html(html: &str) -> Result<AllGrades, AppError> {
 
 /// 查询指定学年学期的成绩
 pub async fn query_semester_grade(
-    client: &HttpClient,
-    jar: &mut CookieJar,
+    site: &mut SiteClient<'_>,
     year: u16,
     term: SemesterTerm,
 ) -> Result<SemesterGrade, AppError> {
-    query_semester_grade_at(
-        client,
-        jar,
-        MHUB_BASE_URL,
-        CAS_SERVICE_LOGIN_URL,
-        year,
-        term,
-    )
-    .await
-}
-
-pub async fn query_semester_grade_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    mhub_base_url: &str,
-    cas_login_url: &str,
-    year: u16,
-    term: SemesterTerm,
-) -> Result<SemesterGrade, AppError> {
-    let path = format!("{SEMESTER_GRADE_PATH}?xn={year}&xq={}", term.code());
-    let html = request_text(
-        client,
-        jar,
-        mhub_base_url,
-        cas_login_url,
-        Method::GET,
-        &path,
-        None,
-    )
-    .await?;
+    let year_text = year.to_string();
+    let query = [("xn", year_text.as_str()), ("xq", term.code())];
+    let html = site
+        .get_text_with_policy(
+            SEMESTER_GRADE_PATH,
+            &query,
+            &[],
+            AuthFailurePolicy::HTML_NOT_AUTH,
+        )
+        .await?;
     parse_semester_grade_html(&html, AcademicYear::from_start(year), term)
 }
 
 /// 查询指定学年的两个学期成绩
-pub async fn query_year_grade(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    year: u16,
-) -> Result<YearGrade, AppError> {
-    query_year_grade_at(client, jar, MHUB_BASE_URL, CAS_SERVICE_LOGIN_URL, year).await
-}
-
-pub async fn query_year_grade_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    mhub_base_url: &str,
-    cas_login_url: &str,
-    year: u16,
-) -> Result<YearGrade, AppError> {
-    let first = query_semester_grade_at(
-        client,
-        jar,
-        mhub_base_url,
-        cas_login_url,
-        year,
-        SemesterTerm::First,
-    )
-    .await?;
-    let second = query_semester_grade_at(
-        client,
-        jar,
-        mhub_base_url,
-        cas_login_url,
-        year,
-        SemesterTerm::Second,
-    )
-    .await?;
+pub async fn query_year_grade(site: &mut SiteClient<'_>, year: u16) -> Result<YearGrade, AppError> {
+    let first = query_semester_grade(site, year, SemesterTerm::First).await?;
+    let second = query_semester_grade(site, year, SemesterTerm::Second).await?;
     let year_weighted_avg = weighted_semester_average([&first, &second].into_iter())
         .or_else(|| weighted_score(first.courses.iter().chain(second.courses.iter())));
     let gpa = aggregate_semester_gpa([&first, &second].into_iter());
@@ -612,29 +557,10 @@ pub async fn query_year_grade_at(
 }
 
 /// 查询历年成绩汇总（不含课程明细）
-pub async fn query_all_grades(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-) -> Result<AllGrades, AppError> {
-    query_all_grades_at(client, jar, MHUB_BASE_URL, CAS_SERVICE_LOGIN_URL).await
-}
-
-pub async fn query_all_grades_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    mhub_base_url: &str,
-    cas_login_url: &str,
-) -> Result<AllGrades, AppError> {
-    let html = request_text(
-        client,
-        jar,
-        mhub_base_url,
-        cas_login_url,
-        Method::GET,
-        ALL_GRADES_PATH,
-        None,
-    )
-    .await?;
+pub async fn query_all_grades(site: &mut SiteClient<'_>) -> Result<AllGrades, AppError> {
+    let html = site
+        .get_text_with_policy(ALL_GRADES_PATH, &[], &[], AuthFailurePolicy::HTML_NOT_AUTH)
+        .await?;
     let mut all = parse_all_grades_html(&html)?;
     recalculate_all_gpas(&mut all);
     Ok(all)
@@ -642,19 +568,9 @@ pub async fn query_all_grades_at(
 
 /// 查询历年成绩并逐学期补充课程明细，用于精确计算总绩点
 pub async fn query_all_grades_with_courses(
-    client: &HttpClient,
-    jar: &mut CookieJar,
+    site: &mut SiteClient<'_>,
 ) -> Result<AllGrades, AppError> {
-    query_all_grades_with_courses_at(client, jar, MHUB_BASE_URL, CAS_SERVICE_LOGIN_URL).await
-}
-
-pub async fn query_all_grades_with_courses_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    mhub_base_url: &str,
-    cas_login_url: &str,
-) -> Result<AllGrades, AppError> {
-    let mut all = query_all_grades_at(client, jar, mhub_base_url, cas_login_url).await?;
+    let mut all = query_all_grades(site).await?;
     let targets: Vec<(usize, usize, u16, SemesterTerm)> = all
         .years
         .iter()
@@ -670,9 +586,7 @@ pub async fn query_all_grades_with_courses_at(
         .collect();
 
     for (year_index, term_index, year, term) in targets {
-        let Ok(detail) =
-            query_semester_grade_at(client, jar, mhub_base_url, cas_login_url, year, term).await
-        else {
+        let Ok(detail) = query_semester_grade(site, year, term).await else {
             continue;
         };
         if let Some(semester) = all
