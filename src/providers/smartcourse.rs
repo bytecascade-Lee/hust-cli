@@ -1,5 +1,7 @@
 //! smartcourse.hust.edu.cn 作业列表（服务端渲染 HTML 页面）
 
+pub mod course;
+
 use scraper::{ElementRef, Html, Selector};
 use serde::Serialize;
 use url::Url;
@@ -136,7 +138,9 @@ fn is_auth_failure(response: &HttpResponse) -> bool {
         return true;
     }
     let text = String::from_utf8_lossy(&response.body);
-    text.contains("passport-smartcourse/login") || text.contains("统一身份认证系统")
+    text.contains("passport-smartcourse/login")
+        || text.contains("统一身份认证系统")
+        || text.contains("loginType=4")
 }
 
 fn normalized_text(element: ElementRef<'_>) -> String {

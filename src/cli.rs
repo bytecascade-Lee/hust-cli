@@ -2,6 +2,7 @@
 
 pub mod auth;
 pub mod balance;
+pub mod course;
 pub mod exam;
 pub mod free_room;
 pub mod grade;
@@ -13,6 +14,7 @@ use std::path::PathBuf;
 use auth::AuthArgs;
 use balance::BalanceArgs;
 use clap::{ArgAction, Parser, Subcommand};
+use course::CourseArgs;
 use exam::ExamArgs;
 use free_room::FreeRoomArgs;
 use grade::GradeArgs;
@@ -59,6 +61,9 @@ pub enum Command {
     /// 查询智慧课程平台作业列表
     #[command(alias = "work")]
     Homework(HomeworkArgs),
+    /// 查询智慧课程平台我学的课
+    #[command(alias = "courses")]
+    Course(CourseArgs),
     /// 显示版本与构建信息
     Info,
 }
@@ -74,6 +79,7 @@ impl Command {
             Command::Schedule(args) => args.id(),
             Command::Grade(args) => args.id(),
             Command::Homework(args) => args.id(),
+            Command::Course(args) => args.id(),
             Command::Info => "info",
         }
     }
@@ -87,7 +93,8 @@ impl Command {
             | Command::FreeRoom(_)
             | Command::Schedule(_)
             | Command::Grade(_)
-            | Command::Homework(_) => "live",
+            | Command::Homework(_)
+            | Command::Course(_) => "live",
             Command::Info => "local",
         }
     }

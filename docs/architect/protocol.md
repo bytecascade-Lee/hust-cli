@@ -235,6 +235,32 @@ GET https://smartcourse.hust.edu.cn/mooc-smartcourse/mooc-ans/mooc2/work/all-tas
   - `div.time`：剩余时间提示（可能不存在）。
 - 分页信息位于页面脚本：`nowPage` 与 `pageNum`，分别表示当前页和总页数；`--page` 只查询指定页，缺省遍历全部页。
 
+### 7.3 我学的课
+
+课程列表同样使用服务端渲染 HTML：
+
+1. 先请求课程页面：
+
+   ```http
+   GET https://smartcourse.hust.edu.cn/fyportal-smartcourse/wfw/courselist/course3
+   ```
+
+   - 页面 `#stukc` 区域包含学期下拉框 `ul.selectEn_con[name="xq"] li`，每个选项的 `value` 是平台内部 `sectionId`，`semesternum` 是学期代码（如 `20261`）。
+   - `.spaceBox` 的 `sectionid` 与 `semesternum` 属性表示页面当前选中的学期；`selectEn_name` 提供当前学期名称。
+2. 再请求课程列表 HTML 片段：
+
+   ```http
+   GET https://smartcourse.hust.edu.cn/fyportal-smartcourse/fyportal/wfw/courselist/getStudyCourse
+     ?searchKcxzid=&moreplat=0&sectionId=<sectionId>&semesterNum=<semesterNum>
+     &coursesource=0&coursename=&searchkkstatus=0&belongSchoolId=0&labelid=0
+     X-Requested-With: XMLHttpRequest
+     Referer: https://smartcourse.hust.edu.cn/fyportal-smartcourse/wfw/courselist/course3
+   ```
+
+   - `sectionId` 与 `semesterNum` 必须成对匹配；`sectionId=0` 且 `semesterNum` 为空表示全部学期。
+   - 返回 HTML 片段，每条课程为 `li.w_couritem`：`cname` 属性或 `h3` 为课程名，`dd.myxueke_dd` 中 `学分：` 与 `课时：` 分别为学分和课时。
+   - 会话失效时返回 302（跳转 `/mh-smartcourse/?loginType=4...`）或登录页 HTML，需清除旧 smartcourse 会话 Cookie 后重新 CAS 登录并重试一次。
+
 ## 8. 调试观测与夹具
 
 ### 8.1 响应落盘

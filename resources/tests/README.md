@@ -8,7 +8,7 @@
 - `mhub/`：mhub.hust.edu.cn 学期、考试、成绩响应
 - `hubs/`：hubs.hust.edu.cn 课表响应
 - `sdhq/`：sdhq.hust.edu.cn 电费 WebService 响应
-- `smartcourse/`：smartcourse.hust.edu.cn 作业列表 HTML 页面
+- `smartcourse/`：smartcourse.hust.edu.cn 作业列表与我学的课 HTML 页面
 
 约定：
 

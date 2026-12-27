@@ -2,6 +2,7 @@
 
 pub mod auth;
 pub mod balance;
+pub mod course;
 pub mod exam;
 pub mod free_room;
 pub mod grade;
@@ -37,6 +38,7 @@ pub async fn run(cli: CLI) -> Result<Type, AppError> {
         Command::Schedule(args) => schedule::run(args, dump).await,
         Command::Grade(args) => grade::run(args, dump).await,
         Command::Homework(args) => homework::run(args, dump).await,
+        Command::Course(args) => course::run(args, dump).await,
         Command::Info => Ok(info::run()),
     }
 }
