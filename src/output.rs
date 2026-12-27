@@ -156,6 +156,9 @@ fn print_json(value: &Value) {
 /// 当前终端宽度；非终端环境回退为固定宽度
 pub fn terminal_width() -> usize {
     const DEFAULT_TERMINAL_WIDTH: usize = 120;
+    if !crate::console::caps().stdout_tty {
+        return DEFAULT_TERMINAL_WIDTH;
+    }
     terminal_size::terminal_size()
         .map(|(width, _)| width.0 as usize)
         .unwrap_or(DEFAULT_TERMINAL_WIDTH)

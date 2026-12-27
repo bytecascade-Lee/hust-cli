@@ -2,8 +2,6 @@
 //!
 //! 颜色关闭时使用 `NoColor` 主题，调用方不需要额外判断是否着色。
 
-use std::io::IsTerminal;
-
 use anstyle::{AnsiColor, Color, Style};
 
 /// 终端主题
@@ -132,12 +130,12 @@ impl Theme {
 
     /// 按当前输出流探测默认主题
     pub fn for_stdout(no_color: bool) -> Self {
-        Self::resolve(no_color, std::io::stdout().is_terminal())
+        Self::resolve(no_color, crate::console::caps().stdout_tty)
     }
 
     /// 按错误输出流探测默认主题
     pub fn for_stderr(no_color: bool) -> Self {
-        Self::resolve(no_color, std::io::stderr().is_terminal())
+        Self::resolve(no_color, crate::console::caps().stderr_tty)
     }
 }
 

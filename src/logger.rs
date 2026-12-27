@@ -11,7 +11,7 @@ pub mod retention;
 pub use level::LogLevel;
 
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, IsTerminal, Write};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -152,7 +152,8 @@ pub fn init(verbosity: u8, json_mode: bool) {
     // 回收必须在订阅器构造之前，否则会把当期刚创建的空日志文件删掉
     let report = mode::IS_PROD.then(|| retention::prune(&dir, &policy.retention));
 
-    let console_ansi = io::stderr().is_terminal();
+    let caps = crate::console::caps();
+    let console_ansi = caps.stderr_tty && caps.color_allowed;
     let (subscriber, file_ready) = build_at(&dir, &policy, console_ansi);
     if let Err(error) = tracing::subscriber::set_global_default(subscriber) {
         eprintln!("警告：初始化日志订阅器失败：{error}");
