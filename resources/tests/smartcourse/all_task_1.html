@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>作业列表</title>
+</head>
+<body>
+<div class="box">
+  <div class="content">
+    <div class="main task-list">
+      <div class="has-content">
+        <div class="bottomList">
+          <ul>
+            <li onclick="goTask(this);" data="https://smartcourse.hust.edu.cn/mooc-ans/mooc2/work/task?courseId=100&amp;classId=200&amp;workId=301&amp;answerId=0&amp;enc=demo1">
+              <div class="tag work-icon icon-zy"></div>
+              <div class="right-content">
+                <p class="overHidden2 fl">第一章作业</p>
+                <div class="clearfix"></div>
+                <span class="stuStatus statusbg">未提交</span>
+                <span class="courseName">《示例课程》</span>
+              </div>
+              <div class="time notOver">
+                <img class="verticalMiddle" src="//smartcourse.hust.edu.cn/mooc-ans/mooc2/images/endTime.png" />剩余10小时30分钟
+              </div>
+              <div class="clearfix"></div>
+            </li>
+            <li onclick="goTask(this);" data="https://smartcourse.hust.edu.cn/mooc-ans/mooc2/work/task?courseId=100&amp;classId=200&amp;workId=302&amp;answerId=0&amp;enc=demo2">
+              <div class="tag work-icon icon-zy-g"></div>
+              <div class="right-content">
+                <p class="overHidden2 fl">第二章作业</p>
+                <div class="clearfix"></div>
+                <span class="stuStatus">已完成</span>
+                <span class="courseName">《示例课程》</span>
+              </div>
+              <div class="clearfix"></div>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="pagePosition">
+        <div class="pageDiv" id="page"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  $("#page").paging({
+    nowPage : 1,
+    pageNum : 2,
+    buttonNum : 9,
+    callback : function(num) {
+      location.href = "/mooc-ans/mooc2/work/all-task?pageNum=" + num;
+    }
+  });
+</script>
+</body>
+</html>

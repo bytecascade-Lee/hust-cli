@@ -6,4 +6,5 @@ pub mod mhub;
 pub mod one;
 pub mod sdhq;
 pub mod session;
+pub mod smartcourse;
 pub mod store;

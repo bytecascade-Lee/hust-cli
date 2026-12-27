@@ -206,9 +206,38 @@ Referer: https://one.hust.edu.cn/
 
 配置保存在 `config/config.json` 的 `balance.electricity`，完整保存区域/楼栋/楼层/房间/地址/电表快照；必须配置后才能查询电费。
 
-## 7. 调试观测与夹具
+## 7. smartcourse（`smartcourse.hust.edu.cn`）
 
-### 7.1 响应落盘
+### 7.1 会话获取
+
+- 作业列表接口位于智慧课程平台（超星），不直接接受 CAS Cookie，需要先通过 CAS 子系统登录换取 smartcourse 会话。
+- CAS 入口：
+
+  ```text
+  GET https://pass.hust.edu.cn/cas/login?service=http%3A%2F%2Fsmartcourse.hust.edu.cn%2Ffyportal-smartcourse%2Fsso%2Fhust
+  ```
+
+- 使用已保存的 CAS 会话（`CASTGC`）跟随重定向链，登录成功后保存 `smartcourse.hust.edu.cn` 域下 Cookie；会话 Cookie 以 `fanyamoocs`（或 `fanyaportal_jsessionid`）为标识。登录落地页是平台首页，作业列表需要再单独请求。
+- 作业请求返回 3xx、401/403，或页面出现 `passport-smartcourse/login` / 统一身份认证页时视为会话失效：清除旧 smartcourse 会话 Cookie 后重新 CAS 登录，并重试一次。
+
+### 7.2 作业列表
+
+```http
+GET https://smartcourse.hust.edu.cn/mooc-smartcourse/mooc-ans/mooc2/work/all-task?pageNum=<页码>
+```
+
+- 返回服务端渲染 HTML，没有 JSON 接口。
+- 每条作业位于 `div.bottomList li[data]`：
+  - `data`：作业详情页 URL；
+  - `p.overHidden2`：作业标题；
+  - `span.courseName`：所属课程；
+  - `span.stuStatus`：学生状态（未提交、已完成、待批阅等）；
+  - `div.time`：剩余时间提示（可能不存在）。
+- 分页信息位于页面脚本：`nowPage` 与 `pageNum`，分别表示当前页和总页数；`--page` 只查询指定页，缺省遍历全部页。
+
+## 8. 调试观测与夹具
+
+### 8.1 响应落盘
 
 全局选项：
 
@@ -224,9 +253,9 @@ HUST_CLI_DUMP_DIR=<DIR> hust <command>
 
 `Set-Cookie`、`Cookie`、`Authorization` 等敏感响应头不会写入元数据；查询参数中的 ticket/code 也不会落盘。落盘失败只记录警告，不影响命令执行。
 
-### 7.2 测试夹具
+### 8.2 测试夹具
 
-- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/` 分组。
+- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/` 分组。
 - 集成测试通过 `tests/common/fixtures.rs::fixture("路径")` 读取，不在测试代码中硬编码大段响应。
 - 夹具必须脱敏：不要包含真实 Cookie、票据、学号、姓名、房间号等个人信息。
 - 新增协议或接口改版时：先用 `--dump-dir` 采集 → 人工脱敏 → 放入 `resources/tests/` → 更新本文档与 wiremock 测试。
