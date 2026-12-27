@@ -28,21 +28,21 @@ impl ElectricityArgs {
 
 #[derive(Debug, Args)]
 pub struct ElectricityConfigArgs {
-    /// 区域 ID
+    /// 区域 ID；不填则在终端中交互选择
     #[arg(long, value_name = "ID")]
-    pub area: String,
+    pub area: Option<String>,
 
-    /// 楼栋 ID
+    /// 楼栋 ID；不填则在终端中交互选择
     #[arg(long, value_name = "ID")]
-    pub building: String,
+    pub building: Option<String>,
 
-    /// 楼层
+    /// 楼层；不填则在终端中交互选择
     #[arg(long, value_name = "N", value_parser = clap::value_parser!(u32).range(1..))]
-    pub floor: u32,
+    pub floor: Option<u32>,
 
-    /// 房间 ID
+    /// 房间 ID；不填则在终端中交互选择
     #[arg(long, value_name = "ID")]
-    pub room: String,
+    pub room: Option<String>,
 }
 
 #[derive(Debug, Args)]

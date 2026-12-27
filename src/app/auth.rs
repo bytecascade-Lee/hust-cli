@@ -3,7 +3,6 @@
 pub mod data;
 
 use jiff::Timestamp;
-use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use uuid::Uuid;
@@ -34,7 +33,7 @@ fn default_qr_path(uuid: &Uuid) -> PathBuf {
 }
 
 pub async fn login(args: LoginArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
-    if !std::io::stderr().is_terminal() {
+    if !crate::console::caps().stderr_tty {
         return Err(
             AppError::interactive("无法在终端显示二维码：stderr 不是终端").with_hint(
                 "使用 hust auth qr --save 生成二维码图片，再用 hust auth qr --uuid <UUID> 等待扫码",

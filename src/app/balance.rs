@@ -11,6 +11,7 @@ use crate::auth::{session, store};
 use crate::cli::balance::{BalanceArgs, BalanceCommand};
 use crate::config::{self, app_paths};
 use crate::error::AppError;
+use crate::interact::Prompt;
 use crate::output::{Card, Table, Type};
 use crate::providers::one::{self, Balance};
 use crate::providers::sdhq::{self, ElectricityData};
@@ -50,7 +51,11 @@ fn build_balance_table(balance: &Balance, electricity: Option<&ElectricityData>)
     table
 }
 
-pub async fn run(args: BalanceArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
+pub async fn run<P: Prompt>(
+    args: BalanceArgs,
+    dump_dir: Option<&Path>,
+    prompt: &mut P,
+) -> Result<Type, AppError> {
     let credential_store = open_store();
 
     let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
@@ -89,7 +94,7 @@ pub async fn run(args: BalanceArgs, dump_dir: Option<&Path>) -> Result<Type, App
                 .into()
         }
         Some(BalanceCommand::Electricity(electricity_args)) => {
-            electricity::run(&client, &mut jar, electricity_args).await?
+            electricity::run(&client, &mut jar, electricity_args, prompt).await?
         }
     };
 

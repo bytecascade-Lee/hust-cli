@@ -267,6 +267,29 @@ fn electricity_subcommand_errors_when_room_config_missing() {
 }
 
 #[test]
+fn electricity_config_without_args_requires_interactive_terminal() {
+    let home = test_home();
+    let store = FileStore::new(&home.path().join("config"));
+    let jar = CookieJar::new();
+    session::save(&store, &jar, None).expect("写入测试会话");
+
+    let output = hust(home.path())
+        .args(["balance", "electricity", "config"])
+        .output()
+        .expect("运行 hust");
+    assert_eq!(output.status.code(), Some(3));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("错误：电费配置参数不完整"),
+        "stderr: {stderr}"
+    );
+    assert!(
+        stderr.contains("--area ID --building ID --floor N --room ID"),
+        "stderr: {stderr}"
+    );
+}
+
+#[test]
 fn electricity_help_lists_subcommands_and_flags() {
     let home = test_home();
     let output = hust(home.path())

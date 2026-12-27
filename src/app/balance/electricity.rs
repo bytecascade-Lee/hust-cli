@@ -1,5 +1,9 @@
 //! balance electricity 命令处理
 
+pub mod interactive;
+
+use std::path::Path;
+
 use crate::app::balance::not_configured_error;
 use crate::cli::balance::electricity::{
     ElectricityArgs, ElectricityCommand, ElectricityConfigArgs, ElectricityListArgs,
@@ -7,19 +11,21 @@ use crate::cli::balance::electricity::{
 use crate::config::electricity::ElectricityConfig;
 use crate::config::{self, app_paths};
 use crate::error::AppError;
+use crate::interact::Prompt;
 use crate::output::{Card, Hint, HintLevel, Table, Type};
-use crate::providers::sdhq::{self, Building, ElectricityData};
+use crate::providers::sdhq::{self, Area, Building, ElectricityData, Room, RoomMeterInfo};
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
 
-pub async fn run(
+pub async fn run<P: Prompt>(
     client: &HttpClient,
     jar: &mut CookieJar,
     args: ElectricityArgs,
+    prompt: &mut P,
 ) -> Result<Type, AppError> {
     match args.command {
         None => query(client, jar).await,
-        Some(ElectricityCommand::Config(args)) => configure(client, jar, args).await,
+        Some(ElectricityCommand::Config(args)) => configure(client, jar, args, prompt).await,
         Some(ElectricityCommand::List(args)) => list(client, jar, args).await,
     }
 }
@@ -42,60 +48,140 @@ fn load_electricity_config() -> Result<ElectricityConfig, AppError> {
         .ok_or_else(not_configured_error)
 }
 
-async fn configure(
+/// 电费配置流程使用的数据来源
+///
+/// 交互流程只依赖此接口，测试可替换为内存数据源，不访问网络。
+pub(super) trait RoomSource {
+    async fn areas(&mut self) -> Result<Vec<Area>, AppError>;
+    async fn buildings(&mut self, area_id: &str) -> Result<Vec<Building>, AppError>;
+    async fn rooms(&mut self, building_id: &str, floor: u32) -> Result<Vec<Room>, AppError>;
+    async fn meter_info(&mut self, room_id: &str) -> Result<RoomMeterInfo, AppError>;
+}
+
+struct LiveSource<'a> {
+    client: &'a HttpClient,
+    jar: &'a mut CookieJar,
+}
+
+impl RoomSource for LiveSource<'_> {
+    async fn areas(&mut self) -> Result<Vec<Area>, AppError> {
+        sdhq::get_areas(self.client, self.jar).await
+    }
+
+    async fn buildings(&mut self, area_id: &str) -> Result<Vec<Building>, AppError> {
+        sdhq::get_buildings(self.client, self.jar, area_id).await
+    }
+
+    async fn rooms(&mut self, building_id: &str, floor: u32) -> Result<Vec<Room>, AppError> {
+        sdhq::get_rooms(self.client, self.jar, building_id, floor).await
+    }
+
+    async fn meter_info(&mut self, room_id: &str) -> Result<RoomMeterInfo, AppError> {
+        sdhq::get_room_meter_info(self.client, self.jar, room_id).await
+    }
+}
+
+/// 已确定的电费房间绑定
+pub(super) struct Binding {
+    pub(super) area: Area,
+    pub(super) building: Building,
+    pub(super) floor: u32,
+    pub(super) room: Room,
+}
+
+async fn configure<P: Prompt>(
     client: &HttpClient,
     jar: &mut CookieJar,
     args: ElectricityConfigArgs,
+    prompt: &mut P,
 ) -> Result<Type, AppError> {
-    let areas = sdhq::get_areas(client, jar).await?;
+    let mut source = LiveSource { client, jar };
+    let config_dir = app_paths::config_dir();
+    if args.area.is_some() && args.building.is_some() && args.floor.is_some() && args.room.is_some()
+    {
+        configure_explicit(&mut source, &args, config_dir).await
+    } else {
+        interactive::configure(&mut source, &args, config_dir, prompt).await
+    }
+}
+
+pub(super) async fn configure_explicit<S: RoomSource>(
+    source: &mut S,
+    args: &ElectricityConfigArgs,
+    config_dir: &Path,
+) -> Result<Type, AppError> {
+    let (Some(area_id), Some(building_id), Some(floor), Some(room_id)) =
+        (&args.area, &args.building, args.floor, &args.room)
+    else {
+        return Err(AppError::usage("电费配置参数不完整"));
+    };
+
+    let areas = source.areas().await?;
     let area = areas
         .into_iter()
-        .find(|area| area.id == args.area)
-        .ok_or_else(|| {
-            AppError::usage(format!("未找到区域：{}", args.area))
-                .with_hint("运行 hust balance electricity list 查看可用区域")
-        })?;
+        .find(|area| &area.id == area_id)
+        .ok_or_else(|| area_not_found(area_id))?;
 
-    let buildings = sdhq::get_buildings(client, jar, &area.id).await?;
+    let buildings = source.buildings(&area.id).await?;
     let building = buildings
         .into_iter()
-        .find(|building| building.id == args.building)
-        .ok_or_else(|| {
-            AppError::usage(format!("未找到楼栋：{}", args.building)).with_hint(format!(
-                "运行 hust balance electricity list --area {} 查看可用楼栋",
-                area.id
-            ))
-        })?;
+        .find(|building| &building.id == building_id)
+        .ok_or_else(|| building_not_found(&area.id, building_id))?;
+    validate_floor(floor, building.stories)?;
 
-    let rooms = sdhq::get_rooms(client, jar, &building.id, args.floor).await?;
+    let rooms = source.rooms(&building.id, floor).await?;
     let room = rooms
         .into_iter()
-        .find(|room| room.id == args.room)
-        .ok_or_else(|| {
-            AppError::usage(format!("未找到房间：{}", args.room)).with_hint(format!(
-                "运行 hust balance electricity list --area {} --building {} --floor {} 查看可用房间",
-                area.id, building.id, args.floor
-            ))
-        })?;
+        .find(|room| &room.id == room_id)
+        .ok_or_else(|| room_not_found(&area.id, &building.id, floor, room_id))?;
 
-    let meter_info = sdhq::get_room_meter_info(client, jar, &room.id).await?;
+    let binding = Binding {
+        area,
+        building,
+        floor,
+        room,
+    };
+    save_binding(source, binding, config_dir).await
+}
+
+pub(super) fn validate_floor(floor: u32, stories: u32) -> Result<(), AppError> {
+    if floor == 0 || floor > stories {
+        return Err(
+            AppError::usage(format!("楼层 {floor} 超出楼栋范围 1..={stories}"))
+                .with_hint("运行 hust balance electricity list --area ID --building ID 查看楼层"),
+        );
+    }
+    Ok(())
+}
+
+pub(super) async fn save_binding<S: RoomSource>(
+    source: &mut S,
+    binding: Binding,
+    config_dir: &Path,
+) -> Result<Type, AppError> {
+    let meter_info = source.meter_info(&binding.room.id).await?;
     if meter_info.meter_id.is_empty() {
         return Err(AppError::upstream("该房间未查询到电表信息"));
     }
 
+    let Binding {
+        area,
+        building,
+        floor,
+        room,
+    } = binding;
     let electricity = ElectricityConfig {
         area_id: area.id,
         area_name: area.name,
         building_id: building.id,
         building_name: building.name,
-        floor: args.floor,
+        floor,
         room_id: room.id,
         room_name: room.name,
         room_addr: meter_info.room_addr,
         meter_id: meter_info.meter_id,
     };
 
-    let config_dir = app_paths::config_dir();
     let mut app_config = config::load_config(config_dir)?;
     app_config.balance.electricity = Some(electricity.clone());
     config::save_config(config_dir, &app_config)?;
@@ -121,6 +207,28 @@ async fn configure(
         .entry("地址", electricity.room_addr.clone())
         .entry("电表", electricity.meter_id.clone());
     Ok(card.into())
+}
+
+pub(super) fn area_not_found(area_id: &str) -> AppError {
+    AppError::usage(format!("未找到区域：{area_id}"))
+        .with_hint("运行 hust balance electricity list 查看可用区域")
+}
+
+pub(super) fn building_not_found(area_id: &str, building_id: &str) -> AppError {
+    AppError::usage(format!("未找到楼栋：{building_id}")).with_hint(format!(
+        "运行 hust balance electricity list --area {area_id} 查看可用楼栋"
+    ))
+}
+
+pub(super) fn room_not_found(
+    area_id: &str,
+    building_id: &str,
+    floor: u32,
+    room_id: &str,
+) -> AppError {
+    AppError::usage(format!("未找到房间：{room_id}")).with_hint(format!(
+        "运行 hust balance electricity list --area {area_id} --building {building_id} --floor {floor} 查看可用房间"
+    ))
 }
 
 async fn list(
