@@ -3,10 +3,7 @@ use common::app_paths::test_home;
 use hust_cli_rs::auth::session;
 use hust_cli_rs::auth::store::file::FileStore;
 use hust_cli_rs::error::ErrorKind;
-use hust_cli_rs::providers::sdhq::{
-    get_areas_at, get_buildings_at, get_electricity_balance_at, get_room_meter_info_at,
-    get_rooms_at,
-};
+use hust_cli_rs::providers::sdhq;
 use hust_cli_rs::state::cookies::CookieJar;
 use hust_cli_rs::state::http::HttpClient;
 use std::str::FromStr;
@@ -95,35 +92,34 @@ async fn fetches_all_electricity_endpoints_with_signed_headers() {
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
     let cas_login_url = format!("{base}/cas/login");
+    let mut site = sdhq::site_with(&client, &mut jar, &base, &cas_login_url);
 
-    let areas = get_areas_at(&client, &mut jar, &base, &cas_login_url)
-        .await
-        .expect("查询区域");
+    let areas = sdhq::get_areas(&mut site).await.expect("查询区域");
     assert_eq!(areas.len(), 1);
     assert_eq!(areas[0].id, "0005");
     assert_eq!(areas[0].name, "测试公寓");
 
-    let buildings = get_buildings_at(&client, &mut jar, &base, &cas_login_url, "0005")
+    let buildings = sdhq::get_buildings(&mut site, "0005")
         .await
         .expect("查询楼栋");
     assert_eq!(buildings.len(), 1);
     assert_eq!(buildings[0].id, "000068");
     assert_eq!(buildings[0].stories, 6);
 
-    let rooms = get_rooms_at(&client, &mut jar, &base, &cas_login_url, "000068", 5)
+    let rooms = sdhq::get_rooms(&mut site, "000068", 5)
         .await
         .expect("查询房间");
     assert_eq!(rooms.len(), 1);
     assert_eq!(rooms[0].id, "ROOM-001");
     assert_eq!(rooms[0].name, "501");
 
-    let meter = get_room_meter_info_at(&client, &mut jar, &base, &cas_login_url, "ROOM-001")
+    let meter = sdhq::get_room_meter_info(&mut site, "ROOM-001")
         .await
         .expect("查询电表");
     assert_eq!(meter.room_addr, "测试公寓·测试楼栋·5层·501");
     assert_eq!(meter.meter_id, "METER-001");
 
-    let data = get_electricity_balance_at(&client, &mut jar, &base, &cas_login_url, "METER-001")
+    let data = sdhq::get_electricity_balance(&mut site, "METER-001")
         .await
         .expect("查询电费");
     assert_eq!(
@@ -193,9 +189,8 @@ async fn api_error_xml_is_reported_as_upstream_error() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    let err = get_areas_at(&client, &mut jar, &base, &format!("{base}/cas/login"))
-        .await
-        .expect_err("应当失败");
+    let mut site = sdhq::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
+    let err = sdhq::get_areas(&mut site).await.expect_err("应当失败");
     assert_eq!(err.kind(), ErrorKind::Upstream);
     assert!(err.message().contains("测试错误"), "{}", err.message());
 }
@@ -212,9 +207,8 @@ async fn login_failure_returns_auth_required() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    let err = get_areas_at(&client, &mut jar, &base, &format!("{base}/cas/login"))
-        .await
-        .expect_err("应当失败");
+    let mut site = sdhq::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
+    let err = sdhq::get_areas(&mut site).await.expect_err("应当失败");
     assert_eq!(err.kind(), ErrorKind::AuthRequired);
 }
 

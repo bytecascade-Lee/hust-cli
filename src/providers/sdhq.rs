@@ -8,15 +8,13 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use sm2::pke::EncryptingKey;
 use sm3::{Digest, Sm3};
-use url::Url;
 
-use crate::auth::sdhq::{
-    self as sdhq_auth, CAS_SERVICE_LOGIN_URL, MOBILE_USER_AGENT, SDHQ_BASE_URL,
-};
+use crate::auth::sdhq::{CAS_SERVICE_LOGIN_URL, MOBILE_USER_AGENT, SDHQ_BASE_URL};
 use crate::common::time;
-use crate::error::{AppError, ErrorKind};
+use crate::error::AppError;
+use crate::providers::site::{AuthFailurePolicy, HtmlAuth, SiteAuth, SiteClient, SiteSpec};
 use crate::state::cookies::CookieJar;
-use crate::state::http::{HttpClient, HttpResponse};
+use crate::state::http::HttpClient;
 
 const SDHQ_REFERER: &str = "http://sdhq.hust.edu.cn/MobileUtilityPay/hust/";
 
@@ -103,62 +101,39 @@ fn generate_auth_headers_at(timestamp: i64) -> Result<AuthHeaders, AppError> {
     })
 }
 
-async fn request_text(
-    client: &HttpClient,
-    jar: &mut CookieJar,
+/// 创建 sdhq 站点客户端
+pub fn site<'a>(client: &'a HttpClient, jar: &'a mut CookieJar) -> SiteClient<'a> {
+    site_with(client, jar, SDHQ_BASE_URL, CAS_SERVICE_LOGIN_URL)
+}
+
+/// 创建指定地址的 sdhq 站点客户端，供测试与自定义入口使用
+pub fn site_with<'a>(
+    client: &'a HttpClient,
+    jar: &'a mut CookieJar,
     base_url: &str,
     cas_login_url: &str,
+) -> SiteClient<'a> {
+    SiteClient::new(
+        client,
+        jar,
+        SiteSpec::new(
+            "电费",
+            base_url,
+            cas_login_url,
+            SiteAuth::Sdhq,
+            AuthFailurePolicy {
+                html: HtmlAuth::Prefix,
+                empty: false,
+            },
+        ),
+    )
+}
+
+async fn request_text(
+    site: &mut SiteClient<'_>,
     endpoint: &str,
     params: &[(&str, &str)],
 ) -> Result<String, AppError> {
-    if !sdhq_auth::has_session_cookie(jar, base_url) {
-        sdhq_auth::login_at(client, jar, cas_login_url, base_url).await?;
-    }
-
-    match fetch_once(client, jar, base_url, endpoint, params).await {
-        Ok(text) => Ok(text),
-        Err(err) if err.kind() == ErrorKind::AuthRequired => {
-            sdhq_auth::login_at(client, jar, cas_login_url, base_url).await?;
-            fetch_once(client, jar, base_url, endpoint, params).await
-        }
-        Err(err) => Err(err),
-    }
-}
-
-async fn fetch_once(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    base_url: &str,
-    endpoint: &str,
-    params: &[(&str, &str)],
-) -> Result<String, AppError> {
-    let response = send_once(client, jar, base_url, endpoint, params).await?;
-    if is_auth_failure(&response) {
-        return Err(AppError::auth_required("sdhq 登录已失效"));
-    }
-    if !response.status.is_success() {
-        return Err(AppError::upstream(format!(
-            "电费接口 {endpoint} 返回 HTTP {}",
-            response.status.as_u16()
-        )));
-    }
-    String::from_utf8(response.body)
-        .map_err(|e| AppError::upstream(format!("电费接口 {endpoint} 返回非 UTF-8 文本：{e}")))
-}
-
-async fn send_once(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    base_url: &str,
-    endpoint: &str,
-    params: &[(&str, &str)],
-) -> Result<HttpResponse, AppError> {
-    let base = base_url.trim_end_matches('/');
-    let mut url = Url::parse(&format!("{base}{endpoint}"))
-        .map_err(|e| AppError::other(format!("无效的电费接口地址：{e}")))?;
-    if !params.is_empty() {
-        url.query_pairs_mut().extend_pairs(params);
-    }
     let auth = generate_auth_headers_at(time::now().as_second())?;
     let headers = [
         ("User-Agent", MOBILE_USER_AGENT),
@@ -168,22 +143,7 @@ async fn send_once(
         ("X-Timestamp", auth.timestamp.as_str()),
         ("X-Signature", auth.signature.as_str()),
     ];
-    client.get(&url, jar, &headers, false).await
-}
-
-fn is_auth_failure(response: &HttpResponse) -> bool {
-    if matches!(response.status.as_u16(), 401 | 403) || response.status.is_redirection() {
-        return true;
-    }
-    let prefix = response
-        .body
-        .iter()
-        .copied()
-        .skip_while(u8::is_ascii_whitespace)
-        .take(32)
-        .collect::<Vec<_>>();
-    let prefix = String::from_utf8_lossy(&prefix).to_ascii_lowercase();
-    prefix.starts_with("<!doctype") || prefix.starts_with("<html")
+    site.get_text(endpoint, params, &headers).await
 }
 
 fn parse_xml<T: DeserializeOwned>(text: &str, endpoint: &str) -> Result<T, AppError> {
@@ -347,25 +307,8 @@ where
 }
 
 /// 查询区域列表
-pub async fn get_areas(client: &HttpClient, jar: &mut CookieJar) -> Result<Vec<Area>, AppError> {
-    get_areas_at(client, jar, SDHQ_BASE_URL, CAS_SERVICE_LOGIN_URL).await
-}
-
-pub async fn get_areas_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    base_url: &str,
-    cas_login_url: &str,
-) -> Result<Vec<Area>, AppError> {
-    let text = request_text(
-        client,
-        jar,
-        base_url,
-        cas_login_url,
-        GET_AREAS_PATH,
-        &[("areaType", "0")],
-    )
-    .await?;
+pub async fn get_areas(site: &mut SiteClient<'_>) -> Result<Vec<Area>, AppError> {
+    let text = request_text(site, GET_AREAS_PATH, &[("areaType", "0")]).await?;
     let response: AreasResponse = parse_xml(&text, "getAreaInfo")?;
     ensure_success("getAreaInfo", &response.result_info)?;
     Ok(response
@@ -382,29 +325,10 @@ pub async fn get_areas_at(
 
 /// 查询区域下的楼栋
 pub async fn get_buildings(
-    client: &HttpClient,
-    jar: &mut CookieJar,
+    site: &mut SiteClient<'_>,
     area_id: &str,
 ) -> Result<Vec<Building>, AppError> {
-    get_buildings_at(client, jar, SDHQ_BASE_URL, CAS_SERVICE_LOGIN_URL, area_id).await
-}
-
-pub async fn get_buildings_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    base_url: &str,
-    cas_login_url: &str,
-    area_id: &str,
-) -> Result<Vec<Building>, AppError> {
-    let text = request_text(
-        client,
-        jar,
-        base_url,
-        cas_login_url,
-        GET_BUILDINGS_PATH,
-        &[("Area_ID", area_id)],
-    )
-    .await?;
+    let text = request_text(site, GET_BUILDINGS_PATH, &[("Area_ID", area_id)]).await?;
     let response: BuildingsResponse = parse_xml(&text, "getArchitectureInfo")?;
     ensure_success("getArchitectureInfo", &response.result_info)?;
     Ok(response
@@ -422,36 +346,13 @@ pub async fn get_buildings_at(
 
 /// 查询楼栋某一层的房间
 pub async fn get_rooms(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    building_id: &str,
-    floor: u32,
-) -> Result<Vec<Room>, AppError> {
-    get_rooms_at(
-        client,
-        jar,
-        SDHQ_BASE_URL,
-        CAS_SERVICE_LOGIN_URL,
-        building_id,
-        floor,
-    )
-    .await
-}
-
-pub async fn get_rooms_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    base_url: &str,
-    cas_login_url: &str,
+    site: &mut SiteClient<'_>,
     building_id: &str,
     floor: u32,
 ) -> Result<Vec<Room>, AppError> {
     let floor_text = floor.to_string();
     let text = request_text(
-        client,
-        jar,
-        base_url,
-        cas_login_url,
+        site,
         GET_ROOMS_PATH,
         &[
             ("Architecture_ID", building_id),
@@ -475,29 +376,10 @@ pub async fn get_rooms_at(
 
 /// 查询房间对应电表
 pub async fn get_room_meter_info(
-    client: &HttpClient,
-    jar: &mut CookieJar,
+    site: &mut SiteClient<'_>,
     room_id: &str,
 ) -> Result<RoomMeterInfo, AppError> {
-    get_room_meter_info_at(client, jar, SDHQ_BASE_URL, CAS_SERVICE_LOGIN_URL, room_id).await
-}
-
-pub async fn get_room_meter_info_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    base_url: &str,
-    cas_login_url: &str,
-    room_id: &str,
-) -> Result<RoomMeterInfo, AppError> {
-    let text = request_text(
-        client,
-        jar,
-        base_url,
-        cas_login_url,
-        GET_ROOM_METER_PATH,
-        &[("Room_ID", room_id)],
-    )
-    .await?;
+    let text = request_text(site, GET_ROOM_METER_PATH, &[("Room_ID", room_id)]).await?;
     let response: RoomMeterResponse = parse_xml(&text, "getRoomMeterInfo")?;
     ensure_success("getRoomMeterInfo", &response.result_info)?;
     let room_info = response
@@ -518,29 +400,10 @@ pub async fn get_room_meter_info_at(
 
 /// 查询电表剩余电量
 pub async fn get_electricity_balance(
-    client: &HttpClient,
-    jar: &mut CookieJar,
+    site: &mut SiteClient<'_>,
     meter_id: &str,
 ) -> Result<ElectricityData, AppError> {
-    get_electricity_balance_at(client, jar, SDHQ_BASE_URL, CAS_SERVICE_LOGIN_URL, meter_id).await
-}
-
-pub async fn get_electricity_balance_at(
-    client: &HttpClient,
-    jar: &mut CookieJar,
-    base_url: &str,
-    cas_login_url: &str,
-    meter_id: &str,
-) -> Result<ElectricityData, AppError> {
-    let text = request_text(
-        client,
-        jar,
-        base_url,
-        cas_login_url,
-        GET_ELECTRICITY_PATH,
-        &[("AmMeter_ID", meter_id)],
-    )
-    .await?;
+    let text = request_text(site, GET_ELECTRICITY_PATH, &[("AmMeter_ID", meter_id)]).await?;
     let response: ElectricityResponse = parse_xml(&text, "getReserveHKAM")?;
     ensure_success("getReserveHKAM", &response.result_info)?;
     let remain_power = parse_decimal(&response.remain_power).ok_or_else(|| {
