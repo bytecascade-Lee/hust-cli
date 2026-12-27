@@ -16,6 +16,7 @@ use crate::cli::auth::AuthCommand;
 use crate::cli::{CLI, Command};
 use crate::config::app_paths;
 use crate::error::AppError;
+use crate::interact::terminal::TerminalPrompt;
 use crate::output::Type;
 
 /// 打开配置文件同目录下的文件凭据存储
@@ -26,6 +27,7 @@ pub(crate) fn open_store() -> FileStore {
 pub async fn run(cli: CLI) -> Result<Type, AppError> {
     let dump_dir = cli.dump_dir;
     let dump = dump_dir.as_deref();
+    let mut prompt = TerminalPrompt::new(!cli.json && crate::console::caps().interactive());
     match cli.command {
         Command::Auth(args) => match args.command {
             AuthCommand::Login(args) => auth::login(args, dump).await,
@@ -33,7 +35,7 @@ pub async fn run(cli: CLI) -> Result<Type, AppError> {
             AuthCommand::Status => auth::status(dump).await,
             AuthCommand::Logout => auth::logout().await,
         },
-        Command::Balance(args) => balance::run(args, dump).await,
+        Command::Balance(args) => balance::run(args, dump, &mut prompt).await,
         Command::Exam(args) => exam::run(args, dump).await,
         Command::FreeRoom(args) => free_room::run(args, dump).await,
         Command::Schedule(args) => schedule::run(args, dump).await,
