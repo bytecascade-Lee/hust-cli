@@ -4,3 +4,4 @@ pub mod hubs;
 pub mod mhub;
 pub mod one;
 pub mod sdhq;
+pub mod smartcourse;
