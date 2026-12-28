@@ -5,4 +5,5 @@
 
 pub mod app_paths;
 pub mod cli;
+pub mod cookies;
 pub mod fixtures;

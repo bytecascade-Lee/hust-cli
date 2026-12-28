@@ -1,12 +1,13 @@
 use hust_cli_rs::auth::smartcourse as smartcourse_auth;
 use hust_cli_rs::providers::smartcourse;
-use hust_cli_rs::state::cookies::{CookieJar, StoredCookie};
+use hust_cli_rs::state::cookies::CookieJar;
 use hust_cli_rs::state::http::HttpClient;
 use wiremock::matchers::{header_regex, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 mod common;
 
+use common::cookies::insert_cookie;
 use common::fixtures::fixture;
 
 async fn mount_smartcourse_login(server: &MockServer) {
@@ -28,23 +29,6 @@ async fn mount_smartcourse_login(server: &MockServer) {
         )
         .mount(server)
         .await;
-}
-
-fn insert_session_cookie(jar: &mut CookieJar, base_url: &str, value: &str) {
-    let domain = url::Url::parse(base_url)
-        .expect("解析 mock 地址")
-        .host_str()
-        .expect("存在主机名")
-        .to_owned();
-    jar.insert_cookie(StoredCookie {
-        domain,
-        path: "/".to_owned(),
-        name: smartcourse_auth::SMARTCOURSE_SESSION_COOKIE.to_owned(),
-        value: value.to_owned(),
-        secure: false,
-        http_only: true,
-        expired_at: None,
-    });
 }
 
 #[tokio::test]
@@ -123,7 +107,13 @@ async fn relogs_in_when_homework_request_redirects_to_passport() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    insert_session_cookie(&mut jar, &base, "session-old");
+    insert_cookie(
+        &mut jar,
+        &base,
+        "/",
+        smartcourse_auth::SMARTCOURSE_SESSION_COOKIE,
+        "session-old",
+    );
     let mut site = smartcourse::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
 
     let page = smartcourse::fetch_page(&mut site, 1)

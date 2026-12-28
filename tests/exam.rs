@@ -5,13 +5,14 @@ use hust_cli_rs::common::semester::SemesterCode;
 use hust_cli_rs::error::ErrorKind;
 use hust_cli_rs::providers::mhub;
 use hust_cli_rs::providers::mhub::exam::{self, ExamType};
-use hust_cli_rs::state::cookies::{CookieJar, StoredCookie};
+use hust_cli_rs::state::cookies::CookieJar;
 use hust_cli_rs::state::http::HttpClient;
 use wiremock::matchers::{body_json, header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 mod common;
 
+use common::cookies::insert_cookie;
 use common::fixtures::fixture;
 
 async fn mount_mhub_login(server: &MockServer, session_cookie: &str) {
@@ -36,23 +37,6 @@ async fn mount_mhub_login(server: &MockServer, session_cookie: &str) {
         )
         .mount(server)
         .await;
-}
-
-fn insert_session_cookie(jar: &mut CookieJar, mhub_base_url: &str, value: &str) {
-    let domain = url::Url::parse(mhub_base_url)
-        .expect("解析 mock 地址")
-        .host_str()
-        .expect("存在主机名")
-        .to_owned();
-    jar.insert_cookie(StoredCookie {
-        domain,
-        path: "/".to_owned(),
-        name: mhub_auth::MHUB_SESSION_COOKIE.to_owned(),
-        value: value.to_owned(),
-        secure: false,
-        http_only: true,
-        expired_at: None,
-    });
 }
 
 #[tokio::test]
@@ -137,7 +121,13 @@ async fn relogs_in_when_api_returns_login_html() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    insert_session_cookie(&mut jar, &base, "session-old");
+    insert_cookie(
+        &mut jar,
+        &base,
+        "/",
+        mhub_auth::MHUB_SESSION_COOKIE,
+        "session-old",
+    );
     let cas_login_url = format!("{base}/cas/login");
     let mut site = mhub::site_with(&client, &mut jar, &base, &cas_login_url);
 
@@ -191,7 +181,13 @@ async fn retry_still_returning_login_html_is_auth_required() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    insert_session_cookie(&mut jar, &base, "session-old");
+    insert_cookie(
+        &mut jar,
+        &base,
+        "/",
+        mhub_auth::MHUB_SESSION_COOKIE,
+        "session-old",
+    );
     let mut site = mhub::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
     let err = exam::fetch_semesters(&mut site)
         .await
