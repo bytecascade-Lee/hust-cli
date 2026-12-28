@@ -461,9 +461,35 @@ Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
 - `hust library`（别名 `lib`）默认查询当前借阅；`hust library current` 显式查询当前借阅；`hust library history [--page N]` 查询指定页的历史借阅。
 - `?type=appointment`、`?type=outdate`、`?type=arrears` 对应的预约、超期、欠款接口尚未实现，相关 TODO 留待后续。
 
-## 14. 调试观测与夹具
+## 14. lost 失物招领（`hkwxy.hust.edu.cn`）
 
-### 14.1 响应落盘
+### 14.1 会话与接口
+
+- 会话与校园网套餐、全校电话共用 hkwxy 门户的 `JSESSIONID`；会话失效时清除旧会话，通过 CAS 重新登录并重试一次。
+
+```http
+POST https://hkwxy.hust.edu.cn/tp_up/apps/lost/getInfopc
+Accept: application/json, text/plain, */*
+Content-Type: application/json;charset=UTF-8
+X-Requested-With: XMLHttpRequest
+Referer: https://hkwxy.hust.edu.cn/tp_up/v2?m=up
+```
+
+- 丢失启事（寻找中/已找到）：`{"SEARCH_CONTENT":"","STATUS":"0|1","TYPE":"0","pageNum":1,"pageSize":12}`
+- 招领启事（招领中/已领走）：`{"SEARCH_CONTENT":"","STATUS":"0|1","TYPE":"1","pageNum":1,"pageSize":12}`
+- 我的失物招领：`{"SEARCH_CONTENT":"","pageNum":1,"pageSize":12}`，不携带 `STATUS` 与 `TYPE`
+- `STATUS`/`TYPE` 为字符串；`pageNum`/`pageSize` 为数字。
+
+### 14.2 响应与输出
+
+- 响应为 JSON 分页对象，包含 `pageNum`、`pageSize`、`total`、`pages`、`list`。
+- 单条记录字段：`LOST_GOODS_NAME`（物品）、`LOST_LOCATION`（地点）、`LOST_TIME`（丢失/拾取时间，格式可为 `YYYY-MM-DD HH:MM` 或 `YYYY-MM-DD HH:MM:SS`）、`LOST_STATUS`（`0` 寻找中/招领中，`1` 已找到/已领走）、`LOST_INFO_TYPE`（`0` 丢失，`1` 招领）、`CONTACT_INFORMATION`、`LOST_GOODS_REMARK`；图片与用户头像暂不处理。
+- `hust lost` 默认查询丢失启事；`hust lost missing` 显式查询丢失启事；`hust lost found` 查询招领启事；`hust lost mine` 查询本人发布记录。
+- 全局选项：`--keyword <关键字>`、`--page <N>`（默认 1）、`--size <N>`（默认 12）、`--status active|closed`（仅丢失/招领查询生效）。
+
+## 15. 调试观测与夹具
+
+### 15.1 响应落盘
 
 全局选项：
 
@@ -479,9 +505,9 @@ HUST_CLI_DUMP_DIR=<DIR> hust <command>
 
 `Set-Cookie`、`Cookie`、`Authorization` 等敏感响应头不会写入元数据；查询参数中的 ticket/code 也不会落盘。落盘失败只记录警告，不影响命令执行。
 
-### 14.2 测试夹具
+### 15.2 测试夹具
 
-- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`hkwxy/`、`inqseat/`、`ecard/`、`petyxy/`、`register/`、`library/` 分组。
+- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`hkwxy/`、`inqseat/`、`ecard/`、`petyxy/`、`register/`、`library/`、`lost/` 分组。
 - 集成测试通过 `tests/common/fixtures.rs::fixture("路径")` 读取，不在测试代码中硬编码大段响应。
 - 夹具必须脱敏：不要包含真实 Cookie、票据、学号、姓名、房间号等个人信息。
 - 新增协议或接口改版时：先用 `--dump-dir` 采集 → 人工脱敏 → 放入 `resources/tests/` → 更新本文档与 wiremock 测试。
