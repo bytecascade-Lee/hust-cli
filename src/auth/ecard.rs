@@ -39,11 +39,6 @@ pub fn has_session_cookie(jar: &CookieJar, base_url: &str) -> bool {
     session_token(jar, base_url).is_some()
 }
 
-/// 使用已保存的 CAS 会话换取校园卡 bearer 令牌
-pub async fn login(client: &HttpClient, jar: &mut CookieJar) -> Result<(), AppError> {
-    login_at(client, jar, CAS_LOGIN_URL, ECARD_BASE_URL).await
-}
-
 pub async fn login_at(
     client: &HttpClient,
     jar: &mut CookieJar,

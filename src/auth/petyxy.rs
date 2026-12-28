@@ -47,11 +47,6 @@ pub fn has_session_cookie(jar: &CookieJar, base_url: &str) -> bool {
     })
 }
 
-/// 使用已保存的 CAS 会话换取体育平台会话
-pub async fn login(client: &HttpClient, jar: &mut CookieJar) -> Result<(), AppError> {
-    login_at(client, jar, CAS_SERVICE_LOGIN_URL, PETYXY_BASE_URL).await
-}
-
 pub async fn login_at(
     client: &HttpClient,
     jar: &mut CookieJar,
