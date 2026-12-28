@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <title>学生体测成绩</title>
+</head>
+<body>
+<header class="cgNavigation">
+    <div class="cgNavigationMain" id="pickerBtn">
+        2025-2026学年第二学期
+        <i class="iconfont icon-xiajiantou"></i>
+    </div>
+</header>
+<div class="cgAppMain">
+    <div class="cgScroll">
+        <ul class="cgCell cgNoSpace sportContent">
+            <li class="cgCellItem cellTestStatus">
+                <div class="cgCellItemLabel">
+                    体测状态
+                </div>
+                <div class="cgCellItemRight">
+                    <span class="sportTestStatus">缺项</span>
+                </div>
+            </li>
+            <li class="cgCellItem">
+                <div class="cgCellItemLabel">
+                    身高
+                </div>
+                <div class="cgCellItemRight">
+                    暂无
+                </div>
+            </li>
+            <li class="cgCellItem">
+                <div class="cgCellItemLabel">
+                    总分
+                </div>
+                <div class="cgCellItemRight">
+                    暂无
+                </div>
+            </li>
+        </ul>
+    </div>
+</div>
+<script type="text/javascript">
+    var picker = new mui.PopPicker();
+    picker.setData([{"text":"2026-2027学年第一学期","value":2026},{"text":"2025-2026学年第二学期","value":20252},{"text":"2025-2026学年第一学期","value":2025}]);
+</script>
+</body>
+</html>
