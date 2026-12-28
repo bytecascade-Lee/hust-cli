@@ -6,8 +6,7 @@ use std::path::Path;
 
 use rust_decimal::RoundingStrategy;
 
-use crate::app::open_store;
-use crate::auth::{session, store};
+use crate::app::session::Session;
 use crate::cli::balance::{BalanceArgs, BalanceCommand};
 use crate::config::{self, app_paths};
 use crate::error::AppError;
@@ -16,7 +15,6 @@ use crate::output::{Card, Table, Type};
 use crate::providers::hkwxy::{self, NetPlan};
 use crate::providers::one::{self, Balance};
 use crate::providers::sdhq::{self, ElectricityData};
-use crate::state::http::HttpClient;
 
 pub fn not_configured_error() -> AppError {
     AppError::config("尚未配置电费房间").with_hint(
@@ -93,24 +91,17 @@ pub async fn run<P: Prompt>(
     dump_dir: Option<&Path>,
     prompt: &mut P,
 ) -> Result<Type, AppError> {
-    let credential_store = open_store();
-
-    let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
-        return Err(AppError::auth_required("未登录").with_hint("运行 hust auth login"));
-    };
-    let original_cookies = saved.cookies.clone();
-    let mut jar = saved.cookies;
-    let client = HttpClient::with_dump_dir(dump_dir)?;
+    let mut session = Session::open(dump_dir)?;
 
     let output: Type = match args.command {
         None => {
             let electricity_config = config::load_config(app_paths::config_dir())?
                 .balance
                 .electricity;
-            let fetched = one::fetch_balance(&client, &mut jar).await?;
+            let fetched = one::fetch_balance(&session.http, &mut session.cookies).await?;
             let electricity_data = match &electricity_config {
                 Some(config) => {
-                    let mut site = sdhq::site(&client, &mut jar);
+                    let mut site = sdhq::site(&session.http, &mut session.cookies);
                     Some(sdhq::get_electricity_balance(&mut site, &config.meter_id).await?)
                 }
                 None => None,
@@ -118,26 +109,29 @@ pub async fn run<P: Prompt>(
             build_balance_table(&fetched.balance, electricity_data.as_ref()).into()
         }
         Some(BalanceCommand::Card) => {
-            let fetched = one::fetch_balance(&client, &mut jar).await?;
+            let fetched = one::fetch_balance(&session.http, &mut session.cookies).await?;
             Card::new("余额")
                 .subtitle("校园卡")
                 .entry("金额", format!("{} 元", fetched.balance.school_card))
                 .into()
         }
         Some(BalanceCommand::Net) => {
-            let mut site = hkwxy::site(&client, &mut jar);
+            let mut site = hkwxy::site(&session.http, &mut session.cookies);
             let plan = hkwxy::fetch_plan(&mut site).await?;
             build_net_card(&plan).into()
         }
         Some(BalanceCommand::Electricity(electricity_args)) => {
-            electricity::run(&client, &mut jar, electricity_args, prompt).await?
+            electricity::run(
+                &session.http,
+                &mut session.cookies,
+                electricity_args,
+                prompt,
+            )
+            .await?
         }
     };
 
-    if jar != original_cookies {
-        session::update_cookies(&credential_store, &jar).map_err(store::to_app_error)?;
-    }
-
+    session.finish()?;
     Ok(output)
 }
 
