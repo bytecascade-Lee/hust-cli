@@ -83,15 +83,8 @@ pub async fn qr(args: QrArgs, dump_dir: Option<&Path>) -> Result<Type, AppError>
         .with_hint("步骤一：hust auth qr --save；步骤二：hust auth qr --uuid <UUID>"))
 }
 
-fn write_png(path: &PathBuf, png: &[u8]) -> Result<(), AppError> {
-    if let Some(parent) = path.parent()
-        && !parent.as_os_str().is_empty()
-    {
-        std::fs::create_dir_all(parent).map_err(|e| {
-            AppError::config(format!("创建二维码输出目录 {} 失败：{e}", parent.display()))
-        })?;
-    }
-    std::fs::write(path, png)
+fn write_png(path: &Path, png: &[u8]) -> Result<(), AppError> {
+    app_paths::write_atomic(path, png)
         .map_err(|e| AppError::config(format!("写入二维码图片 {} 失败：{e}", path.display())))
 }
 
