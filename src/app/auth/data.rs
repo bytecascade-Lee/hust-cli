@@ -9,9 +9,9 @@ use crate::auth::one::UserInfo;
 use crate::common::time::ISO8601;
 use crate::output::Card;
 
-/// 登录结果
+/// 登录成功或会话状态展示数据
 #[derive(Debug, Clone)]
-pub struct LoginData {
+pub struct SessionInfoData {
     pub expired_at: Option<Timestamp>,
     pub user_info: Option<UserInfo>,
 }
@@ -22,13 +22,6 @@ pub struct QrSaveData {
     pub uuid: Uuid,
     pub path: PathBuf,
     pub expired_at: Timestamp,
-}
-
-/// 会话状态
-#[derive(Debug, Clone)]
-pub struct StatusData {
-    pub expired_at: Option<Timestamp>,
-    pub user_info: Option<UserInfo>,
 }
 
 fn append_expired(card: Card, expired_at: Option<&Timestamp>) -> Card {
@@ -73,9 +66,9 @@ fn append_contact_info(card: Card, user_info: Option<&UserInfo>) -> Card {
     card
 }
 
-impl LoginData {
-    pub fn into_card(self) -> Card {
-        let card = Card::new("登录成功").subtitle("已登录");
+impl SessionInfoData {
+    pub fn into_card(self, title: &str, subtitle: &str) -> Card {
+        let card = Card::new(title).subtitle(subtitle);
         let card = append_user_info(card, self.user_info.as_ref());
         let card = append_expired(card, self.expired_at.as_ref());
         append_contact_info(card, self.user_info.as_ref())
@@ -94,15 +87,6 @@ impl QrSaveData {
     }
 }
 
-impl StatusData {
-    pub fn into_card(self) -> Card {
-        let card = Card::new("会话信息").subtitle("已登录");
-        let card = append_user_info(card, self.user_info.as_ref());
-        let card = append_expired(card, self.expired_at.as_ref());
-        append_contact_info(card, self.user_info.as_ref())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,11 +102,11 @@ mod tests {
             email: Some("user@example.com".to_owned()),
             mobile: None,
         };
-        let status = StatusData {
+        let status = SessionInfoData {
             expired_at: Some("2001-12-30T00:00:00Z".parse::<Timestamp>().expect("时间")),
             user_info: Some(user_info),
         };
-        let card = status.into_card();
+        let card = status.into_card("会话信息", "已登录");
         let labels: Vec<_> = card
             .entries
             .iter()

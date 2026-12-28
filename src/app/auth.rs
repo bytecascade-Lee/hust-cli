@@ -18,7 +18,7 @@ use crate::output::{Hint, HintLevel, Type};
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
 use crate::util::qr;
-use data::{LoginData, QrSaveData, StatusData};
+use data::{QrSaveData, SessionInfoData};
 
 const QR_LOGIN_TTL_SECONDS: Duration = Duration::from_secs(180);
 
@@ -52,7 +52,7 @@ pub async fn login(args: LoginArgs, dump_dir: Option<&Path>) -> Result<Type, App
     eprintln!("正在等待扫码（最多 3 分钟）...");
 
     let data = wait_for_login(&uuid, &credential_store, dump_dir).await?;
-    Ok(data.into_card().into())
+    Ok(data.into_card("登录成功", "已登录").into())
 }
 
 pub async fn qr(args: QrArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
@@ -61,7 +61,7 @@ pub async fn qr(args: QrArgs, dump_dir: Option<&Path>) -> Result<Type, AppError>
 
         eprintln!("正在等待扫码（UUID：{uuid}）...");
         let data = wait_for_login(&uuid, &credential_store, dump_dir).await?;
-        return Ok(data.into_card().into());
+        return Ok(data.into_card("登录成功", "已登录").into());
     }
 
     if args.save || args.out.is_some() {
@@ -100,7 +100,7 @@ async fn wait_for_login(
     uuid: &Uuid,
     store: &dyn store::CredentialStore,
     dump_dir: Option<&Path>,
-) -> Result<LoginData, AppError> {
+) -> Result<SessionInfoData, AppError> {
     let client = HttpClient::with_dump_dir(dump_dir)?;
     let mut jar = CookieJar::new();
     let redirect_url = cas::poll_qr(
@@ -132,7 +132,7 @@ async fn wait_for_login(
         has_user_info = user_info.is_some(),
         "CAS 登录成功，会话已保存"
     );
-    Ok(LoginData {
+    Ok(SessionInfoData {
         expired_at: saved.expired_at(),
         user_info,
     })
@@ -150,11 +150,11 @@ pub async fn status(dump_dir: Option<&Path>) -> Result<Type, AppError> {
     }
 
     tracing::debug!("CAS 会话校验通过");
-    let data = StatusData {
+    let data = SessionInfoData {
         expired_at: saved.expired_at(),
         user_info: saved.user_info,
     };
-    Ok(data.into_card().into())
+    Ok(data.into_card("会话信息", "已登录").into())
 }
 
 pub async fn logout() -> Result<Type, AppError> {
