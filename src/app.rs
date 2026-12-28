@@ -35,11 +35,12 @@ pub(crate) fn open_store() -> FileStore {
 pub async fn run(cli: CLI) -> Result<Type, AppError> {
     let dump_dir = cli.dump_dir;
     let dump = dump_dir.as_deref();
-    let mut prompt = TerminalPrompt::new(!cli.json && crate::console::caps().interactive());
+    let json = cli.json;
+    let mut prompt = TerminalPrompt::new(!json && crate::console::caps().interactive());
     match cli.command {
         Command::Auth(args) => match args.command {
-            AuthCommand::Login(args) => auth::login(args, dump).await,
-            AuthCommand::Qr(args) => auth::qr(args, dump).await,
+            AuthCommand::Login(args) => auth::login(args, dump, json).await,
+            AuthCommand::Qr(args) => auth::qr(args, dump, json).await,
             AuthCommand::Status => auth::status(dump).await,
             AuthCommand::Logout => auth::logout().await,
         },
