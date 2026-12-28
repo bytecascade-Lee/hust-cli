@@ -107,7 +107,7 @@ pub async fn fetch_balance_with_site(
     jar: &mut CookieJar,
     one_site: &OneSite,
 ) -> Result<BalanceFetch, AppError> {
-    if let Some(token) = one_auth::access_token_cookie(jar) {
+    if let Some(token) = one_auth::access_token_cookie(jar, one_site.base_url()) {
         match fetch_balance_with_token(client, jar, one_site, &token).await {
             Ok(balance) => {
                 return Ok(BalanceFetch {

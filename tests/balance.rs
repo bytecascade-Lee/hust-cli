@@ -137,7 +137,7 @@ async fn refreshes_expired_access_token_and_retries() {
     assert!(fetched.refreshed_token);
     assert_eq!(fetched.balance.school_card.to_string(), "88.50");
     assert_eq!(
-        one_auth::access_token_cookie(&jar).as_deref(),
+        one_auth::access_token_cookie(&jar, &base).as_deref(),
         Some("tok-new")
     );
 
@@ -191,7 +191,7 @@ async fn missing_access_token_triggers_refresh_before_query() {
 
     assert!(fetched.refreshed_token);
     assert_eq!(
-        one_auth::access_token_cookie(&jar).as_deref(),
+        one_auth::access_token_cookie(&jar, &base).as_deref(),
         Some("tok-first")
     );
 }
