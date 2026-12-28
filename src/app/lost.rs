@@ -4,24 +4,15 @@ use std::path::Path;
 
 use jiff::civil::DateTime;
 
-use crate::app::open_store;
-use crate::auth::{session, store};
+use crate::app::session::Session;
 use crate::cli::lost::{LostArgs, LostCommand, LostStatusArg};
 use crate::error::AppError;
 use crate::output::{Hint, HintLevel, Table, Type};
 use crate::providers::hkwxy;
 use crate::providers::lost::{self, LostItem, LostKind, LostPage, LostScope, LostStatus};
-use crate::state::http::HttpClient;
 
 pub async fn run(args: LostArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
-    let credential_store = open_store();
-
-    let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
-        return Err(AppError::auth_required("未登录").with_hint("运行 hust auth login"));
-    };
-    let original_cookies = saved.cookies.clone();
-    let mut jar = saved.cookies;
-    let client = HttpClient::with_dump_dir(dump_dir)?;
+    let mut session = Session::open(dump_dir)?;
     let keyword = args.keyword.as_deref().map(str::trim).unwrap_or("");
     let status = match args.status {
         LostStatusArg::Active => LostStatus::Active,
@@ -34,14 +25,11 @@ pub async fn run(args: LostArgs, dump_dir: Option<&Path>) -> Result<Type, AppErr
     };
 
     let page = {
-        let mut site = hkwxy::site(&client, &mut jar);
+        let mut site = hkwxy::site(&session.http, &mut session.cookies);
         lost::fetch_page(&mut site, scope, keyword, args.page, args.size).await?
     };
 
-    if jar != original_cookies {
-        session::update_cookies(&credential_store, &jar).map_err(store::to_app_error)?;
-    }
-
+    session.finish()?;
     Ok(page_table(&page, title_prefix, show_type))
 }
 

@@ -32,11 +32,6 @@ pub fn xsrf_token(jar: &CookieJar, hubs_base_url: &str) -> Option<String> {
         .map(|cookie| cookie.value.clone())
 }
 
-/// 使用已保存的 CAS 会话建立 hubs 子系统会话
-pub async fn login(client: &HttpClient, jar: &mut CookieJar) -> Result<(), AppError> {
-    login_at(client, jar, HUBS_BASE_URL).await
-}
-
 pub async fn login_at(
     client: &HttpClient,
     jar: &mut CookieJar,

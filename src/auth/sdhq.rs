@@ -24,11 +24,6 @@ pub fn has_session_cookie(jar: &CookieJar, sdhq_base_url: &str) -> bool {
     jar.has_cookies_for_host(host)
 }
 
-/// 使用已保存的 CAS 会话建立 sdhq 子系统会话
-pub async fn login(client: &HttpClient, jar: &mut CookieJar) -> Result<(), AppError> {
-    login_at(client, jar, CAS_SERVICE_LOGIN_URL, SDHQ_BASE_URL).await
-}
-
 pub async fn login_at(
     client: &HttpClient,
     jar: &mut CookieJar,

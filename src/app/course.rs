@@ -4,34 +4,22 @@ use std::path::Path;
 
 use rust_decimal::Decimal;
 
-use crate::app::open_store;
-use crate::auth::{session, store};
+use crate::app::session::Session;
 use crate::cli::course::CourseArgs;
 use crate::error::AppError;
 use crate::output::{Hint, HintLevel, Table, Type};
 use crate::providers::smartcourse;
 use crate::providers::smartcourse::course::{self, CourseList};
-use crate::state::http::HttpClient;
 
 pub async fn run(args: CourseArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
-    let credential_store = open_store();
-
-    let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
-        return Err(AppError::auth_required("未登录").with_hint("运行 hust auth login"));
-    };
-    let original_cookies = saved.cookies.clone();
-    let mut jar = saved.cookies;
-    let client = HttpClient::with_dump_dir(dump_dir)?;
+    let mut session = Session::open(dump_dir)?;
 
     let list = {
-        let mut site = smartcourse::site(&client, &mut jar);
+        let mut site = smartcourse::site(&session.http, &mut session.cookies);
         course::fetch_study_courses(&mut site, args.semester.as_ref()).await?
     };
 
-    if jar != original_cookies {
-        session::update_cookies(&credential_store, &jar).map_err(store::to_app_error)?;
-    }
-
+    session.finish()?;
     Ok(courses_table(&list))
 }
 

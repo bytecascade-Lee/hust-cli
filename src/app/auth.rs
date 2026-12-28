@@ -8,6 +8,7 @@ use std::time::Duration;
 use uuid::Uuid;
 
 use super::open_store;
+use super::session as app_session;
 use crate::auth::{cas, one, session, store};
 use crate::cli::auth::{LoginArgs, QrArgs};
 use crate::common::time;
@@ -138,11 +139,7 @@ async fn wait_for_login(
 }
 
 pub async fn status(dump_dir: Option<&Path>) -> Result<Type, AppError> {
-    let credential_store = open_store();
-
-    let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
-        return Err(AppError::auth_required("未登录").with_hint("运行 hust auth login"));
-    };
+    let saved = app_session::require(&open_store())?;
 
     let client = HttpClient::with_dump_dir(dump_dir)?;
     let mut jar = saved.cookies.clone();

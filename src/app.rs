@@ -15,6 +15,7 @@ pub mod phone;
 pub mod register;
 pub mod schedule;
 pub mod seat;
+pub mod session;
 pub mod sport;
 
 use crate::auth::store::file::FileStore;

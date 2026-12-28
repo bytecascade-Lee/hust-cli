@@ -4,33 +4,21 @@ use std::path::Path;
 
 use jiff::civil::DateTime;
 
-use crate::app::open_store;
-use crate::auth::{session, store};
+use crate::app::session::Session;
 use crate::cli::bill::BillArgs;
 use crate::error::AppError;
 use crate::output::{Hint, HintLevel, Table, Type};
 use crate::providers::ecard::{self, Bill, BillPage};
-use crate::state::http::HttpClient;
 
 pub async fn run(args: BillArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
-    let credential_store = open_store();
-
-    let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
-        return Err(AppError::auth_required("未登录").with_hint("运行 hust auth login"));
-    };
-    let original_cookies = saved.cookies.clone();
-    let mut jar = saved.cookies;
-    let client = HttpClient::with_dump_dir(dump_dir)?;
+    let mut session = Session::open(dump_dir)?;
 
     let page = {
-        let mut site = ecard::site(&client, &mut jar);
+        let mut site = ecard::site(&session.http, &mut session.cookies);
         ecard::fetch_page(&mut site, args.page, args.size).await?
     };
 
-    if jar != original_cookies {
-        session::update_cookies(&credential_store, &jar).map_err(store::to_app_error)?;
-    }
-
+    session.finish()?;
     Ok(bill_table(&page, args.full))
 }
 

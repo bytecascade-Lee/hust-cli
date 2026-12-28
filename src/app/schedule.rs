@@ -4,25 +4,16 @@ use std::path::Path;
 
 use jiff::civil::Date;
 
-use crate::app::open_store;
-use crate::auth::{session, store};
+use crate::app::session::Session;
 use crate::cli::schedule::{ScheduleArgs, ScheduleCommand};
 use crate::common::time;
 use crate::error::AppError;
 use crate::output::{Hint, HintLevel, Table, Type};
 use crate::providers::hubs;
 use crate::providers::hubs::schedule::{self, Course, SemesterWeek, Weekday};
-use crate::state::http::HttpClient;
 
 pub async fn run(args: ScheduleArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
-    let credential_store = open_store();
-
-    let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
-        return Err(AppError::auth_required("未登录").with_hint("运行 hust auth login"));
-    };
-    let original_cookies = saved.cookies.clone();
-    let mut jar = saved.cookies;
-    let client = HttpClient::with_dump_dir(dump_dir)?;
+    let mut session = Session::open(dump_dir)?;
 
     let ScheduleArgs {
         semester,
@@ -31,7 +22,7 @@ pub async fn run(args: ScheduleArgs, dump_dir: Option<&Path>) -> Result<Type, Ap
     } = args;
 
     let output = {
-        let mut site = hubs::site(&client, &mut jar);
+        let mut site = hubs::site(&session.http, &mut session.cookies);
         match command {
             None => {
                 let date = date.unwrap_or_else(time::today);
@@ -73,10 +64,7 @@ pub async fn run(args: ScheduleArgs, dump_dir: Option<&Path>) -> Result<Type, Ap
         }
     };
 
-    if jar != original_cookies {
-        session::update_cookies(&credential_store, &jar).map_err(store::to_app_error)?;
-    }
-
+    session.finish()?;
     Ok(output)
 }
 
