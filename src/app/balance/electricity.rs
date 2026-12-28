@@ -43,7 +43,9 @@ async fn query(client: &HttpClient, jar: &mut CookieJar) -> Result<Type, AppErro
 
 /// 读取电费配置；未配置时返回 `None`
 pub(super) fn load_optional_electricity_config() -> Result<Option<ElectricityConfig>, AppError> {
-    Ok(config::load_config(app_paths::config_dir())?.balance.electricity)
+    Ok(config::load_config(app_paths::config_dir())?
+        .balance
+        .electricity)
 }
 
 fn load_electricity_config() -> Result<ElectricityConfig, AppError> {

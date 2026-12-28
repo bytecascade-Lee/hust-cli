@@ -7,5 +7,8 @@ pub(crate) fn text_or_dash(value: Option<&str>) -> String {
 
 /// 缺失或空字符串显示为 `-`
 pub(crate) fn non_empty_or_dash(value: Option<&str>) -> String {
-    value.filter(|text| !text.is_empty()).unwrap_or("-").to_owned()
+    value
+        .filter(|text| !text.is_empty())
+        .unwrap_or("-")
+        .to_owned()
 }
