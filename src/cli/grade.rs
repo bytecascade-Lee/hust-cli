@@ -22,7 +22,7 @@ pub enum GradeCommand {
 
 #[derive(Debug, Args)]
 pub struct SemesterGradeArgs {
-    /// 学年起始年份（例如 2026），缺省为当前学年
+    /// 学年起始年份（例如 2001），缺省为当前学年
     #[arg(long, value_name = "YEAR")]
     pub year: Option<u16>,
 
@@ -33,7 +33,7 @@ pub struct SemesterGradeArgs {
 
 #[derive(Debug, Args)]
 pub struct YearGradeArgs {
-    /// 学年起始年份（例如 2026），缺省为当前学年
+    /// 学年起始年份（例如 2001），缺省为当前学年
     #[arg(long, value_name = "YEAR")]
     pub year: Option<u16>,
 }

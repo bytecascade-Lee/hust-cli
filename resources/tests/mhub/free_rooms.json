@@ -1,6 +1,6 @@
 {
   "buildingText": "D091",
-  "str": "2026秋季学期- 张三(U000000001)",
+  "str": "2001秋季学期- 张三(U000000001)",
   "dataList": [
     {
       "key1": "3bf2139762e938f09eaa0e3b01030c70",
@@ -621,6 +621,6 @@
   ],
   "buildingCode": "D091",
   "jxlbh": "D091",
-  "borrowDate": "2026-12-27",
+  "borrowDate": "2001-12-27",
   "building": "D091"
 }

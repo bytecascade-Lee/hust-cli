@@ -254,8 +254,8 @@ mod tests {
     fn renders_table_with_index_column_and_separator() {
         let table = Table::new("考试安排", ["课程", "时间"])
             .index(1)
-            .row(["高等数学", "2026-05-30 上午"])
-            .row(["大学物理", "2026-06-02 下午"]);
+            .row(["高等数学", "2001-05-30 上午"])
+            .row(["大学物理", "2001-06-02 下午"]);
         let text = table.human(&Theme::NoColor, 80);
         assert!(text.contains("考试安排"), "{text}");
         assert!(text.contains("序号 │ 课程"), "{text}");
@@ -265,7 +265,7 @@ mod tests {
 
     #[test]
     fn table_title_is_centered_above_table_with_blank_line() {
-        let table = Table::new("考试安排", ["课程", "时间"]).row(["高等数学", "2026-05-30 上午"]);
+        let table = Table::new("考试安排", ["课程", "时间"]).row(["高等数学", "2001-05-30 上午"]);
         let text = table.human(&Theme::NoColor, 80);
         let mut lines = text.lines();
         let title = lines.next().unwrap();
@@ -275,12 +275,12 @@ mod tests {
 
     #[test]
     fn table_without_index_has_no_divider() {
-        let table = Table::new("学期", ["代码", "名称"]).row(["20252", "第二学期"]);
+        let table = Table::new("学期", ["代码", "名称"]).row(["20002", "第二学期"]);
         let text = table.human(&Theme::NoColor, 80);
         assert!(!text.contains('│'), "{text}");
         assert!(text.contains("代码"), "{text}");
         assert!(text.contains("名称"), "{text}");
-        assert!(text.contains("20252"), "{text}");
+        assert!(text.contains("20002"), "{text}");
     }
 
     #[test]

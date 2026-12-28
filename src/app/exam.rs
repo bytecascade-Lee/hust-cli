@@ -107,14 +107,14 @@ mod tests {
         Exam {
             course_name: "高等数学".to_owned(),
             exam_date: ExamDate {
-                date: Date::new(2026, 5, 30).expect("构造日期"),
+                date: Date::new(2001, 5, 30).expect("构造日期"),
                 period: Some(ExamPeriod::Morning),
             },
             classroom: Some("示例楼101".to_owned()),
             exam_type: ExamType::Normal,
             department: Some("数学与统计学院".to_owned()),
-            semester_name: Some("2025-2026学年第2学期".to_owned()),
-            semester_code: "20252".parse().expect("构造学期代码"),
+            semester_name: Some("2000-2001学年第2学期".to_owned()),
+            semester_code: "20002".parse().expect("构造学期代码"),
             student_id: Some("U000000001".to_owned()),
             student_name: Some("张三".to_owned()),
         }
@@ -122,7 +122,7 @@ mod tests {
 
     #[test]
     fn formats_empty_exam_list_as_hint() {
-        let semester: SemesterCode = "20252".parse().expect("构造学期代码");
+        let semester: SemesterCode = "20002".parse().expect("构造学期代码");
         let output = exams_table(&[], &semester);
         let text = output.human(&Theme::NoColor, 80);
         assert!(text.contains("未查询到考试安排"), "{text}");
@@ -130,12 +130,12 @@ mod tests {
 
     #[test]
     fn formats_exam_table_details() {
-        let semester: SemesterCode = "20252".parse().expect("构造学期代码");
+        let semester: SemesterCode = "20002".parse().expect("构造学期代码");
         let output = exams_table(&[sample_exam()], &semester);
         let text = output.human(&Theme::NoColor, 100);
-        assert!(text.contains("考试安排 · 学期 20252 · 共 1 场"), "{text}");
+        assert!(text.contains("考试安排 · 学期 20002 · 共 1 场"), "{text}");
         assert!(text.contains("高等数学"), "{text}");
-        assert!(text.contains("2026-05-30 上午"), "{text}");
+        assert!(text.contains("2001-05-30 上午"), "{text}");
         assert!(text.contains("示例楼101"), "{text}");
         assert!(text.contains("正常考试"), "{text}");
         assert!(text.contains("数学与统计学院"), "{text}");
