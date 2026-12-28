@@ -79,11 +79,11 @@ mod tests {
 
     fn sample_registration() -> Registration {
         Registration {
-            term: "2026年秋季".to_owned(),
-            class_name: Some("示例专业202502班".to_owned()),
+            term: "2001年秋季".to_owned(),
+            class_name: Some("示例专业200002班".to_owned()),
             status: "已注册".to_owned(),
             registered_at: Some(
-                jiff::civil::DateTime::from_str("2026-10-08T08:52:14").expect("解析注册时间"),
+                jiff::civil::DateTime::from_str("2001-10-08T00:00:00").expect("解析注册时间"),
             ),
         }
     }
@@ -92,10 +92,10 @@ mod tests {
     fn formats_registration_table() {
         let text = registration_table(&[sample_registration()]).human(&Theme::NoColor, 100);
         assert!(text.contains("学期注册"), "{text}");
-        assert!(text.contains("2026年秋季"), "{text}");
-        assert!(text.contains("示例专业202502班"), "{text}");
+        assert!(text.contains("2001年秋季"), "{text}");
+        assert!(text.contains("示例专业200002班"), "{text}");
         assert!(text.contains("已注册"), "{text}");
-        assert!(text.contains("2026-10-08 08:52:14"), "{text}");
+        assert!(text.contains("2001-10-08 00:00:00"), "{text}");
     }
 
     #[test]

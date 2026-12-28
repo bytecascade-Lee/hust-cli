@@ -311,7 +311,7 @@ mod tests {
 
         jar.ingest_set_cookie_at(
             &cas,
-            "TGC=new; Path=/; Expires=Wed, 21 Oct 2015 07:28:00 GMT",
+            "TGC=new; Path=/; Expires=Mon, 01 Jan 2001 00:00:00 GMT",
             base,
         );
         assert!(

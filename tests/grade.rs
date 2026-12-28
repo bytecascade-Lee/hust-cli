@@ -51,7 +51,7 @@ async fn queries_semester_grade_html() {
     mount_mhub_login(&server, "session-1").await;
     Mock::given(method("GET"))
         .and(path("/CjcxController/fianCjInfo"))
-        .and(query_param("xn", "2026"))
+        .and(query_param("xn", "2001"))
         .and(query_param("xq", "1"))
         .respond_with(
             ResponseTemplate::new(200).set_body_string(fixture("mhub/grade_semester.html")),
@@ -62,11 +62,11 @@ async fn queries_semester_grade_html() {
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
     let mut site = mhub::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
-    let grade = grade::query_semester_grade(&mut site, 2026, SemesterTerm::First)
+    let grade = grade::query_semester_grade(&mut site, 2001, SemesterTerm::First)
         .await
         .expect("查询学期成绩");
 
-    assert_eq!(grade.year.to_string(), "2026 ～ 2027");
+    assert_eq!(grade.year.to_string(), "2001 ～ 2002");
     assert_eq!(grade.courses.len(), 2);
     assert_eq!(grade.courses[0].name, "测试课程甲");
     assert_eq!(grade.courses[0].gpa, Some(decimal("4.5")));
@@ -85,7 +85,7 @@ async fn queries_year_grade_across_both_terms() {
 
     Mock::given(method("GET"))
         .and(path("/CjcxController/fianCjInfo"))
-        .and(query_param("xn", "2025"))
+        .and(query_param("xn", "2000"))
         .and(query_param("xq", "1"))
         .respond_with(
             ResponseTemplate::new(200).set_body_string(fixture("mhub/grade_semester.html")),
@@ -94,7 +94,7 @@ async fn queries_year_grade_across_both_terms() {
         .await;
     Mock::given(method("GET"))
         .and(path("/CjcxController/fianCjInfo"))
-        .and(query_param("xn", "2025"))
+        .and(query_param("xn", "2000"))
         .and(query_param("xq", "2"))
         .respond_with(
             ResponseTemplate::new(200).set_body_string(fixture("mhub/grade_semester_empty.html")),
@@ -105,11 +105,11 @@ async fn queries_year_grade_across_both_terms() {
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
     let mut site = mhub::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
-    let grade = grade::query_year_grade(&mut site, 2025)
+    let grade = grade::query_year_grade(&mut site, 2000)
         .await
         .expect("查询学年成绩");
 
-    assert_eq!(grade.year.to_string(), "2025 ～ 2026");
+    assert_eq!(grade.year.to_string(), "2000 ～ 2001");
     assert_eq!(grade.semesters.len(), 2);
     assert_eq!(grade.semesters[0].term, SemesterTerm::First);
     assert_eq!(grade.semesters[1].term, SemesterTerm::Second);
@@ -160,7 +160,7 @@ async fn queries_all_grades_with_course_details() {
         .await;
     Mock::given(method("GET"))
         .and(path("/CjcxController/fianCjInfo"))
-        .and(query_param("xn", "2025"))
+        .and(query_param("xn", "2000"))
         .and(query_param("xq", "1"))
         .respond_with(
             ResponseTemplate::new(200).set_body_string(fixture("mhub/grade_semester.html")),
@@ -169,7 +169,7 @@ async fn queries_all_grades_with_course_details() {
         .await;
     Mock::given(method("GET"))
         .and(path("/CjcxController/fianCjInfo"))
-        .and(query_param("xn", "2025"))
+        .and(query_param("xn", "2000"))
         .and(query_param("xq", "2"))
         .respond_with(
             ResponseTemplate::new(200).set_body_string(fixture("mhub/grade_semester_empty.html")),

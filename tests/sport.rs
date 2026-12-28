@@ -106,10 +106,10 @@ async fn fetches_current_sport_report_after_cas_login() {
         .expect("查询体测成绩");
     drop(site);
 
-    assert_eq!(report.semester_name, "2026-2027学年第一学期");
+    assert_eq!(report.semester_name, "2001-2002学年第一学期");
     assert_eq!(
         report.semester_id.as_ref().map(SemesterId::as_str),
-        Some("2026")
+        Some("2001")
     );
     assert_eq!(report.semesters.len(), 3);
     assert_eq!(report.status.as_deref(), Some("正常"));
@@ -143,7 +143,7 @@ async fn fetches_requested_semester() {
     mount_sport_login(&server, "pft-session").await;
     Mock::given(method("GET"))
         .and(path("/pft/app/resultList"))
-        .and(query_param("periodId", "20252"))
+        .and(query_param("periodId", "20002"))
         .and(header_regex("cookie", "JSESSIONID=pft-session"))
         .respond_with(
             ResponseTemplate::new(200).set_body_string(fixture("petyxy/result_history.html")),
@@ -155,15 +155,15 @@ async fn fetches_requested_semester() {
     let mut jar = CookieJar::new();
     let cas_login_url = format!("{base}/cas/login");
     let mut site = petyxy::site_with(&client, &mut jar, &base, &cas_login_url);
-    let semester: SemesterId = "20252".parse().expect("解析体测学期编号");
+    let semester: SemesterId = "20002".parse().expect("解析体测学期编号");
 
     let report = petyxy::fetch_report(&mut site, Some(&semester))
         .await
         .expect("查询指定学期体测成绩");
-    assert_eq!(report.semester_name, "2025-2026学年第二学期");
+    assert_eq!(report.semester_name, "2000-2001学年第二学期");
     assert_eq!(
         report.semester_id.as_ref().map(SemesterId::as_str),
-        Some("20252")
+        Some("20002")
     );
     assert_eq!(report.status.as_deref(), Some("缺项"));
     assert_eq!(report.total.as_deref(), Some("暂无"));

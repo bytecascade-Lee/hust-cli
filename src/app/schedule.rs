@@ -180,9 +180,9 @@ mod tests {
 
     #[test]
     fn formats_daily_schedule() {
-        let date = Date::new(2026, 12, 21).expect("构造日期");
+        let date = Date::new(2001, 12, 21).expect("构造日期");
         let text = daily_table(&[sample_course(Weekday::Monday)], date).human(&Theme::NoColor, 100);
-        assert!(text.contains("课表 · 2026-12-21"), "{text}");
+        assert!(text.contains("课表 · 2001-12-21"), "{text}");
         assert!(text.contains("1-2"), "{text}");
         assert!(text.contains("高等数学"), "{text}");
         assert!(text.contains("张三"), "{text}");
@@ -190,9 +190,9 @@ mod tests {
 
     #[test]
     fn formats_empty_daily_schedule() {
-        let date = Date::new(2026, 12, 21).expect("构造日期");
+        let date = Date::new(2001, 12, 21).expect("构造日期");
         let text = daily_table(&[], date).human(&Theme::NoColor, 100);
-        assert!(text.contains("2026-12-21 无课程安排。"), "{text}");
+        assert!(text.contains("2001-12-21 无课程安排。"), "{text}");
     }
 
     #[test]
@@ -209,8 +209,8 @@ mod tests {
     fn formats_semester_schedule() {
         let week = SemesterWeek {
             week: 1,
-            start_date: Date::new(2026, 9, 1).expect("构造日期"),
-            end_date: Date::new(2026, 9, 7).expect("构造日期"),
+            start_date: Date::new(2001, 9, 1).expect("构造日期"),
+            end_date: Date::new(2001, 9, 7).expect("构造日期"),
             monday: vec![DaySchedule {
                 course_name: "高等数学".to_owned(),
                 section: "1-2".to_owned(),
@@ -226,7 +226,7 @@ mod tests {
         let text = semester_table(&[week]).human(&Theme::NoColor, 120);
         assert!(text.contains("学期课表"), "{text}");
         assert!(text.contains("第 1 周"), "{text}");
-        assert!(text.contains("2026-09-01 ~ 2026-09-07"), "{text}");
+        assert!(text.contains("2001-09-01 ~ 2001-09-07"), "{text}");
         assert!(text.contains("周一"), "{text}");
         assert!(text.contains("高等数学"), "{text}");
     }

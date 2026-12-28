@@ -132,7 +132,7 @@ mod tests {
         let store = FileStore::new(&dir);
         let old = r#"{
             "version": 1,
-            "saved_at": "2026-12-20T17:59:14.563Z",
+            "saved_at": "2001-12-20T00:00:00.000Z",
             "cookies": {"cookies": []}
         }"#;
         store.set(SESSION_KEY, old).expect("写入旧版会话");

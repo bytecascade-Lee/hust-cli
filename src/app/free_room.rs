@@ -157,11 +157,11 @@ mod tests {
 
     #[test]
     fn formats_free_rooms_table() {
-        let date = Date::new(2026, 12, 27).expect("构造日期");
+        let date = Date::new(2001, 12, 27).expect("构造日期");
         let text =
             free_rooms_table(&[sample_room()], date, "D091", 1, 2).human(&Theme::NoColor, 100);
         assert!(
-            text.contains("空闲教室 · D091 · 2026-12-27 · 第 1-2 节 · 共 1 间"),
+            text.contains("空闲教室 · D091 · 2001-12-27 · 第 1-2 节 · 共 1 间"),
             "{text}"
         );
         assert!(text.contains("A201教室"), "{text}");
@@ -172,10 +172,10 @@ mod tests {
 
     #[test]
     fn formats_empty_free_rooms_as_hint() {
-        let date = Date::new(2026, 12, 27).expect("构造日期");
+        let date = Date::new(2001, 12, 27).expect("构造日期");
         let text = free_rooms_table(&[], date, "D091", 1, 2).human(&Theme::NoColor, 100);
         assert!(
-            text.contains("2026-12-27 第 1-2 节未查询到空闲教室。"),
+            text.contains("2001-12-27 第 1-2 节未查询到空闲教室。"),
             "{text}"
         );
     }

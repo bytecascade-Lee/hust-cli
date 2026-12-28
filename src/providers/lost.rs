@@ -266,7 +266,7 @@ mod tests {
     #[test]
     fn parses_items_and_optional_time() {
         let raw: RawLostPage = serde_json::from_str(
-            r#"{"pageNum":1,"total":1,"pages":1,"list":[{"LOST_GOODS_NAME":"示例物品","LOST_LOCATION":"示例地点","LOST_TIME":"2026-01-01 00:00","CONTACT_INFORMATION":"","LOST_GOODS_REMARK":"示例备注","LOST_STATUS":"0","LOST_INFO_TYPE":"0"}]}"#,
+            r#"{"pageNum":1,"total":1,"pages":1,"list":[{"LOST_GOODS_NAME":"示例物品","LOST_LOCATION":"示例地点","LOST_TIME":"2001-01-01 00:00","CONTACT_INFORMATION":"","LOST_GOODS_REMARK":"示例备注","LOST_STATUS":"0","LOST_INFO_TYPE":"0"}]}"#,
         )
         .expect("解析失物招领响应");
         let page = parse_page(raw).expect("解析失物招领结果");
@@ -278,7 +278,7 @@ mod tests {
         assert_eq!(page.items[0].contact, None);
         assert_eq!(
             page.items[0].time.expect("时间").to_string(),
-            "2026-01-01T00:00:00"
+            "2001-01-01T00:00:00"
         );
     }
 

@@ -203,7 +203,7 @@ mod tests {
         let plan = NetPlan {
             plan: Some("流量计费套餐".to_owned()),
             balance: Some(Amount::from_str("0.01").expect("金额")),
-            expires_on: Some(crate::common::time::parse_date("2026-12-31").expect("日期")),
+            expires_on: Some(crate::common::time::parse_date("2001-12-31").expect("日期")),
             usages: vec![
                 hkwxy::NetUsage {
                     name: "免费流量".to_owned(),
@@ -224,7 +224,7 @@ mod tests {
         assert!(human.contains("余额 · 网费"), "human: {human}");
         assert!(human.contains("流量计费套餐"), "human: {human}");
         assert!(human.contains("0.01 元"), "human: {human}");
-        assert!(human.contains("2026-12-31"), "human: {human}");
+        assert!(human.contains("2001-12-31"), "human: {human}");
         assert!(human.contains("免费流量"), "human: {human}");
         assert!(
             human.contains("已用 17.56G，剩余 2.44G / 共 20.00G"),

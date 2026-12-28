@@ -303,7 +303,7 @@ mod tests {
             <div class="panel-card-header"><p class="title-box text-bold">我的套餐</p></div>
             <div class="panel-card-header"><p class="title-box">套餐</p><p class="title-box ">流量计费套餐</p></div>
             <div class="panel-card-header"><p class="title-box">余额</p><p class="title-box ">0.01</p></div>
-            <div class="panel-card-header"><p class="title-box">到期时间</p><p class="title-box "> 2026-12-31 </p></div>
+            <div class="panel-card-header"><p class="title-box">到期时间</p><p class="title-box "> 2001-12-31 </p></div>
         </div>
         <div class="main-panel-card">
             <div class="panel-card-header"><p class="title-box text-bold">流量使用情况</p></div>
@@ -321,7 +321,7 @@ mod tests {
         let plan = parse_plan(PAGE_HTML).expect("解析套餐");
         assert_eq!(plan.plan.as_deref(), Some("流量计费套餐"));
         assert_eq!(plan.balance.expect("余额").to_string(), "0.01");
-        assert_eq!(plan.expires_on.expect("到期时间").to_string(), "2026-12-31");
+        assert_eq!(plan.expires_on.expect("到期时间").to_string(), "2001-12-31");
         assert_eq!(plan.usages.len(), 3);
 
         let free = &plan.usages[0];

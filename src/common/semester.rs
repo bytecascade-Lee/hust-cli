@@ -40,9 +40,9 @@ mod tests {
 
     #[test]
     fn parses_semester_code() {
-        let code: SemesterCode = " 20252 ".parse().expect("解析学期代码");
-        assert_eq!(code.as_str(), "20252");
-        assert_eq!(code.to_string(), "20252");
+        let code: SemesterCode = " 20002 ".parse().expect("解析学期代码");
+        assert_eq!(code.as_str(), "20002");
+        assert_eq!(code.to_string(), "20002");
         assert!("   ".parse::<SemesterCode>().is_err());
     }
 }

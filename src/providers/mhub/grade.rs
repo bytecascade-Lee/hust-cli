@@ -14,7 +14,7 @@ use crate::providers::site::{AuthFailurePolicy, SiteClient};
 const SEMESTER_GRADE_PATH: &str = "/CjcxController/fianCjInfo";
 const ALL_GRADES_PATH: &str = "/CjcxController/lncjcx";
 
-/// 学年（如 `2026 ～ 2027`）
+/// 学年（如 `2001 ～ 2002`）
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AcademicYear {
     pub start: u16,
@@ -676,10 +676,10 @@ mod tests {
         </table>
         "#;
         let grade =
-            parse_semester_grade_html(html, AcademicYear::from_start(2026), SemesterTerm::First)
+            parse_semester_grade_html(html, AcademicYear::from_start(2001), SemesterTerm::First)
                 .expect("解析学期成绩");
 
-        assert_eq!(grade.year.to_string(), "2026 ～ 2027");
+        assert_eq!(grade.year.to_string(), "2001 ～ 2002");
         assert_eq!(grade.term, SemesterTerm::First);
         assert_eq!(grade.courses.len(), 2);
         assert_eq!(grade.courses[0].name, "测试课程甲");
@@ -696,7 +696,7 @@ mod tests {
         <table>
           <thead><tr><th>学年</th><th>学期</th><th>学期加权</th><th>必修学分</th><th>学年加权</th></tr></thead>
           <tbody>
-            <tr><td rowspan="2">2026 ～ 2027</td><td>第一学期</td><td>85.00</td><td>5.00</td><td rowspan="2">85.00</td></tr>
+            <tr><td rowspan="2">2001 ～ 2002</td><td>第一学期</td><td>85.00</td><td>5.00</td><td rowspan="2">85.00</td></tr>
             <tr><td>第二学期</td><td>0</td><td>0</td></tr>
             <tr><td colspan="2">总加权成绩</td><td colspan="3">85.00</td></tr>
             <tr><td colspan="2">必修课总学分</td><td colspan="3">5.00</td></tr>
@@ -709,7 +709,7 @@ mod tests {
         recalculate_all_gpas(&mut all);
 
         assert_eq!(all.years.len(), 1);
-        assert_eq!(all.years[0].year.to_string(), "2026 ～ 2027");
+        assert_eq!(all.years[0].year.to_string(), "2001 ～ 2002");
         assert_eq!(all.years[0].semesters.len(), 2);
         assert_eq!(all.years[0].year_weighted_avg, Some(decimal("85.00")));
         assert_eq!(all.total_weighted_avg, Some(decimal("85.00")));
@@ -721,21 +721,21 @@ mod tests {
     #[test]
     fn derives_current_term_from_month() {
         let term = |month| {
-            let date = Date::new(2026, month, 15).expect("构造日期");
+            let date = Date::new(2001, month, 15).expect("构造日期");
             current_term(date)
         };
-        assert_eq!(term(12), (2026, SemesterTerm::First));
-        assert_eq!(term(9), (2026, SemesterTerm::First));
-        assert_eq!(term(6), (2025, SemesterTerm::Second));
-        assert_eq!(term(2), (2025, SemesterTerm::Second));
-        assert_eq!(term(1), (2025, SemesterTerm::First));
+        assert_eq!(term(12), (2001, SemesterTerm::First));
+        assert_eq!(term(9), (2001, SemesterTerm::First));
+        assert_eq!(term(6), (2000, SemesterTerm::Second));
+        assert_eq!(term(2), (2000, SemesterTerm::Second));
+        assert_eq!(term(1), (2000, SemesterTerm::First));
     }
 
     #[test]
     fn parses_academic_year() {
         assert_eq!(
-            AcademicYear::parse("2026 ～ 2027"),
-            Some(AcademicYear::from_start(2026))
+            AcademicYear::parse("2001 ～ 2002"),
+            Some(AcademicYear::from_start(2001))
         );
         assert_eq!(AcademicYear::parse("无"), None);
     }

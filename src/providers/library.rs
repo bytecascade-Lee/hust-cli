@@ -318,7 +318,7 @@ mod tests {
     #[test]
     fn parses_current_books_and_optional_dates() {
         let raw: LibraryResponse<RawCurrentResult> = serde_json::from_str(
-            r#"{"code":200,"result":{"borrowBookList":[{"title":"示例图书","callNo":"TP1","libraryLocation":"示例馆","borrowTime":"2026-12-27","shouldReturnTime":"2027-03-02","returnTime":"","renewCount":1}],"borrowLimitCount":20}}"#,
+            r#"{"code":200,"result":{"borrowBookList":[{"title":"示例图书","callNo":"TP1","libraryLocation":"示例馆","borrowTime":"2001-12-27","shouldReturnTime":"2002-03-02","returnTime":"","renewCount":1}],"borrowLimitCount":20}}"#,
         )
         .expect("解析当前借阅");
         let current = parse_current_response(raw).expect("解析当前借阅结果");
@@ -330,7 +330,7 @@ mod tests {
                 .borrow_date
                 .map(|d| d.to_string())
                 .as_deref(),
-            Some("2026-12-27")
+            Some("2001-12-27")
         );
         assert_eq!(current.books[0].return_date, None);
     }

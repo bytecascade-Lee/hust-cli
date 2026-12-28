@@ -89,7 +89,7 @@ async fn fetches_missing_items_after_cas_login() {
     assert_eq!(page.items[0].name, "示例物品甲");
     assert_eq!(
         page.items[0].time.expect("时间").to_string(),
-        "2026-01-01T00:00:00"
+        "2001-01-01T00:00:00"
     );
     assert!(hust_cli_rs::auth::hkwxy::has_session_cookie(&jar, &base));
 }

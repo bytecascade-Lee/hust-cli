@@ -79,7 +79,7 @@ async fn lists_buildings_and_queries_free_rooms() {
 
     Mock::given(method("GET"))
         .and(path("/kxjsController/selectFreeRoom"))
-        .and(query_param("sj", "2026-12-27"))
+        .and(query_param("sj", "2001-12-27"))
         .and(query_param("jxlbh", "D091"))
         .and(query_param("qsjcp", "1"))
         .and(query_param("jsjcp", "2"))
@@ -110,7 +110,7 @@ async fn lists_buildings_and_queries_free_rooms() {
 
     let rooms = free_room::fetch_free_rooms(
         &mut site,
-        Date::new(2026, 12, 27).expect("构造日期"),
+        Date::new(2001, 12, 27).expect("构造日期"),
         "D091",
         1,
         2,
@@ -151,7 +151,7 @@ async fn relogs_in_when_free_room_api_returns_empty_response() {
 
     let rooms = free_room::fetch_free_rooms(
         &mut site,
-        Date::new(2026, 12, 27).expect("构造日期"),
+        Date::new(2001, 12, 27).expect("构造日期"),
         "D091",
         1,
         2,
@@ -180,7 +180,7 @@ async fn free_room_login_failure_returns_auth_required() {
     let mut site = mhub::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
     let err = free_room::fetch_free_rooms(
         &mut site,
-        Date::new(2026, 12, 27).expect("构造日期"),
+        Date::new(2001, 12, 27).expect("构造日期"),
         "D091",
         1,
         2,

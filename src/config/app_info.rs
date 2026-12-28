@@ -92,8 +92,8 @@ mod tests {
             "commit_count": 42,
             "commit_hash": "0123456789abcdef0123456789abcdef01234567",
             "abbreviated_hash": "0123456",
-            "commit_time": "2026-12-22T01:02:03.000Z",
-            "build_time": "2026-12-22T04:05:06.000Z"
+            "commit_time": "2001-12-22T00:00:00.000Z",
+            "build_time": "2001-12-22T00:00:00.000Z"
         }"#;
         let info: BuildInfo = serde_json::from_str(raw).expect("解析构建信息");
         assert_eq!(info.ref_name, "develop");
@@ -101,11 +101,11 @@ mod tests {
         assert_eq!(info.abbreviated_hash, "0123456");
         assert_eq!(
             crate::common::time::ISO8601(&info.commit_time).to_string(),
-            "2026-12-22T01:02:03.000Z"
+            "2001-12-22T00:00:00.000Z"
         );
         assert_eq!(
             crate::common::time::ISO8601(&info.build_time).to_string(),
-            "2026-12-22T04:05:06.000Z"
+            "2001-12-22T00:00:00.000Z"
         );
     }
 

@@ -227,33 +227,33 @@ mod tests {
 
     #[test]
     fn parses_exam_dates() {
-        let am = parse_exam_date("2026-05-30 AM").expect("解析上午考试");
-        assert_eq!(am.date.to_string(), "2026-05-30");
+        let am = parse_exam_date("2001-05-30 AM").expect("解析上午考试");
+        assert_eq!(am.date.to_string(), "2001-05-30");
         assert_eq!(am.period, Some(ExamPeriod::Morning));
-        assert_eq!(am.to_string(), "2026-05-30 上午");
+        assert_eq!(am.to_string(), "2001-05-30 上午");
 
-        let evening = parse_exam_date("2026-11-01 晚上").expect("解析晚上考试");
+        let evening = parse_exam_date("2001-11-01 晚上").expect("解析晚上考试");
         assert_eq!(evening.period, Some(ExamPeriod::Evening));
-        assert_eq!(evening.to_string(), "2026-11-01 晚上");
+        assert_eq!(evening.to_string(), "2001-11-01 晚上");
 
-        let plain = parse_exam_date("2026-11-14 ").expect("解析无时段考试");
+        let plain = parse_exam_date("2001-11-14 ").expect("解析无时段考试");
         assert_eq!(plain.period, None);
-        assert_eq!(plain.to_string(), "2026-11-14");
+        assert_eq!(plain.to_string(), "2001-11-14");
 
-        assert!(parse_exam_date("2026-05-30 14:00").is_err());
-        assert!(parse_exam_date("2026/05/30").is_err());
+        assert!(parse_exam_date("2001-05-30 14:00").is_err());
+        assert!(parse_exam_date("2001/05/30").is_err());
     }
 
     #[test]
     fn deserializes_exam_payload() {
         let payload = r#"{
-            "KSRQ": "2026-05-30 AM",
+            "KSRQ": "2001-05-30 AM",
             "SCHEDULEID": "1",
-            "XQMC": "2025-2026学年第2学期",
+            "XQMC": "2000-2001学年第2学期",
             "SFID": "U000000001",
             "DWMC": "示例学院",
             "KCMC": "高等数学",
-            "XQH": "20252",
+            "XQH": "20002",
             "XM": "张三",
             "KSLX": "1",
             "JSMC": "示例楼101",
@@ -261,26 +261,26 @@ mod tests {
         }"#;
         let exam: Exam = serde_json::from_str(payload).expect("反序列化考试");
         assert_eq!(exam.course_name, "高等数学");
-        assert_eq!(exam.exam_date.to_string(), "2026-05-30 上午");
+        assert_eq!(exam.exam_date.to_string(), "2001-05-30 上午");
         assert_eq!(exam.exam_type, ExamType::Normal);
-        assert_eq!(exam.semester_code.as_str(), "20252");
+        assert_eq!(exam.semester_code.as_str(), "20002");
         assert_eq!(exam.classroom.as_deref(), Some("示例楼101"));
     }
 
     #[test]
     fn deserializes_semester_list() {
         let payload = r#"[{
-            "XQMC": "2025-2026学年第2学期",
-            "QSRQ": "2026-02-17",
+            "XQMC": "2000-2001学年第2学期",
+            "QSRQ": "2001-02-17",
             "JDXQMC": "25-26-2",
-            "JSRQ": "2026-06-28",
-            "XQH": "20252"
+            "JSRQ": "2001-06-28",
+            "XQH": "20002"
         }]"#;
         let semesters: Vec<Semester> = serde_json::from_str(payload).expect("反序列化学期");
         assert_eq!(semesters.len(), 1);
-        assert_eq!(semesters[0].code.as_str(), "20252");
-        assert_eq!(semesters[0].start_date.to_string(), "2026-02-17");
-        assert_eq!(semesters[0].end_date.to_string(), "2026-06-28");
+        assert_eq!(semesters[0].code.as_str(), "20002");
+        assert_eq!(semesters[0].start_date.to_string(), "2001-02-17");
+        assert_eq!(semesters[0].end_date.to_string(), "2001-06-28");
     }
 
     #[test]

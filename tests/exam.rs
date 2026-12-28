@@ -88,7 +88,7 @@ async fn logs_in_and_queries_current_semester_and_exams() {
             "pageSize": 100,
             "kslx": "1",
             "kcmc": "高等数学",
-            "xqh": "20252"
+            "xqh": "20002"
         })))
         .respond_with(ResponseTemplate::new(200).set_body_string(fixture("mhub/exam_list.json")))
         .mount(&server)
@@ -102,10 +102,10 @@ async fn logs_in_and_queries_current_semester_and_exams() {
     let semester = exam::fetch_current_semester(&mut site)
         .await
         .expect("查询当前学期");
-    assert_eq!(semester.code.as_str(), "20252");
-    assert_eq!(semester.name, "2025-2026学年第2学期");
-    assert_eq!(semester.start_date.to_string(), "2026-02-17");
-    assert_eq!(semester.end_date.to_string(), "2026-06-28");
+    assert_eq!(semester.code.as_str(), "20002");
+    assert_eq!(semester.name, "2000-2001学年第2学期");
+    assert_eq!(semester.start_date.to_string(), "2001-02-17");
+    assert_eq!(semester.end_date.to_string(), "2001-06-28");
 
     let code: SemesterCode = semester.code.clone();
     let exams = exam::query_exams(&mut site, &code, Some("高等数学"), ExamType::Normal)
@@ -113,7 +113,7 @@ async fn logs_in_and_queries_current_semester_and_exams() {
         .expect("查询考试");
     assert_eq!(exams.len(), 1);
     assert_eq!(exams[0].course_name, "高等数学");
-    assert_eq!(exams[0].exam_date.to_string(), "2026-05-30 上午");
+    assert_eq!(exams[0].exam_date.to_string(), "2001-05-30 上午");
     assert_eq!(exams[0].classroom.as_deref(), Some("示例楼101"));
     assert_eq!(exams[0].exam_type, ExamType::Normal);
 }
@@ -152,7 +152,7 @@ async fn relogs_in_when_api_returns_login_html() {
         .expect("重新登录后查询学期");
     drop(site);
     assert_eq!(semesters.len(), 2);
-    assert_eq!(semesters[0].code.as_str(), "20252");
+    assert_eq!(semesters[0].code.as_str(), "20002");
     assert!(jar.cookies.iter().any(
         |cookie| cookie.name == mhub_auth::MHUB_SESSION_COOKIE && cookie.value == "session-new"
     ));

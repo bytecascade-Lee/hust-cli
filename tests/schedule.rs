@@ -92,21 +92,21 @@ async fn logs_in_and_queries_all_schedule_endpoints() {
         .await;
     Mock::given(method("GET"))
         .and(path("/schedule/selectZzc"))
-        .and(query_param("dateTime", "2026-12-21"))
+        .and(query_param("dateTime", "2001-12-21"))
         .and(header("x-xsrf-token", "xsrf-1"))
         .respond_with(ResponseTemplate::new(200).set_body_string(fixture("hubs/week_info.json")))
         .mount(&server)
         .await;
     Mock::given(method("GET"))
         .and(path("/schedule/getStudentScheduleByDate"))
-        .and(query_param("DATE", "2026-12-21"))
+        .and(query_param("DATE", "2001-12-21"))
         .and(header("x-xsrf-token", "xsrf-1"))
         .respond_with(ResponseTemplate::new(200).set_body_string(fixture("hubs/courses.json")))
         .mount(&server)
         .await;
     Mock::given(method("GET"))
         .and(path("/schedule/getStudentScheduleByzc"))
-        .and(query_param("XQH", "20261"))
+        .and(query_param("XQH", "20011"))
         .and(query_param("ZC", "16"))
         .and(header("x-xsrf-token", "xsrf-1"))
         .respond_with(ResponseTemplate::new(200).set_body_string(fixture("hubs/courses.json")))
@@ -114,7 +114,7 @@ async fn logs_in_and_queries_all_schedule_endpoints() {
         .await;
     Mock::given(method("GET"))
         .and(path("/schedule/getStudentScheduleByXqh"))
-        .and(query_param("XQH", "20261"))
+        .and(query_param("XQH", "20011"))
         .and(header("x-xsrf-token", "xsrf-1"))
         .respond_with(
             ResponseTemplate::new(200).set_body_string(fixture("hubs/semester_weeks.json")),
@@ -124,14 +124,14 @@ async fn logs_in_and_queries_all_schedule_endpoints() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    let day = date(2026, 12, 21);
+    let day = date(2001, 12, 21);
     let mut site = hubs::site_with(&client, &mut jar, &base);
 
     let semester = schedule::fetch_current_semester(&mut site)
         .await
         .expect("查询当前学期");
-    assert_eq!(semester.code.as_str(), "20261");
-    assert_eq!(semester.name, "2026年秋季");
+    assert_eq!(semester.code.as_str(), "20011");
+    assert_eq!(semester.name, "2001年秋季");
 
     let week_info = schedule::fetch_week_info(&mut site, day)
         .await
@@ -139,7 +139,7 @@ async fn logs_in_and_queries_all_schedule_endpoints() {
     assert!(!week_info.is_holiday);
     assert_eq!(week_info.current_week, 16);
     assert_eq!(week_info.total_weeks, 20);
-    assert_eq!(week_info.current_semester.code.as_str(), "20261");
+    assert_eq!(week_info.current_semester.code.as_str(), "20011");
 
     let daily = schedule::fetch_schedule_by_date(&mut site, day)
         .await
@@ -149,7 +149,7 @@ async fn logs_in_and_queries_all_schedule_endpoints() {
     assert_eq!(daily[0].weekday, Weekday::Monday);
     assert_eq!(daily[0].teacher.as_deref(), Some("王老师"));
 
-    let code: SemesterCode = "20261".parse().expect("构造学期代码");
+    let code: SemesterCode = "20011".parse().expect("构造学期代码");
     let weekly = schedule::fetch_schedule_by_week(&mut site, &code, 16)
         .await
         .expect("查询周课表");
@@ -201,7 +201,7 @@ async fn relogs_in_when_api_returns_login_html() {
         .await
         .expect("重新登录后查询学期");
     drop(site);
-    assert_eq!(semester.code.as_str(), "20261");
+    assert_eq!(semester.code.as_str(), "20011");
     assert!(jar.cookies.iter().any(|cookie| {
         cookie.name == hubs_auth::HUBS_SESSION_COOKIE && cookie.value == "session-new"
     }));
@@ -265,7 +265,7 @@ async fn schedule_without_session_is_auth_required() {
     let home = test_home();
     for args in [
         vec!["schedule"],
-        vec!["schedule", "today", "--date", "2026-12-21"],
+        vec!["schedule", "today", "--date", "2001-12-21"],
         vec!["schedule", "week", "--week", "16"],
         vec!["schedule", "semester"],
     ] {
@@ -295,7 +295,7 @@ fn schedule_help_lists_subcommands_and_flags() {
 fn schedule_rejects_invalid_date_and_week() {
     let home = test_home();
     let output = hust(home.path())
-        .args(["schedule", "--date", "2026/12/21"])
+        .args(["schedule", "--date", "2001/12/21"])
         .output()
         .expect("运行 hust");
     assert_eq!(output.status.code(), Some(2));

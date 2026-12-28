@@ -369,13 +369,13 @@ mod tests {
         let payload = r#"{
             "SFFJ": "0",
             "ZZC": 20,
-            "ZCFW": [{"KS": "2026-09-01", "JS": "2026-09-07", "ZC": 1}],
+            "ZCFW": [{"KS": "2001-09-01", "JS": "2001-09-07", "ZC": 1}],
             "DQXQ": {
                 "QMKSZC": 18,
-                "XQMC": "2026年秋季",
-                "QSRQ": "2026-08-31",
-                "JSRQ": "2027-01-16",
-                "XQH": "20261"
+                "XQMC": "2001年秋季",
+                "QSRQ": "2001-08-31",
+                "JSRQ": "2002-01-16",
+                "XQH": "20011"
             },
             "DQZC": "16"
         }"#;
@@ -383,7 +383,7 @@ mod tests {
         assert!(!info.is_holiday);
         assert_eq!(info.total_weeks, 20);
         assert_eq!(info.current_week, 16);
-        assert_eq!(info.current_semester.code.as_str(), "20261");
+        assert_eq!(info.current_semester.code.as_str(), "20011");
         assert_eq!(info.week_ranges[0].week, 1);
     }
 
@@ -408,8 +408,8 @@ mod tests {
     fn parses_semester_schedule_payload() {
         let payload = r#"[{
             "ZC": 1,
-            "KS": "2026-09-01",
-            "JS": "2026-09-07",
+            "KS": "2001-09-01",
+            "JS": "2001-09-07",
             "MONDAY": [{"JC": "1-2", "KCMC": "高等数学", "JSMC": "示例楼101"}],
             "TUESDAY": [],
             "WEDNESDAY": [],

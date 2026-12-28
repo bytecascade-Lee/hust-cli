@@ -204,8 +204,8 @@ mod tests {
     #[test]
     fn empty_files_are_removed_and_counted() {
         let dir = scratch("empty");
-        let empty = write(&dir, "2026-11-01.log", 0);
-        let kept = write(&dir, "2026-11-08.log", 16);
+        let empty = write(&dir, "2001-11-01.log", 0);
+        let kept = write(&dir, "2001-11-08.log", 16);
 
         let report = prune(&dir, &RetentionPolicy::new(days(60), 1 << 20));
 
@@ -265,7 +265,7 @@ mod tests {
     #[test]
     fn directories_are_left_alone() {
         let dir = scratch("dirs");
-        let nested = dir.join("2026-08");
+        let nested = dir.join("2001-08");
         fs::create_dir_all(&nested).expect("创建子目录");
         let inner = write(&nested, "deep.log", 0);
 

@@ -77,8 +77,8 @@ mod tests {
     fn sample_semester() -> CourseSemester {
         CourseSemester {
             section_id: "14".to_owned(),
-            code: "20261".parse().expect("构造学期代码"),
-            name: "2026-2027第一学期".to_owned(),
+            code: "20011".parse().expect("构造学期代码"),
+            name: "2001-2002第一学期".to_owned(),
         }
     }
 
@@ -101,7 +101,7 @@ mod tests {
         };
         let text = courses_table(&list).human(&Theme::NoColor, 100);
         assert!(
-            text.contains("我学的课 · 2026-2027第一学期 · 共 2 门"),
+            text.contains("我学的课 · 2001-2002第一学期 · 共 2 门"),
             "{text}"
         );
         assert!(text.contains("示例课程甲"), "{text}");
@@ -118,7 +118,7 @@ mod tests {
         };
         let text = courses_table(&list).human(&Theme::NoColor, 100);
         assert!(
-            text.contains("2026-2027第一学期 未查询到我学的课。"),
+            text.contains("2001-2002第一学期 未查询到我学的课。"),
             "{text}"
         );
     }

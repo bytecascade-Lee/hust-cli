@@ -154,18 +154,18 @@ mod tests {
     #[test]
     fn iso8601_is_fixed_width() {
         // 整秒：默认 Display 会输出 `…:00Z`，ISO8601 必须补足 `.000`
-        let ts = Timestamp::from_str("2026-10-27T01:34:23Z").unwrap();
-        assert_eq!(ISO8601(&ts).to_string(), "2026-10-27T01:34:23.000Z");
+        let ts = Timestamp::from_str("2001-01-01T00:00:00Z").unwrap();
+        assert_eq!(ISO8601(&ts).to_string(), "2001-01-01T00:00:00.000Z");
 
-        let ts = Timestamp::from_str("2026-10-27T01:34:23.158Z").unwrap();
-        assert_eq!(ISO8601(&ts).to_string(), "2026-10-27T01:34:23.158Z");
+        let ts = Timestamp::from_str("2001-01-01T00:00:00.158Z").unwrap();
+        assert_eq!(ISO8601(&ts).to_string(), "2001-01-01T00:00:00.158Z");
     }
 
     /// 非 UTC 输入会被归一化为 UTC —— 这正是定长串能直接比较的前提
     #[test]
     fn iso8601_normalizes_offset() {
-        let ts = Timestamp::from_str("2026-10-27T09:34:23.158+08:00").unwrap();
-        assert_eq!(ISO8601(&ts).to_string(), "2026-10-27T01:34:23.158Z");
+        let ts = Timestamp::from_str("2001-01-01T08:00:00.158+08:00").unwrap();
+        assert_eq!(ISO8601(&ts).to_string(), "2001-01-01T00:00:00.158Z");
     }
 
     #[test]
@@ -194,10 +194,10 @@ mod tests {
     #[test]
     fn timestamp_serde_round_trips() {
         let holder = Holder {
-            at: Timestamp::from_str("2026-10-27T09:34:23.158+08:00").unwrap(),
+            at: Timestamp::from_str("2001-01-01T08:00:00.158+08:00").unwrap(),
         };
         let json = serde_json::to_string(&holder).unwrap();
-        assert_eq!(json, r#"{"at":"2026-10-27T01:34:23.158Z"}"#);
+        assert_eq!(json, r#"{"at":"2001-01-01T00:00:00.158Z"}"#);
 
         let parsed: Holder = serde_json::from_str(&json).unwrap();
         assert_eq!(parsed, holder);
@@ -211,15 +211,15 @@ mod tests {
 
     #[test]
     fn parses_civil_dates() {
-        assert_eq!(parse_date("2026-05-30").unwrap().to_string(), "2026-05-30");
-        assert!(parse_date("2026/05/30").is_err());
+        assert_eq!(parse_date("2001-05-30").unwrap().to_string(), "2001-05-30");
+        assert!(parse_date("2001/05/30").is_err());
     }
 
     #[test]
     fn parses_civil_datetimes() {
-        let parsed = parse_datetime("2026-12-20 07:13:13").expect("解析日期时间");
-        assert_eq!(parsed.date().to_string(), "2026-12-20");
-        assert_eq!(parsed.time().to_string(), "07:13:13");
+        let parsed = parse_datetime("2001-12-20 00:00:00").expect("解析日期时间");
+        assert_eq!(parsed.date().to_string(), "2001-12-20");
+        assert_eq!(parsed.time().to_string(), "00:00:00");
         assert!(parse_datetime("not-a-time").is_err());
     }
 }

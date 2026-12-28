@@ -100,16 +100,16 @@ mod tests {
 
     fn sample_report() -> SportReport {
         SportReport {
-            semester_id: Some("2026".parse().expect("解析学期编号")),
-            semester_name: "2026-2027学年第一学期".to_owned(),
+            semester_id: Some("2001".parse().expect("解析学期编号")),
+            semester_name: "2001-2002学年第一学期".to_owned(),
             semesters: vec![
                 SportSemester {
-                    id: "2026".parse().expect("解析学期编号"),
-                    name: "2026-2027学年第一学期".to_owned(),
+                    id: "2001".parse().expect("解析学期编号"),
+                    name: "2001-2002学年第一学期".to_owned(),
                 },
                 SportSemester {
-                    id: "20252".parse().expect("解析学期编号"),
-                    name: "2025-2026学年第二学期".to_owned(),
+                    id: "20002".parse().expect("解析学期编号"),
+                    name: "2000-2001学年第二学期".to_owned(),
                 },
             ],
             status: Some("缺项".to_owned()),
@@ -145,7 +145,7 @@ mod tests {
         };
         assert_eq!(
             table.title,
-            "体测成绩 · 2026-2027学年第一学期 · 体测状态 缺项 · 总分 78.5"
+            "体测成绩 · 2001-2002学年第一学期 · 体测状态 缺项 · 总分 78.5"
         );
         assert_eq!(table.headers, ["项目", "结果", "得分", "等级"]);
         assert_eq!(table.index, Some(1));
@@ -161,7 +161,7 @@ mod tests {
             panic!("应为表格输出");
         };
         assert_eq!(table.headers, ["学期", "编号", "状态"]);
-        assert_eq!(table.rows[0], ["2026-2027学年第一学期", "2026", "当前"]);
-        assert_eq!(table.rows[1], ["2025-2026学年第二学期", "20252", "-"]);
+        assert_eq!(table.rows[0], ["2001-2002学年第一学期", "2001", "当前"]);
+        assert_eq!(table.rows[1], ["2000-2001学年第二学期", "20002", "-"]);
     }
 }

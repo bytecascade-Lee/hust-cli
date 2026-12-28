@@ -146,8 +146,8 @@ mod tests {
             title: "示例图书".to_owned(),
             call_no: Some("TP1 1".to_owned()),
             location: Some("示例馆".to_owned()),
-            borrow_date: Some(Date::from_str("2026-12-27").expect("解析借出日期")),
-            due_date: Some(Date::from_str("2027-03-02").expect("解析应还日期")),
+            borrow_date: Some(Date::from_str("2001-12-27").expect("解析借出日期")),
+            due_date: Some(Date::from_str("2002-03-02").expect("解析应还日期")),
             return_date: None,
             renew_count: 0,
         }
@@ -162,8 +162,8 @@ mod tests {
         let text = current_table(&current).human(&Theme::NoColor, 140);
         assert!(text.contains("当前借阅 · 1 册 / 上限 20 册"), "{text}");
         assert!(text.contains("示例图书"), "{text}");
-        assert!(text.contains("2026-12-27"), "{text}");
-        assert!(text.contains("2027-03-02"), "{text}");
+        assert!(text.contains("2001-12-27"), "{text}");
+        assert!(text.contains("2002-03-02"), "{text}");
     }
 
     #[test]
