@@ -7,6 +7,7 @@ pub mod inqseat;
 pub mod mhub;
 pub mod one;
 pub mod petyxy;
+pub mod phone;
 pub mod sdhq;
 pub mod site;
 pub mod smartcourse;

@@ -318,6 +318,23 @@ Referer: https://hkwxy.hust.edu.cn/tp_up/v2?m=up
 - `流量使用情况` 面板中，单项名称为一个 `p`（如 `免费流量`、`计费流量`、`不限使用流量`），后续 `p` 包含 `已用：<流量>` 与 `剩余<流量> / 共<流量>`；不限流量项可能没有剩余与总量字段。
 - `hust balance net` 将套餐、余额、到期时间与各流量使用情况渲染为 `Card`；`--json` 输出同一卡片的 `entries` 结构。
 
+### 9.3 全校电话查询
+
+```http
+POST https://hkwxy.hust.edu.cn/tp_up/apps/preferredPhoneNumber/list
+Accept: application/json, text/plain, */*
+Content-Type: application/json;charset=UTF-8
+X-Requested-With: XMLHttpRequest
+Referer: https://hkwxy.hust.edu.cn/tp_up/v2?m=up
+
+{"keyword":"<关键字>","unitId":""}
+```
+
+- 会话与校园网套餐共用 hkwxy 门户的 `JSESSIONID`；会话失效时同样清除旧会话、通过 CAS 重新登录并重试一次。
+- 响应为 JSON 数组；每条记录的 `UNIT_NAME` 为单位名称、`TELEPHONE` 为电话号码；`RESOURCE_ID`、`INDEX_KEY` 为服务端内部字段。
+- `keyword` 为空字符串时返回全部记录；`unitId` 当前固定为空字符串。该接口不支持正则表达式。
+- `hust phone --keyword <关键字>` 查询指定关键字；缺省返回全部记录并展示为 `单位名称 / 电话` 表格。
+
 ## 10. ecard 校园卡账单（`ecard.m.hust.edu.cn:81`）
 
 ### 10.1 会话获取

@@ -1,0 +1,14 @@
+[
+  {
+    "TELEPHONE": "12345678",
+    "RESOURCE_ID": "example-resource-1",
+    "UNIT_NAME": "示例办公室",
+    "INDEX_KEY": "示"
+  },
+  {
+    "TELEPHONE": "87654321",
+    "RESOURCE_ID": "example-resource-2",
+    "UNIT_NAME": "其他办公室",
+    "INDEX_KEY": "其"
+  }
+]
