@@ -13,3 +13,4 @@ pub mod sdhq;
 pub mod session;
 pub mod smartcourse;
 pub mod store;
+pub(crate) mod subsystem;

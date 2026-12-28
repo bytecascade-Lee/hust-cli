@@ -1,7 +1,6 @@
 //! register.hust.edu.cn 学期注册子系统 CAS 会话
 
-use url::Url;
-
+use crate::auth::subsystem::{CasLoginSpec, ClearScope, LoginStatus, login_redirecting};
 use crate::error::AppError;
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
@@ -26,25 +25,18 @@ pub async fn login_at(
     cas_login_url: &str,
     base_url: &str,
 ) -> Result<(), AppError> {
-    let url = Url::parse(cas_login_url)
-        .map_err(|e| AppError::other(format!("无效的 CAS 子系统登录地址：{e}")))?;
-
-    // 清除该站点旧会话，避免 CAS 已失效时仍被旧 Cookie 误判为登录成功
-    jar.remove_for_url(base_url, &[REGISTER_SESSION_COOKIE]);
-
-    let response = client.get(&url, jar, &[], true).await?;
-    if !response.status.is_success() && !response.status.is_redirection() {
-        return Err(AppError::upstream(format!(
-            "学期注册系统登录返回 HTTP {}",
-            response.status.as_u16()
-        )));
-    }
-
-    if !has_session_cookie(jar, base_url) {
-        return Err(
-            AppError::auth_required("学期注册系统登录失败，CAS 会话可能已失效")
-                .with_hint("运行 hust auth login"),
-        );
-    }
-    Ok(())
+    login_redirecting(
+        client,
+        jar,
+        CasLoginSpec {
+            display_name: "学期注册系统",
+            base_url,
+            cas_login_url,
+            session_cookies: &[REGISTER_SESSION_COOKIE],
+            clear_cookies: &[REGISTER_SESSION_COOKIE],
+            clear_scope: ClearScope::Host,
+            status: LoginStatus::SuccessOrRedirect,
+        },
+    )
+    .await
 }
