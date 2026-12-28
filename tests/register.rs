@@ -70,7 +70,7 @@ async fn fetches_registrations_after_cas_login() {
         .await
         .expect("查询学期注册信息");
     assert_eq!(registrations.len(), 3);
-    assert_eq!(registrations[0].term, "2026年秋季");
+    assert_eq!(registrations[0].term, "2001年秋季");
     assert_eq!(registrations[0].class_name, None);
     assert_eq!(registrations[0].status, "已注册");
     assert_eq!(
@@ -78,7 +78,7 @@ async fn fetches_registrations_after_cas_login() {
             .registered_at
             .expect("注册时间")
             .to_string(),
-        "2026-10-08T08:52:14"
+        "2001-10-08T00:00:00"
     );
     assert!(hust_cli_rs::auth::register::has_session_cookie(&jar, &base));
 }

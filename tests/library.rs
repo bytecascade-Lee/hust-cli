@@ -115,7 +115,7 @@ async fn fetches_current_and_history_after_cas_login() {
     assert_eq!(current.books[0].title, "示例图书甲");
     assert_eq!(
         current.books[0].borrow_date.expect("借出日期").to_string(),
-        "2026-12-27"
+        "2001-12-27"
     );
     assert_eq!(current.books[1].renew_count, 1);
 
@@ -126,7 +126,7 @@ async fn fetches_current_and_history_after_cas_login() {
     assert_eq!(history.books[0].title, "示例图书丙");
     assert_eq!(
         history.books[0].return_date.expect("归还日期").to_string(),
-        "2026-11-09"
+        "2001-11-09"
     );
     assert_eq!(history.books[1].due_date, None);
     assert!(hust_cli_rs::auth::library::has_session_cookie(&jar, &base));

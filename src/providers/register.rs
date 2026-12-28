@@ -23,7 +23,7 @@ const LOGIN_PAGE_MARKERS: &[&str] = &[
 /// 单条学期注册记录
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Registration {
-    /// 学期名称（如 `2026年秋季`）
+    /// 学期名称（如 `2001年秋季`）
     pub term: String,
 
     /// 班级（转专业时可能随学期变化）
@@ -244,16 +244,16 @@ mod tests {
     use super::*;
 
     const TIMELINE_HTML: &str = r##"<div class="myRegStatus"><dl class="statusItem">
-        <dt class="time">2026</dt>
+        <dt class="time">2001</dt>
         <dd class="info"><div class="season qiuji"><table>
             <tr class="th">
                 <td class="t" rowspan="2">秋<br />季</td>
                 <td>学号</td><td>姓名</td><td>学期</td><td>状态</td><td>时间</td>
             </tr>
             <tr>
-                <td>U000000001</td><td>张三</td><td>2026年秋季</td>
+                <td>U000000001</td><td>张三</td><td>2001年秋季</td>
                 <td><p class="statusYes"><i class="iconfont">&#xe650;</i>已注册</p></td>
-                <td>2026-10-08 08:52:14</td>
+                <td>2001-10-08 00:00:00</td>
             </tr>
         </table></div></dd>
     </dl></div>"##;
@@ -268,10 +268,10 @@ mod tests {
         </tr></thead>
         <tbody><tr>
             <td>U000000001</td>
-            <td>示例专业202502班</td>
-            <td>2026年秋季</td>
+            <td>示例专业200002班</td>
+            <td>2001年秋季</td>
             <td>已注册</td>
-            <td>2026-10-08 08:52:14</td>
+            <td>2001-10-08 00:00:00</td>
         </tr></tbody>
     </table>"##;
 
@@ -279,12 +279,12 @@ mod tests {
     fn parses_status_timeline_rows() {
         let rows = parse_registrations(TIMELINE_HTML).expect("解析注册状态");
         assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].term, "2026年秋季");
+        assert_eq!(rows[0].term, "2001年秋季");
         assert_eq!(rows[0].class_name, None);
         assert_eq!(rows[0].status, "已注册");
         assert_eq!(
             rows[0].registered_at.expect("注册时间").to_string(),
-            "2026-10-08T08:52:14"
+            "2001-10-08T00:00:00"
         );
     }
 
@@ -292,8 +292,8 @@ mod tests {
     fn parses_personal_table_rows_with_class() {
         let rows = parse_registrations(PERSONAL_HTML).expect("解析个人信息注册表");
         assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].term, "2026年秋季");
-        assert_eq!(rows[0].class_name.as_deref(), Some("示例专业202502班"));
+        assert_eq!(rows[0].term, "2001年秋季");
+        assert_eq!(rows[0].class_name.as_deref(), Some("示例专业200002班"));
         assert_eq!(rows[0].status, "已注册");
     }
 
