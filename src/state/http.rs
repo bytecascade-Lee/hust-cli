@@ -27,7 +27,6 @@ pub struct HttpResponse {
     pub status: StatusCode,
     pub headers: HeaderMap,
     pub body: Vec<u8>,
-    pub final_url: Url,
 }
 
 impl HttpResponse {
@@ -185,7 +184,6 @@ impl HttpClient {
                 status,
                 headers: response_headers,
                 body: body.to_vec(),
-                final_url: current,
             });
         }
     }
