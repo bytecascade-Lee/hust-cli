@@ -1,12 +1,13 @@
 use assert_cmd::Command;
 use hust_cli_rs::providers::{hkwxy, phone};
-use hust_cli_rs::state::cookies::{CookieJar, StoredCookie};
+use hust_cli_rs::state::cookies::CookieJar;
 use hust_cli_rs::state::http::HttpClient;
 use wiremock::matchers::{body_string_contains, header_regex, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 mod common;
 
+use common::cookies::insert_cookie;
 use common::fixtures::fixture;
 
 async fn mount_hkwxy_login(server: &MockServer) {
@@ -31,23 +32,6 @@ async fn mount_hkwxy_login(server: &MockServer) {
         )
         .mount(server)
         .await;
-}
-
-fn insert_session_cookie(jar: &mut CookieJar, base_url: &str, value: &str) {
-    let domain = url::Url::parse(base_url)
-        .expect("解析 mock 地址")
-        .host_str()
-        .expect("存在主机名")
-        .to_owned();
-    jar.insert_cookie(StoredCookie {
-        domain,
-        path: "/tp_up".to_owned(),
-        name: "JSESSIONID".to_owned(),
-        value: value.to_owned(),
-        secure: false,
-        http_only: true,
-        expired_at: None,
-    });
 }
 
 #[tokio::test]
@@ -103,7 +87,7 @@ async fn relogs_in_when_phone_request_redirects_to_cas() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    insert_session_cookie(&mut jar, &base, "session-old");
+    insert_cookie(&mut jar, &base, "/tp_up", "JSESSIONID", "session-old");
     let mut site = hkwxy::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
 
     let entries = phone::fetch_phones(&mut site, "学工部")
