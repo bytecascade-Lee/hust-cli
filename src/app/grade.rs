@@ -4,8 +4,7 @@ use std::path::Path;
 
 use rust_decimal::Decimal;
 
-use crate::app::open_store;
-use crate::auth::{session, store};
+use crate::app::session::Session;
 use crate::cli::grade::{GradeArgs, GradeCommand};
 use crate::common::time;
 use crate::error::AppError;
@@ -15,20 +14,12 @@ use crate::providers::mhub::grade as grade_provider;
 use crate::providers::mhub::grade::{
     AllGrades, CourseInfo, SemesterGrade, YearGrade, current_term,
 };
-use crate::state::http::HttpClient;
 
 pub async fn run(args: GradeArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
-    let credential_store = open_store();
-
-    let Some(saved) = session::load(&credential_store).map_err(store::to_app_error)? else {
-        return Err(AppError::auth_required("未登录").with_hint("运行 hust auth login"));
-    };
-    let original_cookies = saved.cookies.clone();
-    let mut jar = saved.cookies;
-    let client = HttpClient::with_dump_dir(dump_dir)?;
+    let mut session = Session::open(dump_dir)?;
 
     let output = {
-        let mut site = mhub::site(&client, &mut jar);
+        let mut site = mhub::site(&session.http, &mut session.cookies);
         match args.command {
             GradeCommand::Semester(semester_args) => {
                 let (year, term) = match (semester_args.year, semester_args.semester) {
@@ -56,10 +47,7 @@ pub async fn run(args: GradeArgs, dump_dir: Option<&Path>) -> Result<Type, AppEr
         }
     };
 
-    if jar != original_cookies {
-        session::update_cookies(&credential_store, &jar).map_err(store::to_app_error)?;
-    }
-
+    session.finish()?;
     Ok(output)
 }
 
