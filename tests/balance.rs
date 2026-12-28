@@ -1,5 +1,5 @@
-use assert_cmd::Command;
 use common::app_paths::test_home;
+use common::cli::hust;
 use hust_cli_rs::auth::one as one_auth;
 use hust_cli_rs::providers::one;
 use hust_cli_rs::state::cookies::{CookieJar, StoredCookie};
@@ -34,12 +34,6 @@ fn insert_access_token(jar: &mut CookieJar, one_base_url: &str, token: &str) {
         http_only: false,
         expired_at: None,
     });
-}
-
-fn hust(home: &std::path::Path) -> Command {
-    let mut cmd = Command::cargo_bin("hust").expect("hust 二进制");
-    cmd.env("HUST_CLI_HOME", home);
-    cmd
 }
 
 #[tokio::test]

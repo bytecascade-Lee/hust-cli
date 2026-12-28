@@ -1,5 +1,5 @@
-use assert_cmd::Command;
 use common::app_paths::test_home;
+use common::cli::hust;
 use hust_cli_rs::auth::session;
 use hust_cli_rs::auth::store::file::FileStore;
 use hust_cli_rs::error::ErrorKind;
@@ -33,12 +33,6 @@ async fn mount_sdhq_login(server: &MockServer) {
         )
         .mount(server)
         .await;
-}
-
-fn hust(home: &std::path::Path) -> Command {
-    let mut cmd = Command::cargo_bin("hust").expect("hust 二进制");
-    cmd.env("HUST_CLI_HOME", home);
-    cmd
 }
 
 #[tokio::test]

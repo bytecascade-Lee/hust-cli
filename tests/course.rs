@@ -1,52 +1,16 @@
 use hust_cli_rs::auth::smartcourse as smartcourse_auth;
 use hust_cli_rs::common::semester::SemesterCode;
 use hust_cli_rs::providers::smartcourse::{self, course};
-use hust_cli_rs::state::cookies::{CookieJar, StoredCookie};
+use hust_cli_rs::state::cookies::CookieJar;
 use hust_cli_rs::state::http::HttpClient;
 use wiremock::matchers::{header, header_regex, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 mod common;
 
+use common::cookies::insert_cookie;
 use common::fixtures::fixture;
-
-async fn mount_smartcourse_login(server: &MockServer) {
-    let base = server.uri();
-    Mock::given(method("GET"))
-        .and(path("/cas/login"))
-        .respond_with(
-            ResponseTemplate::new(302)
-                .insert_header("Location", format!("{base}/fyportal-smartcourse/sso/hust")),
-        )
-        .mount(server)
-        .await;
-    Mock::given(method("GET"))
-        .and(path("/fyportal-smartcourse/sso/hust"))
-        .respond_with(
-            ResponseTemplate::new(200)
-                .insert_header("Set-Cookie", "fanyamoocs=session-new; Path=/; HttpOnly")
-                .set_body_string("<html><title>首页</title></html>"),
-        )
-        .mount(server)
-        .await;
-}
-
-fn insert_session_cookie(jar: &mut CookieJar, base_url: &str, value: &str) {
-    let domain = url::Url::parse(base_url)
-        .expect("解析 mock 地址")
-        .host_str()
-        .expect("存在主机名")
-        .to_owned();
-    jar.insert_cookie(StoredCookie {
-        domain,
-        path: "/".to_owned(),
-        name: smartcourse_auth::SMARTCOURSE_SESSION_COOKIE.to_owned(),
-        value: value.to_owned(),
-        secure: false,
-        http_only: true,
-        expired_at: None,
-    });
-}
+use common::sites::mount_smartcourse_login;
 
 async fn mount_course_page(server: &MockServer, cookie: &str) {
     Mock::given(method("GET"))
@@ -163,7 +127,13 @@ async fn relogs_in_when_course_page_redirects_to_login() {
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    insert_session_cookie(&mut jar, &base, "session-old");
+    insert_cookie(
+        &mut jar,
+        &base,
+        "/",
+        smartcourse_auth::SMARTCOURSE_SESSION_COOKIE,
+        "session-old",
+    );
     let mut site = smartcourse::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
 
     let list = course::fetch_study_courses(&mut site, None)

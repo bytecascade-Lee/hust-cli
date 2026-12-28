@@ -1,11 +1,11 @@
-use assert_cmd::Command;
 use common::app_paths::test_home;
+use common::cli::hust;
 use hust_cli_rs::auth::hubs as hubs_auth;
 use hust_cli_rs::common::semester::SemesterCode;
 use hust_cli_rs::error::ErrorKind;
 use hust_cli_rs::providers::hubs;
 use hust_cli_rs::providers::hubs::schedule::{self, Weekday};
-use hust_cli_rs::state::cookies::{CookieJar, StoredCookie};
+use hust_cli_rs::state::cookies::CookieJar;
 use hust_cli_rs::state::http::HttpClient;
 use jiff::civil::Date;
 use wiremock::matchers::{header, header_regex, method, path, query_param};
@@ -13,6 +13,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 mod common;
 
+use common::cookies::insert_cookie;
 use common::fixtures::fixture;
 
 fn date(year: i16, month: i8, day: i8) -> Date {
@@ -50,29 +51,6 @@ async fn mount_hubs_login(server: &MockServer, session_cookie: &str, xsrf_token:
         )
         .mount(server)
         .await;
-}
-
-fn insert_cookie(jar: &mut CookieJar, base_url: &str, name: &str, value: &str) {
-    let domain = url::Url::parse(base_url)
-        .expect("解析 mock 地址")
-        .host_str()
-        .expect("存在主机名")
-        .to_owned();
-    jar.insert_cookie(StoredCookie {
-        domain,
-        path: "/".to_owned(),
-        name: name.to_owned(),
-        value: value.to_owned(),
-        secure: false,
-        http_only: false,
-        expired_at: None,
-    });
-}
-
-fn hust(home: &std::path::Path) -> Command {
-    let mut cmd = Command::cargo_bin("hust").expect("hust 二进制");
-    cmd.env("HUST_CLI_HOME", home);
-    cmd
 }
 
 #[tokio::test]
@@ -191,10 +169,17 @@ async fn relogs_in_when_api_returns_login_html() {
     insert_cookie(
         &mut jar,
         &base,
+        "/",
         hubs_auth::HUBS_SESSION_COOKIE,
         "session-old",
     );
-    insert_cookie(&mut jar, &base, hubs_auth::HUBS_XSRF_COOKIE, "xsrf-old");
+    insert_cookie(
+        &mut jar,
+        &base,
+        "/",
+        hubs_auth::HUBS_XSRF_COOKIE,
+        "xsrf-old",
+    );
     let mut site = hubs::site_with(&client, &mut jar, &base);
 
     let semester = schedule::fetch_current_semester(&mut site)
@@ -249,6 +234,7 @@ async fn retry_still_returning_login_html_is_auth_required() {
     insert_cookie(
         &mut jar,
         &base,
+        "/",
         hubs_auth::HUBS_SESSION_COOKIE,
         "session-old",
     );

@@ -1,7 +1,8 @@
 //! 集成测试版 `app_paths`
 //!
 //! 集成测试无法拿到库内 `#[cfg(test)]` 的测试目录，因此这里复制同一套规则：
-//! 每次分配项目 `data/tests/test-<uuid[..8]>`，并写入 `test.json`
+//! 每次分配项目 `data/tests/test-<uuid[..8]>`，并写入 `test.json`。
+//! 修改库内 `src/config/app_paths.rs` 的测试目录或 `test.json` 结构时需同步本文件。
 
 use std::env;
 use std::path::{Path, PathBuf};

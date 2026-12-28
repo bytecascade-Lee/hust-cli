@@ -1,5 +1,5 @@
-use assert_cmd::Command;
 use common::app_paths::test_home;
+use common::cli::hust;
 use hust_cli_rs::error::ErrorKind;
 use hust_cli_rs::providers::mhub;
 use hust_cli_rs::providers::mhub::grade::{self, SemesterTerm};
@@ -12,43 +12,17 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 mod common;
 
 use common::fixtures::fixture;
+use common::sites::mount_mhub_login;
 
 fn decimal(text: &str) -> rust_decimal::Decimal {
     rust_decimal::Decimal::from_str(text).expect("解析小数")
-}
-
-async fn mount_mhub_login(server: &MockServer, session_cookie: &str) {
-    let base = server.uri();
-    Mock::given(method("GET"))
-        .and(path("/cas/login"))
-        .respond_with(ResponseTemplate::new(302).insert_header(
-            "Location",
-            format!("{base}/cas/landing?redirectUrl=/ksapController/urlUserKs"),
-        ))
-        .mount(server)
-        .await;
-    Mock::given(method("GET"))
-        .and(path("/cas/landing"))
-        .respond_with(
-            ResponseTemplate::new(200)
-                .insert_header("Set-Cookie", format!("JSESSIONID={session_cookie}; Path=/"))
-                .set_body_string(fixture("common/landing.html")),
-        )
-        .mount(server)
-        .await;
-}
-
-fn hust(home: &std::path::Path) -> Command {
-    let mut cmd = Command::cargo_bin("hust").expect("hust 二进制");
-    cmd.env("HUST_CLI_HOME", home);
-    cmd
 }
 
 #[tokio::test]
 async fn queries_semester_grade_html() {
     let server = MockServer::start().await;
     let base = server.uri();
-    mount_mhub_login(&server, "session-1").await;
+    mount_mhub_login(&server, "/ksapController/urlUserKs", "session-1").await;
     Mock::given(method("GET"))
         .and(path("/CjcxController/fianCjInfo"))
         .and(query_param("xn", "2001"))
@@ -81,7 +55,7 @@ async fn queries_semester_grade_html() {
 async fn queries_year_grade_across_both_terms() {
     let server = MockServer::start().await;
     let base = server.uri();
-    mount_mhub_login(&server, "session-1").await;
+    mount_mhub_login(&server, "/ksapController/urlUserKs", "session-1").await;
 
     Mock::given(method("GET"))
         .and(path("/CjcxController/fianCjInfo"))
@@ -123,7 +97,7 @@ async fn queries_year_grade_across_both_terms() {
 async fn queries_all_grades_summary() {
     let server = MockServer::start().await;
     let base = server.uri();
-    mount_mhub_login(&server, "session-1").await;
+    mount_mhub_login(&server, "/ksapController/urlUserKs", "session-1").await;
     Mock::given(method("GET"))
         .and(path("/CjcxController/lncjcx"))
         .respond_with(ResponseTemplate::new(200).set_body_string(fixture("mhub/grade_all.html")))
@@ -151,7 +125,7 @@ async fn queries_all_grades_summary() {
 async fn queries_all_grades_with_course_details() {
     let server = MockServer::start().await;
     let base = server.uri();
-    mount_mhub_login(&server, "session-1").await;
+    mount_mhub_login(&server, "/ksapController/urlUserKs", "session-1").await;
 
     Mock::given(method("GET"))
         .and(path("/CjcxController/lncjcx"))
