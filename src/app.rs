@@ -11,6 +11,7 @@ pub mod homework;
 pub mod info;
 pub mod schedule;
 pub mod seat;
+pub mod sport;
 
 use crate::auth::store::file::FileStore;
 use crate::cli::auth::AuthCommand;
@@ -45,6 +46,7 @@ pub async fn run(cli: CLI) -> Result<Type, AppError> {
         Command::Homework(args) => homework::run(args, dump).await,
         Command::Course(args) => course::run(args, dump).await,
         Command::Seat(args) => seat::run(args, dump).await,
+        Command::Sport(args) => sport::run(args, dump).await,
         Command::Info => Ok(info::run()),
     }
 }
