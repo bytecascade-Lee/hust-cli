@@ -1,11 +1,13 @@
 //! one.hust.edu.cn 业务接口
 
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 use url::Url;
 
 use crate::auth::one::{self as one_auth, CAS_OAUTH_LOGIN_URL, ONE_BASE_URL};
 use crate::common::amount::Amount;
 use crate::error::{AppError, ErrorKind};
+use crate::providers::site::looks_like_markup;
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
 
@@ -55,6 +57,31 @@ struct SceneResponse {
     #[serde(default)]
     msg: String,
     data: Option<SceneData>,
+}
+
+trait OneEnvelope {
+    fn code(&self) -> i32;
+    fn msg(&self) -> &str;
+}
+
+impl OneEnvelope for BalanceResponse {
+    fn code(&self) -> i32 {
+        self.code
+    }
+
+    fn msg(&self) -> &str {
+        &self.msg
+    }
+}
+
+impl OneEnvelope for SceneResponse {
+    fn code(&self) -> i32 {
+        self.code
+    }
+
+    fn msg(&self) -> &str {
+        &self.msg
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -134,6 +161,53 @@ pub async fn fetch_balance_with_site(
     })
 }
 
+async fn post_one<T: DeserializeOwned + OneEnvelope>(
+    client: &HttpClient,
+    jar: &mut CookieJar,
+    base: &str,
+    url: &Url,
+    access_token: &str,
+    extra_headers: &[(&str, &str)],
+    context: &str,
+) -> Result<T, AppError> {
+    let referer = format!("{base}/");
+    let authorization = format!("Bearer {access_token}");
+    let mut headers: Vec<(&str, &str)> = vec![
+        ("Accept", "application/json, text/javascript, */*; q=0.01"),
+        ("Content-Type", "application/json;charset=UTF-8"),
+        ("X-Requested-With", "XMLHttpRequest"),
+        ("Referer", referer.as_str()),
+        ("Authorization", authorization.as_str()),
+    ];
+    headers.extend_from_slice(extra_headers);
+    let response = client.post(url, jar, &headers, "{}", false).await?;
+    if matches!(response.status.as_u16(), 401 | 403) {
+        return Err(AppError::auth_required("one.hust 登录已失效"));
+    }
+    if !response.status.is_success() {
+        return Err(AppError::upstream(format!(
+            "{context}返回 HTTP {}",
+            response.status.as_u16()
+        )));
+    }
+    if looks_like_markup(&response.body) {
+        return Err(AppError::auth_required("one.hust 登录已失效"));
+    }
+    let parsed: T = serde_json::from_slice(&response.body)
+        .map_err(|e| AppError::upstream(format!("{context}返回非 JSON 响应：{e}")))?;
+    if matches!(parsed.code(), 401 | 403) {
+        return Err(AppError::auth_required("one.hust 登录已失效"));
+    }
+    if parsed.code() != 200 {
+        return Err(AppError::upstream(format!(
+            "{context}失败：{}（code {}）",
+            parsed.msg(),
+            parsed.code()
+        )));
+    }
+    Ok(parsed)
+}
+
 async fn fetch_scene_id(
     client: &HttpClient,
     jar: &mut CookieJar,
@@ -142,44 +216,8 @@ async fn fetch_scene_id(
 ) -> Result<String, AppError> {
     let url = Url::parse(&format!("{base}{SCENE_PATH}"))
         .map_err(|e| AppError::other(format!("无效的场景信息地址：{e}")))?;
-    let referer = format!("{base}/");
-    let authorization = format!("Bearer {access_token}");
-    let headers = [
-        ("Accept", "application/json, text/javascript, */*; q=0.01"),
-        ("Content-Type", "application/json;charset=UTF-8"),
-        ("X-Requested-With", "XMLHttpRequest"),
-        ("Referer", referer.as_str()),
-        ("Authorization", authorization.as_str()),
-    ];
-    let response = client.post(&url, jar, &headers, "{}", false).await?;
-    if matches!(response.status.as_u16(), 401 | 403) {
-        return Err(AppError::auth_required("one.hust 登录已失效"));
-    }
-    if !response.status.is_success() {
-        return Err(AppError::upstream(format!(
-            "获取场景信息返回 HTTP {}",
-            response.status.as_u16()
-        )));
-    }
-    if response
-        .body
-        .iter()
-        .find(|byte| !byte.is_ascii_whitespace())
-        .is_some_and(|byte| *byte == b'<')
-    {
-        return Err(AppError::auth_required("one.hust 登录已失效"));
-    }
-    let parsed: SceneResponse = serde_json::from_slice(&response.body)
-        .map_err(|e| AppError::upstream(format!("获取场景信息返回非 JSON 响应：{e}")))?;
-    if matches!(parsed.code, 401 | 403) {
-        return Err(AppError::auth_required("one.hust 登录已失效"));
-    }
-    if parsed.code != 200 {
-        return Err(AppError::upstream(format!(
-            "获取场景信息失败：{}（code {}）",
-            parsed.msg, parsed.code
-        )));
-    }
+    let parsed: SceneResponse =
+        post_one(client, jar, base, &url, access_token, &[], "获取场景信息").await?;
     parsed
         .data
         .and_then(|data| data.scene.templates.into_iter().next())
@@ -199,46 +237,16 @@ pub async fn fetch_balance_with_token(
     let scene_id = fetch_scene_id(client, jar, base, access_token).await?;
     let url = Url::parse(&format!("{base}{BALANCE_PATH}"))
         .map_err(|e| AppError::other(format!("无效的余额查询地址：{e}")))?;
-    let referer = format!("{base}/");
-    let authorization = format!("Bearer {access_token}");
-    let headers = [
-        ("Accept", "application/json, text/javascript, */*; q=0.01"),
-        ("Content-Type", "application/json;charset=UTF-8"),
-        ("X-Requested-With", "XMLHttpRequest"),
-        ("Referer", referer.as_str()),
-        ("Authorization", authorization.as_str()),
-        ("sceneId", scene_id.as_str()),
-    ];
-    let response = client.post(&url, jar, &headers, "{}", false).await?;
-    if matches!(response.status.as_u16(), 401 | 403) {
-        return Err(AppError::auth_required("one.hust 登录已失效"));
-    }
-    if !response.status.is_success() {
-        return Err(AppError::upstream(format!(
-            "查询余额返回 HTTP {}",
-            response.status.as_u16()
-        )));
-    }
-    if response
-        .body
-        .iter()
-        .find(|byte| !byte.is_ascii_whitespace())
-        .is_some_and(|byte| *byte == b'<')
-    {
-        return Err(AppError::auth_required("one.hust 登录已失效"));
-    }
-
-    let parsed: BalanceResponse = serde_json::from_slice(&response.body)
-        .map_err(|e| AppError::upstream(format!("查询余额返回非 JSON 响应：{e}")))?;
-    if matches!(parsed.code, 401 | 403) {
-        return Err(AppError::auth_required("one.hust 登录已失效"));
-    }
-    if parsed.code != 200 {
-        return Err(AppError::upstream(format!(
-            "查询余额失败：{}（code {}）",
-            parsed.msg, parsed.code
-        )));
-    }
+    let parsed: BalanceResponse = post_one(
+        client,
+        jar,
+        base,
+        &url,
+        access_token,
+        &[("sceneId", scene_id.as_str())],
+        "查询余额",
+    )
+    .await?;
     parsed
         .data
         .ok_or_else(|| AppError::upstream("查询余额失败：响应缺少 data"))
