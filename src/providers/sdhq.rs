@@ -182,7 +182,7 @@ struct AreasResponse {
     area_info_list: Option<AreaInfoList>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 struct AreaInfoList {
     #[serde(rename = "areaInfo", default)]
     items: Vec<AreaItem>,
@@ -204,7 +204,7 @@ struct BuildingsResponse {
     architecture_info_list: Option<ArchitectureInfoList>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 struct ArchitectureInfoList {
     #[serde(rename = "architectureInfo", default)]
     items: Vec<ArchitectureItem>,
@@ -228,7 +228,7 @@ struct RoomsResponse {
     room_info_list: Option<RoomInfoList>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 struct RoomInfoList {
     #[serde(rename = "RoomInfo", default)]
     items: Vec<RoomItem>,
@@ -313,7 +313,7 @@ pub async fn get_areas(site: &mut SiteClient<'_>) -> Result<Vec<Area>, AppError>
     ensure_success("getAreaInfo", &response.result_info)?;
     Ok(response
         .area_info_list
-        .unwrap_or(AreaInfoList { items: Vec::new() })
+        .unwrap_or_default()
         .items
         .into_iter()
         .map(|item| Area {
@@ -333,7 +333,7 @@ pub async fn get_buildings(
     ensure_success("getArchitectureInfo", &response.result_info)?;
     Ok(response
         .architecture_info_list
-        .unwrap_or(ArchitectureInfoList { items: Vec::new() })
+        .unwrap_or_default()
         .items
         .into_iter()
         .map(|item| Building {
@@ -364,7 +364,7 @@ pub async fn get_rooms(
     ensure_success("getRoomInfo", &response.result_info)?;
     Ok(response
         .room_info_list
-        .unwrap_or(RoomInfoList { items: Vec::new() })
+        .unwrap_or_default()
         .items
         .into_iter()
         .map(|item| Room {

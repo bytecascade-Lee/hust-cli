@@ -4,6 +4,7 @@ use jiff::civil::Date;
 use serde::{Deserialize, Deserializer};
 
 use crate::common::semester::SemesterCode;
+use crate::common::serde_helpers::deserialize_u32_or_zero;
 use crate::common::time::parse_date;
 use crate::error::AppError;
 use crate::providers::hubs::get_json;
@@ -116,34 +117,6 @@ where
     }
 }
 
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum Numberish {
-    Number(u64),
-    String(String),
-    Null,
-}
-
-fn deserialize_u32_flexible<'de, D>(deserializer: D) -> Result<u32, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    match Numberish::deserialize(deserializer)? {
-        Numberish::Number(number) => u32::try_from(number)
-            .map_err(|_| serde::de::Error::custom(format!("数值超出范围：{number}"))),
-        Numberish::String(text) => {
-            let trimmed = text.trim();
-            if trimmed.is_empty() {
-                return Ok(0);
-            }
-            trimmed
-                .parse::<u32>()
-                .map_err(|_| serde::de::Error::custom(format!("无效的数字：{text}")))
-        }
-        Numberish::Null => Ok(0),
-    }
-}
-
 fn parse_schedule_date(text: &str) -> Result<Date, String> {
     let trimmed = text.trim();
     if trimmed.is_empty() {
@@ -188,7 +161,7 @@ pub struct WeekRange {
     #[serde(rename = "JS", deserialize_with = "deserialize_date")]
     pub end_date: Date,
 
-    #[serde(rename = "ZC", default, deserialize_with = "deserialize_u32_flexible")]
+    #[serde(rename = "ZC", default, deserialize_with = "deserialize_u32_or_zero")]
     pub week: u32,
 }
 
@@ -198,7 +171,7 @@ pub struct WeekInfo {
     #[serde(rename = "SFFJ", default, deserialize_with = "deserialize_boolish")]
     pub is_holiday: bool,
 
-    #[serde(rename = "ZZC", default, deserialize_with = "deserialize_u32_flexible")]
+    #[serde(rename = "ZZC", default, deserialize_with = "deserialize_u32_or_zero")]
     pub total_weeks: u32,
 
     #[serde(rename = "ZCFW", default)]
@@ -207,11 +180,7 @@ pub struct WeekInfo {
     #[serde(rename = "DQXQ")]
     pub current_semester: CurrentSemester,
 
-    #[serde(
-        rename = "DQZC",
-        default,
-        deserialize_with = "deserialize_u32_flexible"
-    )]
+    #[serde(rename = "DQZC", default, deserialize_with = "deserialize_u32_or_zero")]
     pub current_week: u32,
 }
 
@@ -256,7 +225,7 @@ pub struct DaySchedule {
 /// 整学期课表中的一周
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct SemesterWeek {
-    #[serde(rename = "ZC", default, deserialize_with = "deserialize_u32_flexible")]
+    #[serde(rename = "ZC", default, deserialize_with = "deserialize_u32_or_zero")]
     pub week: u32,
 
     #[serde(rename = "KS", deserialize_with = "deserialize_date")]

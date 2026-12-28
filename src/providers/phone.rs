@@ -3,12 +3,10 @@
 use serde::Deserialize;
 
 use crate::error::AppError;
+use crate::providers::hkwxy;
 use crate::providers::site::SiteClient;
 
 const PHONE_LIST_PATH: &str = "/tp_up/apps/preferredPhoneNumber/list";
-const PORTAL_PATH: &str = "/tp_up/v2?m=up";
-const JSON_CONTENT_TYPE: &str = "application/json;charset=UTF-8";
-const JSON_ACCEPT: &str = "application/json, text/plain, */*";
 
 /// 一条全校电话记录
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,19 +37,7 @@ pub async fn fetch_phones(
         "unitId": "",
     })
     .to_string();
-    let referer = site.referer(PORTAL_PATH);
-    let raw: Vec<RawPhoneEntry> = site
-        .post_json(
-            PHONE_LIST_PATH,
-            &body,
-            &[
-                ("Content-Type", JSON_CONTENT_TYPE),
-                ("Accept", JSON_ACCEPT),
-                ("X-Requested-With", "XMLHttpRequest"),
-                ("Referer", referer.as_str()),
-            ],
-        )
-        .await?;
+    let raw: Vec<RawPhoneEntry> = hkwxy::post_portal_json(site, PHONE_LIST_PATH, &body).await?;
 
     Ok(raw
         .into_iter()

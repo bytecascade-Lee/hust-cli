@@ -5,12 +5,10 @@ use serde::Deserialize;
 
 use crate::common::time;
 use crate::error::AppError;
+use crate::providers::hkwxy;
 use crate::providers::site::SiteClient;
 
 const LOST_LIST_PATH: &str = "/tp_up/apps/lost/getInfopc";
-const PORTAL_PATH: &str = "/tp_up/v2?m=up";
-const JSON_CONTENT_TYPE: &str = "application/json;charset=UTF-8";
-const JSON_ACCEPT: &str = "application/json, text/plain, */*";
 
 /// 失物招领记录类型
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,19 +89,7 @@ pub async fn fetch_page(
     size: u32,
 ) -> Result<LostPage, AppError> {
     let body = build_body(scope, keyword, page, size).to_string();
-    let referer = site.referer(PORTAL_PATH);
-    let raw: RawLostPage = site
-        .post_json(
-            LOST_LIST_PATH,
-            &body,
-            &[
-                ("Content-Type", JSON_CONTENT_TYPE),
-                ("Accept", JSON_ACCEPT),
-                ("X-Requested-With", "XMLHttpRequest"),
-                ("Referer", referer.as_str()),
-            ],
-        )
-        .await?;
+    let raw: RawLostPage = hkwxy::post_portal_json(site, LOST_LIST_PATH, &body).await?;
     parse_page(raw)
 }
 

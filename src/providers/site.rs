@@ -365,12 +365,11 @@ impl<'a> SiteClient<'a> {
             .header_builder
             .map(|builder| builder(&self.spec, self.jar));
         let mut merged: Vec<(&str, &str)> = Vec::new();
+        for (name, value) in &self.spec.default_headers {
+            merged.push((name.as_str(), value.as_str()));
+        }
         if let Some(dynamic) = dynamic_headers.as_ref() {
             for (name, value) in dynamic {
-                merged.push((name.as_str(), value.as_str()));
-            }
-        } else {
-            for (name, value) in &self.spec.default_headers {
                 merged.push((name.as_str(), value.as_str()));
             }
         }
