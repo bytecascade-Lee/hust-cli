@@ -4,6 +4,7 @@ use std::path::Path;
 
 use jiff::civil::Date;
 
+use crate::app::format;
 use crate::app::session::Session;
 use crate::cli::schedule::{ScheduleArgs, ScheduleCommand};
 use crate::common::time;
@@ -68,14 +69,6 @@ pub async fn run(args: ScheduleArgs, dump_dir: Option<&Path>) -> Result<Type, Ap
     Ok(output)
 }
 
-fn non_empty(value: &Option<String>) -> Option<&str> {
-    value.as_deref().filter(|text| !text.is_empty())
-}
-
-fn classroom_or_default(value: &Option<String>) -> &str {
-    non_empty(value).unwrap_or("-")
-}
-
 fn daily_table(courses: &[Course], date: Date) -> Type {
     if courses.is_empty() {
         return Hint::new(HintLevel::Info, format!("{date} 无课程安排。")).into();
@@ -90,10 +83,10 @@ fn daily_table(courses: &[Course], date: Date) -> Type {
         table.push_row([
             course.section.clone(),
             course.course_name.clone(),
-            classroom_or_default(&course.classroom).to_owned(),
-            non_empty(&course.teacher).unwrap_or("-").to_owned(),
-            non_empty(&course.week_range).unwrap_or("-").to_owned(),
-            non_empty(&course.teaching_mode).unwrap_or("-").to_owned(),
+            format::non_empty_or_dash(course.classroom.as_deref()),
+            format::non_empty_or_dash(course.teacher.as_deref()),
+            format::non_empty_or_dash(course.week_range.as_deref()),
+            format::non_empty_or_dash(course.teaching_mode.as_deref()),
         ]);
     }
     table.into()
@@ -115,8 +108,8 @@ fn weekly_table(courses: &[Course], week: u32) -> Type {
                 weekday.chinese().to_owned(),
                 course.section.clone(),
                 course.course_name.clone(),
-                classroom_or_default(&course.classroom).to_owned(),
-                non_empty(&course.teacher).unwrap_or("-").to_owned(),
+                format::non_empty_or_dash(course.classroom.as_deref()),
+                format::non_empty_or_dash(course.teacher.as_deref()),
             ]);
         }
     }
@@ -140,7 +133,7 @@ fn semester_table(weeks: &[SemesterWeek]) -> Type {
                     weekday.chinese().to_owned(),
                     course.section.clone(),
                     course.course_name.clone(),
-                    non_empty(&course.classroom).unwrap_or("-").to_owned(),
+                    format::non_empty_or_dash(course.classroom.as_deref()),
                 ]);
             }
         }
