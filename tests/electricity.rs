@@ -7,12 +7,15 @@ use hust_cli_rs::providers::sdhq;
 use hust_cli_rs::state::cookies::CookieJar;
 use hust_cli_rs::state::http::HttpClient;
 use std::str::FromStr;
-use wiremock::matchers::{method, path, query_param};
+use wiremock::matchers::{header_regex, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 mod common;
 
+use common::cookies::insert_cookie;
 use common::fixtures::fixture;
+
+const AUTH_EXPIRED_JSON: &str = r#"{"result":0,"timeStamp":"2026-12-28T15:22:39.2336355+08:00","msg":"The identity authentication has expired. Please login Hust micro campus！"}"#;
 
 async fn mount_sdhq_login(server: &MockServer) {
     let base = server.uri();
@@ -187,6 +190,95 @@ async fn api_error_xml_is_reported_as_upstream_error() {
     let err = sdhq::get_areas(&mut site).await.expect_err("应当失败");
     assert_eq!(err.kind(), ErrorKind::Upstream);
     assert!(err.message().contains("测试错误"), "{}", err.message());
+}
+
+#[tokio::test]
+async fn relogs_in_when_sdhq_returns_auth_expired_json() {
+    let server = MockServer::start().await;
+    let base = server.uri();
+    mount_sdhq_login(&server).await;
+
+    Mock::given(method("GET"))
+        .and(path(
+            "/MobileUtilityPay/PurchaseWebService.asmx/getReserveHKAM",
+        ))
+        .and(query_param("AmMeter_ID", "METER-001"))
+        .and(header_regex("cookie", "ASP.NET_SessionId=sdhq-old"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(AUTH_EXPIRED_JSON))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path(
+            "/MobileUtilityPay/PurchaseWebService.asmx/getReserveHKAM",
+        ))
+        .and(query_param("AmMeter_ID", "METER-001"))
+        .and(header_regex("cookie", "ASP.NET_SessionId=sdhq-session"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("sdhq/electricity.xml")))
+        .mount(&server)
+        .await;
+
+    let client = HttpClient::new().expect("构建 HTTP 客户端");
+    let mut jar = CookieJar::new();
+    insert_cookie(&mut jar, &base, "/", "ASP.NET_SessionId", "sdhq-old");
+    let mut site = sdhq::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
+
+    let data = sdhq::get_electricity_balance(&mut site, "METER-001")
+        .await
+        .expect("重新登录后查询电费");
+    assert_eq!(
+        data.remain_power,
+        rust_decimal::Decimal::from_str("12.34").unwrap()
+    );
+    assert!(
+        jar.cookies
+            .iter()
+            .any(|cookie| { cookie.name == "ASP.NET_SessionId" && cookie.value == "sdhq-session" })
+    );
+
+    let requests = server.received_requests().await.expect("记录请求");
+    let electricity_requests = requests
+        .iter()
+        .filter(|request| request.url.path().ends_with("/getReserveHKAM"))
+        .count();
+    assert_eq!(electricity_requests, 2);
+}
+
+#[tokio::test]
+async fn expired_sdhq_session_with_expired_cas_returns_auth_required() {
+    let server = MockServer::start().await;
+    let base = server.uri();
+
+    Mock::given(method("GET"))
+        .and(path("/cas/login"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(fixture("common/login.html")))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path(
+            "/MobileUtilityPay/PurchaseWebService.asmx/getReserveHKAM",
+        ))
+        .and(query_param("AmMeter_ID", "METER-001"))
+        .and(header_regex("cookie", "ASP.NET_SessionId=sdhq-old"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(AUTH_EXPIRED_JSON))
+        .mount(&server)
+        .await;
+
+    let client = HttpClient::new().expect("构建 HTTP 客户端");
+    let mut jar = CookieJar::new();
+    insert_cookie(&mut jar, &base, "/", "ASP.NET_SessionId", "sdhq-old");
+    let mut site = sdhq::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
+
+    let err = sdhq::get_electricity_balance(&mut site, "METER-001")
+        .await
+        .expect_err("CAS 会话也已失效时应要求重新登录");
+    assert_eq!(err.kind(), ErrorKind::AuthRequired);
+    assert!(
+        err.message().contains("sdhq 子系统登录失败"),
+        "{}",
+        err.message()
+    );
+    assert!(!err.message().contains("XML 解析失败"), "{}", err.message());
+    assert!(err.hint().is_some());
 }
 
 #[tokio::test]

@@ -13,9 +13,13 @@ pub const MOBILE_USER_AGENT: &str = "Mozilla/5.0 (Linux; Android 16; 23117RK66C 
 
 pub const CAS_SERVICE_LOGIN_URL: &str = "https://pass.hust.edu.cn/cas/login?service=http%3A%2F%2Fsdhq.hust.edu.cn%2FMobileUtilityPay%2Fcas%2Fneusoftcas.aspx";
 
-/// 检查 Cookie 中是否已有 sdhq 会话
+/// sdhq 会话 Cookie 名称
+pub const SDHQ_SESSION_COOKIE: &str = "ASP.NET_SessionId";
+
+/// 检查 Cookie 中是否已有未过期的 sdhq 会话
 pub fn has_session_cookie(jar: &CookieJar, sdhq_base_url: &str) -> bool {
-    jar.has_cookies_for_url(sdhq_base_url)
+    jar.find_unexpired_for_url(sdhq_base_url, SDHQ_SESSION_COOKIE)
+        .is_some()
 }
 
 pub async fn login_at(
@@ -31,6 +35,9 @@ pub async fn login_at(
     let expected_host = Url::parse(sdhq_base_url)
         .ok()
         .and_then(|url| url.host_str().map(str::to_ascii_lowercase));
+
+    // 清除旧会话，避免服务端会话失效时仍被旧 Cookie 误判为登录成功
+    jar.remove_for_url(sdhq_base_url, &[SDHQ_SESSION_COOKIE]);
 
     let response = client.get(&cas_url, jar, &headers, false).await?;
     if let Some(location) = response.location() {
