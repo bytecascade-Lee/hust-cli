@@ -119,7 +119,7 @@ mod tests {
             mobile: None,
         };
         let status = StatusData {
-            expired_at: Some("2026-12-30T11:30:50Z".parse::<Timestamp>().expect("时间")),
+            expired_at: Some("2001-12-30T00:00:00Z".parse::<Timestamp>().expect("时间")),
             user_info: Some(user_info),
         };
         let card = status.into_card();

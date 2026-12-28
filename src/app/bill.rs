@@ -122,7 +122,7 @@ mod tests {
     use crate::output::{Render, Theme};
 
     fn sample_page() -> BillPage {
-        let time = crate::common::time::parse_datetime("2026-12-26 11:20:28").expect("时间");
+        let time = crate::common::time::parse_datetime("2001-12-26 00:00:00").expect("时间");
         BillPage {
             current: 2,
             size: 2,
@@ -172,7 +172,7 @@ mod tests {
                 "充值",
                 "￥100.00",
                 "￥124.33",
-                "2026-12-26 11:20:28"
+                "2001-12-26 00:00:00"
             ]
         );
         let human = table.human(&Theme::NoColor, 120);
@@ -180,7 +180,7 @@ mod tests {
             human.contains("校园卡账单 · 第 2 / 3 页 · 共 6 条"),
             "human: {human}"
         );
-        assert!(human.contains("2026-12-26 11:20:28"), "human: {human}");
+        assert!(human.contains("2001-12-26 00:00:00"), "human: {human}");
         assert!(human.contains("充值"), "human: {human}");
         assert!(human.contains("￥100.00"), "human: {human}");
         assert!(human.contains("￥124.33"), "human: {human}");
@@ -215,7 +215,7 @@ mod tests {
                 "消费",
                 "￥10.00",
                 "￥24.33",
-                "2026-12-26 11:20:28",
+                "2001-12-26 00:00:00",
                 "电子账户消费",
                 "手机NFC",
                 "1-101",

@@ -315,7 +315,7 @@ mod tests {
     use super::*;
 
     const PAGE_HTML: &str = r##"<html><body>
-        <header><div id="pickerBtn">2026-2027学年第一学期</div></header>
+        <header><div id="pickerBtn">2001-2002学年第一学期</div></header>
         <ul class="sportContent">
             <li class="cgCellItem">
                 <div class="cgCellItemLabel">体测状态</div>
@@ -344,19 +344,19 @@ mod tests {
                 <div class="cgCellItemRight">78.5</div>
             </li>
         </ul>
-        <script>picker.setData([{"text":"2026-2027学年第一学期","value":2026},{"text":"2025-2026学年第二学期","value":20252}]);</script>
+        <script>picker.setData([{"text":"2001-2002学年第一学期","value":2001},{"text":"2000-2001学年第二学期","value":20002}]);</script>
     </body></html>"##;
 
     #[test]
     fn parses_semesters_and_items() {
         let report = parse_report(PAGE_HTML, None).expect("解析体测页面");
-        assert_eq!(report.semester_name, "2026-2027学年第一学期");
+        assert_eq!(report.semester_name, "2001-2002学年第一学期");
         assert_eq!(
             report.semester_id.as_ref().map(SemesterId::as_str),
-            Some("2026")
+            Some("2001")
         );
         assert_eq!(report.semesters.len(), 2);
-        assert_eq!(report.semesters[1].id.as_str(), "20252");
+        assert_eq!(report.semesters[1].id.as_str(), "20002");
         assert_eq!(report.status.as_deref(), Some("缺项"));
         assert_eq!(report.total.as_deref(), Some("78.5"));
         assert_eq!(report.items.len(), 3);
@@ -380,9 +380,9 @@ mod tests {
 
     #[test]
     fn falls_back_to_requested_semester() {
-        let requested: SemesterId = "20252".parse().expect("解析学期编号");
+        let requested: SemesterId = "20002".parse().expect("解析学期编号");
         let html = PAGE_HTML.replace(
-            "<div id=\"pickerBtn\">2026-2027学年第一学期</div>",
+            "<div id=\"pickerBtn\">2001-2002学年第一学期</div>",
             "<div id=\"pickerBtn\">未知学期</div>",
         );
         let report = parse_report(&html, Some(&requested)).expect("解析体测页面");
@@ -392,8 +392,8 @@ mod tests {
 
     #[test]
     fn parses_semester_id() {
-        let id: SemesterId = " 20252 ".parse().expect("解析体测学期编号");
-        assert_eq!(id.as_str(), "20252");
+        let id: SemesterId = " 20002 ".parse().expect("解析体测学期编号");
+        assert_eq!(id.as_str(), "20002");
         assert!("   ".parse::<SemesterId>().is_err());
     }
 

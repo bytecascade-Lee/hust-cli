@@ -22,7 +22,7 @@ pub struct CourseSemester {
     /// 平台内部学期编号（页面下拉项的 value）
     pub section_id: String,
 
-    /// 学期代码（例如 20261）
+    /// 学期代码（例如 20011）
     pub code: SemesterCode,
 
     /// 页面显示的学期名称
@@ -283,14 +283,14 @@ mod tests {
 
     const PAGE_HTML: &str = r#"<!DOCTYPE html>
 <html><body>
-<div class="spaceBox" sectionid="14" semesternum="20261" roleid="3">
+<div class="spaceBox" sectionid="14" semesternum="20011" roleid="3">
   <div id="stukc" class="c_list">
     <div class="selectEn wselectEn fl xqselect">
-      <p class="selectEn_name" semesternum="20261" value="14">2026-2027第一学期</p>
+      <p class="selectEn_name" semesternum="20011" value="14">2001-2002第一学期</p>
       <ul class="selectEn_con" name="xq">
         <li value="0">全部</li>
-        <li semesternum="20261" value="14">2026-2027第一学期</li>
-        <li semesternum="20252" value="13">2025-2026第二学期</li>
+        <li semesternum="20011" value="14">2001-2002第一学期</li>
+        <li semesternum="20002" value="13">2000-2001第二学期</li>
       </ul>
     </div>
   </div>
@@ -318,20 +318,20 @@ mod tests {
     fn parses_course_page_and_options() {
         let page = parse_course_page(PAGE_HTML).expect("解析课程页面");
         assert_eq!(page.current.section_id, "14");
-        assert_eq!(page.current.code.as_str(), "20261");
-        assert_eq!(page.current.name, "2026-2027第一学期");
+        assert_eq!(page.current.code.as_str(), "20011");
+        assert_eq!(page.current.name, "2001-2002第一学期");
         assert_eq!(page.semesters.len(), 2);
         assert_eq!(page.semesters[1].section_id, "13");
-        assert_eq!(page.semesters[1].code.as_str(), "20252");
+        assert_eq!(page.semesters[1].code.as_str(), "20002");
     }
 
     #[test]
     fn selects_requested_semester() {
         let page = parse_course_page(PAGE_HTML).expect("解析课程页面");
-        let code: SemesterCode = "20252".parse().expect("构造学期代码");
+        let code: SemesterCode = "20002".parse().expect("构造学期代码");
         let semester = select_semester(&page, Some(&code)).expect("选择学期");
         assert_eq!(semester.section_id, "13");
-        assert_eq!(semester.name, "2025-2026第二学期");
+        assert_eq!(semester.name, "2000-2001第二学期");
 
         let missing: SemesterCode = "20991".parse().expect("构造学期代码");
         let error = select_semester(&page, Some(&missing)).expect_err("不存在的学期");

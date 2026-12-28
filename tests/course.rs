@@ -98,7 +98,7 @@ async fn fetches_study_courses_for_current_semester() {
     let base = server.uri();
     mount_smartcourse_login(&server).await;
     mount_course_page(&server, "fanyamoocs=session-new").await;
-    mount_study_courses(&server, "fanyamoocs=session-new", "14", "20261").await;
+    mount_study_courses(&server, "fanyamoocs=session-new", "14", "20011").await;
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
@@ -110,8 +110,8 @@ async fn fetches_study_courses_for_current_semester() {
         .expect("查询我学的课");
     drop(site);
     assert_eq!(list.semester.section_id, "14");
-    assert_eq!(list.semester.code.as_str(), "20261");
-    assert_eq!(list.semester.name, "2026-2027第一学期");
+    assert_eq!(list.semester.code.as_str(), "20011");
+    assert_eq!(list.semester.name, "2001-2002第一学期");
     assert_eq!(list.courses.len(), 2);
     assert_eq!(list.courses[0].name, "示例课程甲");
     assert_eq!(list.courses[0].credits, Some(3.into()));
@@ -127,19 +127,19 @@ async fn uses_requested_semester_section_id() {
     let base = server.uri();
     mount_smartcourse_login(&server).await;
     mount_course_page(&server, "fanyamoocs=session-new").await;
-    mount_study_courses(&server, "fanyamoocs=session-new", "13", "20252").await;
+    mount_study_courses(&server, "fanyamoocs=session-new", "13", "20002").await;
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();
-    let code: SemesterCode = "20252".parse().expect("构造学期代码");
+    let code: SemesterCode = "20002".parse().expect("构造学期代码");
     let mut site = smartcourse::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
     let list = course::fetch_study_courses(&mut site, Some(&code))
         .await
         .expect("查询指定学期课程");
 
     assert_eq!(list.semester.section_id, "13");
-    assert_eq!(list.semester.code.as_str(), "20252");
-    assert_eq!(list.semester.name, "2025-2026第二学期");
+    assert_eq!(list.semester.code.as_str(), "20002");
+    assert_eq!(list.semester.name, "2000-2001第二学期");
     assert_eq!(list.courses.len(), 2);
 }
 
@@ -159,7 +159,7 @@ async fn relogs_in_when_course_page_redirects_to_login() {
         .mount(&server)
         .await;
     mount_course_page(&server, "fanyamoocs=session-new").await;
-    mount_study_courses(&server, "fanyamoocs=session-new", "14", "20261").await;
+    mount_study_courses(&server, "fanyamoocs=session-new", "14", "20011").await;
 
     let client = HttpClient::new().expect("构建 HTTP 客户端");
     let mut jar = CookieJar::new();

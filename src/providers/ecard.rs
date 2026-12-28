@@ -238,7 +238,7 @@ mod tests {
                 "data": {
                     "records": [
                         {
-                            "jndatetimeStr": "2026-12-26 11:18:17",
+                            "jndatetimeStr": "2001-12-26 00:00:00",
                             "turnoverType": "消费",
                             "toMerchant": "示例食堂",
                             "resume": "示例食堂-电子账户消费",
@@ -251,7 +251,7 @@ mod tests {
                             "orderId": "ORDER-1"
                         },
                         {
-                            "jndatetimeStr": "2026-12-26 11:20:28",
+                            "jndatetimeStr": "2001-12-26 00:00:00",
                             "turnoverType": "充值",
                             "toMerchant": "",
                             "resume": "电子账户银行转账",
@@ -274,7 +274,7 @@ mod tests {
         assert_eq!(page.total, 2);
         assert_eq!(page.records.len(), 2);
         let first = &page.records[0];
-        assert_eq!(first.time.to_string(), "2026-12-26T11:18:17");
+        assert_eq!(first.time.to_string(), "2001-12-26T00:00:00");
         assert_eq!(first.turnover_type, "消费");
         assert_eq!(first.summary, "示例食堂");
         assert_eq!(first.amount, Amount::from_str("10.00").expect("金额"));
@@ -308,7 +308,7 @@ mod tests {
     #[test]
     fn uses_resume_when_merchant_is_empty() {
         let raw = RawRecord {
-            jndatetime_str: Some("2026-12-26 11:20:28".to_owned()),
+            jndatetime_str: Some("2001-12-26 00:00:00".to_owned()),
             turnover_type: Some("充值".to_owned()),
             to_merchant: Some(" ".to_owned()),
             resume: Some("电子账户银行转账".to_owned()),

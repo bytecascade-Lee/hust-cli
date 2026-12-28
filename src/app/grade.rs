@@ -201,7 +201,7 @@ mod tests {
 
     fn sample_semester() -> SemesterGrade {
         SemesterGrade {
-            year: AcademicYear::from_start(2026),
+            year: AcademicYear::from_start(2001),
             term: SemesterTerm::First,
             weighted_avg: Some(decimal("85.00")),
             gpa: decimal("4.00"),
@@ -229,7 +229,7 @@ mod tests {
     #[test]
     fn formats_semester_grade() {
         let text = semester_table(&sample_semester()).human(&Theme::NoColor, 120);
-        assert!(text.contains("2026 ～ 2027"), "{text}");
+        assert!(text.contains("2001 ～ 2002"), "{text}");
         assert!(text.contains("第一学期"), "{text}");
         assert!(text.contains("测试课程甲"), "{text}");
         assert!(text.contains("4.5"), "{text}");
@@ -250,7 +250,7 @@ mod tests {
     fn formats_all_grades() {
         let semester = sample_semester();
         let year = YearGrade {
-            year: AcademicYear::from_start(2026),
+            year: AcademicYear::from_start(2001),
             year_weighted_avg: Some(decimal("85.00")),
             gpa: decimal("4.00"),
             semesters: vec![semester],
@@ -265,7 +265,7 @@ mod tests {
         };
         let text = all_table(&all).human(&Theme::NoColor, 120);
         assert!(text.contains("全部成绩"), "{text}");
-        assert!(text.contains("2026 ～ 2027"), "{text}");
+        assert!(text.contains("2001 ～ 2002"), "{text}");
         assert!(text.contains("学期绩点"), "{text}");
         assert!(text.contains("总绩点 4.00"), "{text}");
     }

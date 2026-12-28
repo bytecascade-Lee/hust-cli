@@ -128,7 +128,7 @@ mod tests {
             status,
             name: "示例物品".to_owned(),
             location: Some("示例地点".to_owned()),
-            time: Some(DateTime::from_str("2026-01-01T00:00:00").expect("解析时间")),
+            time: Some(DateTime::from_str("2001-01-01T00:00:00").expect("解析时间")),
             contact: Some("示例联系方式".to_owned()),
             remark: Some("示例备注".to_owned()),
         }
@@ -149,7 +149,7 @@ mod tests {
         );
         assert!(text.contains("示例物品"), "{text}");
         assert!(text.contains("寻找中"), "{text}");
-        assert!(text.contains("2026-01-01 00:00:00"), "{text}");
+        assert!(text.contains("2001-01-01 00:00:00"), "{text}");
     }
 
     #[test]

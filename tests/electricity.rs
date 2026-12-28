@@ -128,8 +128,8 @@ async fn fetches_all_electricity_endpoints_with_signed_headers() {
     );
     assert_eq!(data.unit, "度");
     assert_eq!(data.state, "电表--在线");
-    assert_eq!(data.read_time.date().to_string(), "2026-12-20");
-    assert_eq!(data.read_time.time().to_string(), "07:13:13");
+    assert_eq!(data.read_time.date().to_string(), "2001-12-20");
+    assert_eq!(data.read_time.time().to_string(), "00:00:00");
     assert_eq!(
         data.base_price,
         Some(rust_decimal::Decimal::from_str("0.5800").unwrap())

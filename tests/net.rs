@@ -72,7 +72,7 @@ async fn fetches_net_plan_after_cas_login() {
     let plan = hkwxy::fetch_plan(&mut site).await.expect("查询校园网套餐");
     assert_eq!(plan.plan.as_deref(), Some("流量计费套餐"));
     assert_eq!(plan.balance.expect("余额").to_string(), "0.01");
-    assert_eq!(plan.expires_on.expect("到期时间").to_string(), "2026-12-31");
+    assert_eq!(plan.expires_on.expect("到期时间").to_string(), "2001-12-31");
     assert_eq!(plan.usages.len(), 3);
     assert_eq!(plan.usages[0].name, "免费流量");
     assert_eq!(

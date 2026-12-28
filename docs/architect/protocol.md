@@ -81,7 +81,7 @@ GET https://pass.hust.edu.cn/cas/login?service=https%3A%2F%2Fmhub.hust.edu.cn%2F
 ```
 
 - `kslx=1` 正常考试，`kslx=0` 补考/缓考。
-- 考试记录字段：`KCMC` 课程、`KSRQ` 日期（如 `2026-05-30 AM`）、`JSMC` 地点、`KSLX` 类型、`DWMC` 院系、`XQH` 学期、`XM` 姓名、`SFID` 学号等。
+- 考试记录字段：`KCMC` 课程、`KSRQ` 日期（如 `2001-05-30 AM`）、`JSMC` 地点、`KSLX` 类型、`DWMC` 院系、`XQH` 学期、`XM` 姓名、`SFID` 学号等。
 
 ### 3.3 成绩 HTML 解析
 
