@@ -2,6 +2,7 @@
 
 use std::fmt;
 
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
@@ -92,6 +93,44 @@ struct MyInfoResponse {
     data: Option<UserInfo>,
 }
 
+trait OneResponse: DeserializeOwned {
+    fn code(&self) -> i32;
+    fn msg(&self) -> &str;
+}
+
+impl OneResponse for TokenResponse {
+    fn code(&self) -> i32 {
+        self.code
+    }
+
+    fn msg(&self) -> &str {
+        &self.msg
+    }
+}
+
+impl OneResponse for MyInfoResponse {
+    fn code(&self) -> i32 {
+        self.code
+    }
+
+    fn msg(&self) -> &str {
+        &self.msg
+    }
+}
+
+fn parse_one_response<T: OneResponse>(body: &[u8], context: &str) -> Result<T, AppError> {
+    let parsed: T = serde_json::from_slice(body)
+        .map_err(|e| AppError::upstream(format!("{context}返回非 JSON 响应：{e}")))?;
+    if parsed.code() != 200 {
+        return Err(AppError::upstream(format!(
+            "{context}失败：{}（code {}）",
+            parsed.msg(),
+            parsed.code()
+        )));
+    }
+    Ok(parsed)
+}
+
 /// 从 Cookie 中读取指定站点的未过期 one.hust accessToken
 pub fn access_token_cookie(jar: &CookieJar, base_url: &str) -> Option<String> {
     jar.find_unexpired_for_url(base_url, "accessToken")
@@ -176,14 +215,7 @@ async fn exchange_code(
             response.status.as_u16()
         )));
     }
-    let parsed: TokenResponse = serde_json::from_slice(&response.body)
-        .map_err(|e| AppError::upstream(format!("换取 accessToken 返回非 JSON 响应：{e}")))?;
-    if parsed.code != 200 {
-        return Err(AppError::upstream(format!(
-            "换取 accessToken 失败：{}（code {}）",
-            parsed.msg, parsed.code
-        )));
-    }
+    let parsed: TokenResponse = parse_one_response(&response.body, "换取 accessToken")?;
     parsed
         .data
         .and_then(|data| data.access_token)
@@ -239,14 +271,7 @@ pub async fn fetch_my_info_at(
             response.status.as_u16()
         )));
     }
-    let parsed: MyInfoResponse = serde_json::from_slice(&response.body)
-        .map_err(|e| AppError::upstream(format!("获取用户信息返回非 JSON 响应：{e}")))?;
-    if parsed.code != 200 {
-        return Err(AppError::upstream(format!(
-            "获取用户信息失败：{}（code {}）",
-            parsed.msg, parsed.code
-        )));
-    }
+    let parsed: MyInfoResponse = parse_one_response(&response.body, "获取用户信息")?;
     let info = parsed
         .data
         .ok_or_else(|| AppError::upstream("获取用户信息失败：响应缺少 data"))?;
