@@ -307,63 +307,26 @@ impl<'a> SiteClient<'a> {
     }
 
     async fn ensure_session(&mut self) -> Result<(), AppError> {
-        let base = self.base_url().to_owned();
+        if !self.has_session() {
+            self.login().await?;
+        }
+        Ok(())
+    }
+
+    fn has_session(&self) -> bool {
+        let base = self.base_url();
+        let jar = &*self.jar;
         match self.spec.auth {
-            SiteAuth::None => Ok(()),
-            SiteAuth::Mhub => {
-                if !mhub_auth::has_session_cookie(self.jar, &base) {
-                    self.login().await?;
-                }
-                Ok(())
-            }
-            SiteAuth::Hkwxy => {
-                if !hkwxy_auth::has_session_cookie(self.jar, &base) {
-                    self.login().await?;
-                }
-                Ok(())
-            }
-            SiteAuth::Hubs => {
-                if !hubs_auth::has_session_cookie(self.jar, &base) {
-                    self.login().await?;
-                }
-                Ok(())
-            }
-            SiteAuth::Sdhq => {
-                if !sdhq_auth::has_session_cookie(self.jar, &base) {
-                    self.login().await?;
-                }
-                Ok(())
-            }
-            SiteAuth::Smartcourse => {
-                if !smartcourse_auth::has_session_cookie(self.jar, &base) {
-                    self.login().await?;
-                }
-                Ok(())
-            }
-            SiteAuth::Ecard => {
-                if !ecard_auth::has_session_cookie(self.jar, &base) {
-                    self.login().await?;
-                }
-                Ok(())
-            }
-            SiteAuth::Petyxy => {
-                if !petyxy_auth::has_session_cookie(self.jar, &base) {
-                    self.login().await?;
-                }
-                Ok(())
-            }
-            SiteAuth::Register => {
-                if !register_auth::has_session_cookie(self.jar, &base) {
-                    self.login().await?;
-                }
-                Ok(())
-            }
-            SiteAuth::Library => {
-                if !library_auth::has_session_cookie(self.jar, &base) {
-                    self.login().await?;
-                }
-                Ok(())
-            }
+            SiteAuth::None => true,
+            SiteAuth::Mhub => mhub_auth::has_session_cookie(jar, base),
+            SiteAuth::Hkwxy => hkwxy_auth::has_session_cookie(jar, base),
+            SiteAuth::Hubs => hubs_auth::has_session_cookie(jar, base),
+            SiteAuth::Sdhq => sdhq_auth::has_session_cookie(jar, base),
+            SiteAuth::Smartcourse => smartcourse_auth::has_session_cookie(jar, base),
+            SiteAuth::Ecard => ecard_auth::has_session_cookie(jar, base),
+            SiteAuth::Petyxy => petyxy_auth::has_session_cookie(jar, base),
+            SiteAuth::Register => register_auth::has_session_cookie(jar, base),
+            SiteAuth::Library => library_auth::has_session_cookie(jar, base),
         }
     }
 

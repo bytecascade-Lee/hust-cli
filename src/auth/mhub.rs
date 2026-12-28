@@ -1,7 +1,6 @@
 //! mhub.hust.edu.cn CAS 子系统会话
 
-use url::Url;
-
+use crate::auth::subsystem::{CasLoginSpec, ClearScope, LoginStatus, login_redirecting};
 use crate::error::AppError;
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
@@ -28,15 +27,18 @@ pub async fn login_at(
     cas_service_login_url: &str,
     mhub_base_url: &str,
 ) -> Result<(), AppError> {
-    let url = Url::parse(cas_service_login_url)
-        .map_err(|e| AppError::other(format!("无效的 CAS 子系统登录地址：{e}")))?;
-    client.get(&url, jar, &[], true).await?;
-
-    if !has_session_cookie(jar, mhub_base_url) {
-        return Err(
-            AppError::auth_required("mhub 子系统登录失败，CAS 会话可能已失效")
-                .with_hint("运行 hust auth login"),
-        );
-    }
-    Ok(())
+    login_redirecting(
+        client,
+        jar,
+        CasLoginSpec {
+            display_name: "mhub 子系统",
+            base_url: mhub_base_url,
+            cas_login_url: cas_service_login_url,
+            session_cookies: &[MHUB_SESSION_COOKIE],
+            clear_cookies: &[],
+            clear_scope: ClearScope::None,
+            status: LoginStatus::Any,
+        },
+    )
+    .await
 }
