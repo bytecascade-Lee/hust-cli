@@ -7,6 +7,7 @@ pub mod hubs;
 pub mod mhub;
 pub mod one;
 pub mod petyxy;
+pub mod register;
 pub mod sdhq;
 pub mod session;
 pub mod smartcourse;

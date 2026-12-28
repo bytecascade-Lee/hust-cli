@@ -10,6 +10,7 @@ pub mod grade;
 pub mod homework;
 pub mod info;
 pub mod phone;
+pub mod register;
 pub mod schedule;
 pub mod seat;
 pub mod sport;
@@ -49,6 +50,7 @@ pub async fn run(cli: CLI) -> Result<Type, AppError> {
         Command::Seat(args) => seat::run(args, dump).await,
         Command::Sport(args) => sport::run(args, dump).await,
         Command::Phone(args) => phone::run(args, dump).await,
+        Command::Register(args) => register::run(args, dump).await,
         Command::Info => Ok(info::run()),
     }
 }
