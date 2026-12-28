@@ -2,11 +2,12 @@
 
 pub mod course;
 
-use scraper::{ElementRef, Html, Selector};
+use scraper::Html;
 use serde::Serialize;
 
 use crate::auth::smartcourse::{CAS_SERVICE_LOGIN_URL, SMARTCOURSE_BASE_URL};
 use crate::error::AppError;
+use crate::providers::html;
 use crate::providers::site::{AuthFailurePolicy, HtmlAuth, SiteAuth, SiteClient, SiteSpec};
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
@@ -107,16 +108,6 @@ async fn fetch_page_once(site: &mut SiteClient<'_>, page: u32) -> Result<String,
     .await
 }
 
-fn normalized_text(element: ElementRef<'_>) -> String {
-    element
-        .text()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 fn find_script_number(script: &str, key: &str) -> Option<u32> {
     let mut rest = script;
     while let Some(pos) = rest.find(key) {
@@ -140,18 +131,12 @@ fn find_script_number(script: &str, key: &str) -> Option<u32> {
 /// 解析 smartcourse 作业列表 HTML
 pub fn parse_page(html: &str, requested_page: u32) -> Result<HomeworkPage, AppError> {
     let document = Html::parse_document(html);
-    let item_selector = Selector::parse("div.bottomList li")
-        .map_err(|e| AppError::upstream(format!("作业页面 HTML 解析失败：{e}")))?;
-    let title_selector = Selector::parse("p.overHidden2")
-        .map_err(|e| AppError::upstream(format!("作业页面 HTML 解析失败：{e}")))?;
-    let status_selector = Selector::parse("span.stuStatus")
-        .map_err(|e| AppError::upstream(format!("作业页面 HTML 解析失败：{e}")))?;
-    let course_selector = Selector::parse("span.courseName")
-        .map_err(|e| AppError::upstream(format!("作业页面 HTML 解析失败：{e}")))?;
-    let time_selector = Selector::parse("div.time")
-        .map_err(|e| AppError::upstream(format!("作业页面 HTML 解析失败：{e}")))?;
-    let script_selector = Selector::parse("script")
-        .map_err(|e| AppError::upstream(format!("作业页面 HTML 解析失败：{e}")))?;
+    let item_selector = html::selector("div.bottomList li", "作业页面")?;
+    let title_selector = html::selector("p.overHidden2", "作业页面")?;
+    let status_selector = html::selector("span.stuStatus", "作业页面")?;
+    let course_selector = html::selector("span.courseName", "作业页面")?;
+    let time_selector = html::selector("div.time", "作业页面")?;
+    let script_selector = html::selector("script", "作业页面")?;
 
     let mut items = Vec::new();
     for item in document.select(&item_selector) {
@@ -161,12 +146,12 @@ pub fn parse_page(html: &str, requested_page: u32) -> Result<HomeworkPage, AppEr
         let title = item
             .select(&title_selector)
             .next()
-            .map(normalized_text)
+            .map(html::normalized_text)
             .unwrap_or_default();
         let course = item
             .select(&course_selector)
             .next()
-            .map(normalized_text)
+            .map(html::normalized_text)
             .unwrap_or_default();
         if title.is_empty() && course.is_empty() {
             continue;
@@ -174,12 +159,12 @@ pub fn parse_page(html: &str, requested_page: u32) -> Result<HomeworkPage, AppEr
         let status = item
             .select(&status_selector)
             .next()
-            .map(normalized_text)
+            .map(html::normalized_text)
             .unwrap_or_default();
         let time = item
             .select(&time_selector)
             .next()
-            .map(normalized_text)
+            .map(html::normalized_text)
             .filter(|value| !value.is_empty());
         items.push(Homework {
             title,

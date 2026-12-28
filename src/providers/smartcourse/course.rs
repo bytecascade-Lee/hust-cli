@@ -3,14 +3,13 @@
 use std::str::FromStr;
 
 use rust_decimal::Decimal;
-use scraper::{Html, Selector};
+use scraper::Html;
 use serde::Serialize;
 
 use crate::common::semester::SemesterCode;
 use crate::error::AppError;
+use crate::providers::html;
 use crate::providers::site::SiteClient;
-
-use super::normalized_text;
 
 const COURSE_PAGE_PATH: &str = "/fyportal-smartcourse/wfw/courselist/course3";
 const STUDY_COURSE_PATH: &str = "/fyportal-smartcourse/fyportal/wfw/courselist/getStudyCourse";
@@ -97,17 +96,12 @@ async fn fetch_study_courses_fragment_once(
     parse_courses(&html)
 }
 
-fn selector(expr: &str) -> Result<Selector, AppError> {
-    Selector::parse(expr)
-        .map_err(|e| AppError::upstream(format!("smartcourse 课程页面解析失败：{e}")))
-}
-
 /// 解析课程列表页面，提取当前学期与可选学期
 fn parse_course_page(html: &str) -> Result<CoursePageInfo, AppError> {
     let document = Html::parse_document(html);
-    let space_box_selector = selector("div.spaceBox")?;
-    let option_selector = selector(r#"ul.selectEn_con[name="xq"] li"#)?;
-    let selected_selector = selector("#stukc .selectEn_name")?;
+    let space_box_selector = html::selector("div.spaceBox", "smartcourse 课程页面")?;
+    let option_selector = html::selector(r#"ul.selectEn_con[name="xq"] li"#, "smartcourse 课程页面")?;
+    let selected_selector = html::selector("#stukc .selectEn_name", "smartcourse 课程页面")?;
 
     let space_box = document.select(&space_box_selector).next();
     let selected = document.select(&selected_selector).next();
@@ -152,7 +146,7 @@ fn parse_course_page(html: &str) -> Result<CoursePageInfo, AppError> {
             continue;
         };
         let code = parse_semester_code(code_text)?;
-        let name = normalized_text(option);
+        let name = html::normalized_text(option);
         semesters.push(CourseSemester {
             section_id: section_id.to_owned(),
             code,
@@ -215,9 +209,9 @@ fn parse_semester_code(value: &str) -> Result<SemesterCode, AppError> {
 /// 解析 `getStudyCourse` 返回的课程片段
 pub fn parse_courses(html: &str) -> Result<Vec<Course>, AppError> {
     let document = Html::parse_document(html);
-    let item_selector = selector("li.w_couritem")?;
-    let title_selector = selector("h3")?;
-    let detail_selector = selector("dd.myxueke_dd")?;
+    let item_selector = html::selector("li.w_couritem", "smartcourse 课程页面")?;
+    let title_selector = html::selector("h3", "smartcourse 课程页面")?;
+    let detail_selector = html::selector("dd.myxueke_dd", "smartcourse 课程页面")?;
 
     let mut courses = Vec::new();
     for item in document.select(&item_selector) {
@@ -227,7 +221,7 @@ pub fn parse_courses(html: &str) -> Result<Vec<Course>, AppError> {
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(str::to_owned)
-            .or_else(|| item.select(&title_selector).next().map(normalized_text));
+            .or_else(|| item.select(&title_selector).next().map(html::normalized_text));
         let Some(name) = name.filter(|value| !value.is_empty()) else {
             continue;
         };
@@ -235,7 +229,7 @@ pub fn parse_courses(html: &str) -> Result<Vec<Course>, AppError> {
         let mut credits = None;
         let mut hours = None;
         for detail in item.select(&detail_selector) {
-            let text = normalized_text(detail);
+            let text = html::normalized_text(detail);
             if let Some(value) = text.strip_prefix("学分") {
                 credits = parse_decimal(strip_label(value));
             } else if let Some(value) = text.strip_prefix("课时") {

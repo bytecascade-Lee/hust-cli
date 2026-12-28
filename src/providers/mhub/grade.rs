@@ -6,9 +6,10 @@ use std::str::FromStr;
 use clap::ValueEnum;
 use jiff::civil::Date;
 use rust_decimal::Decimal;
-use scraper::{ElementRef, Html, Selector};
+use scraper::Html;
 
 use crate::error::AppError;
+use crate::providers::html;
 use crate::providers::site::{AuthFailurePolicy, SiteClient};
 
 const SEMESTER_GRADE_PATH: &str = "/CjcxController/fianCjInfo";
@@ -346,27 +347,15 @@ fn recalculate_all_gpas(all: &mut AllGrades) {
     all.gpa = aggregate_semester_gpa(all.years.iter().flat_map(|year| year.semesters.iter()));
 }
 
-fn normalized_text(element: ElementRef<'_>) -> String {
-    element
-        .text()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 fn parse_rows(html: &str) -> Result<Vec<Vec<String>>, AppError> {
     let document = Html::parse_document(html);
-    let row_selector = Selector::parse("table tr")
-        .map_err(|e| AppError::upstream(format!("成绩页面 HTML 解析失败：{e}")))?;
-    let cell_selector = Selector::parse("td, th")
-        .map_err(|e| AppError::upstream(format!("成绩页面 HTML 解析失败：{e}")))?;
+    let row_selector = html::selector("table tr", "成绩页面")?;
+    let cell_selector = html::selector("td, th", "成绩页面")?;
     Ok(document
         .select(&row_selector)
         .map(|row| {
             row.select(&cell_selector)
-                .map(normalized_text)
+                .map(html::normalized_text)
                 .collect::<Vec<_>>()
         })
         .collect())
