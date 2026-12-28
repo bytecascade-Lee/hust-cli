@@ -11,10 +11,11 @@
 - `smartcourse/`：smartcourse.hust.edu.cn 作业列表与我学的课 HTML 页面
 - `hkwxy/`：hkwxy.hust.edu.cn 校园网套餐与流量使用情况 HTML 页面
 - `inqseat/`：inqseat.mhub.hust.edu.cn 自习座位查询的校区、教学楼与教室状态响应
+- `ecard/`：ecard.m.hust.edu.cn 校园卡消费与充值账单响应
 
 约定：
 
 1. 文件名使用小写蛇形命名，并保留原始扩展名（`.json`、`.html`、`.xml`、`.txt`）。
-2. 夹具只保留协议测试需要的字段，禁止提交真实 Cookie、票据、学号、姓名、房间号等个人信息。
+2. 夹具应保留完整响应结构，便于后续新增字段时复用；所有真实身份、账号、商户、地点、备注等个人数据必须脱敏。
 3. 新增接口时先落夹具，再写解析测试；测试通过 `tests/common/fixtures.rs` 读取，不在测试代码里继续硬编码大段响应。
 4. 真实环境可用 `hust --dump-dir <DIR> <command>` 或 `HUST_CLI_DUMP_DIR=<DIR>` 把响应原样落盘，人工脱敏后再整理到本目录。
