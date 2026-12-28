@@ -8,6 +8,7 @@ pub mod exam;
 pub mod free_room;
 pub mod grade;
 pub mod homework;
+pub mod library;
 pub mod phone;
 pub mod register;
 pub mod schedule;
@@ -25,6 +26,7 @@ use exam::ExamArgs;
 use free_room::FreeRoomArgs;
 use grade::GradeArgs;
 use homework::HomeworkArgs;
+use library::LibraryArgs;
 use phone::PhoneArgs;
 use register::RegisterArgs;
 use schedule::ScheduleArgs;
@@ -87,6 +89,9 @@ pub enum Command {
     Phone(PhoneArgs),
     /// 查询学期注册信息
     Register(RegisterArgs),
+    /// 查询图书馆当前借阅与历史借阅
+    #[command(alias = "lib")]
+    Library(LibraryArgs),
     /// 显示版本与构建信息
     Info,
 }
@@ -108,6 +113,7 @@ impl Command {
             Command::Sport(args) => args.id(),
             Command::Phone(args) => args.id(),
             Command::Register(args) => args.id(),
+            Command::Library(args) => args.id(),
             Command::Info => "info",
         }
     }
@@ -127,7 +133,8 @@ impl Command {
             | Command::Seat(_)
             | Command::Sport(_)
             | Command::Phone(_)
-            | Command::Register(_) => "live",
+            | Command::Register(_)
+            | Command::Library(_) => "live",
             Command::Info => "local",
         }
     }

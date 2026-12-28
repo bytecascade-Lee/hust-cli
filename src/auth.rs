@@ -4,6 +4,7 @@ pub mod cas;
 pub mod ecard;
 pub mod hkwxy;
 pub mod hubs;
+pub mod library;
 pub mod mhub;
 pub mod one;
 pub mod petyxy;

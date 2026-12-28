@@ -14,6 +14,7 @@
 - `ecard/`：ecard.m.hust.edu.cn 校园卡消费与充值账单响应
 - `petyxy/`：petyxy.hust.edu.cn 学校体育体测成绩 HTML 页面
 - `register/`：register.hust.edu.cn 学期注册信息 HTML 页面
+- `library/`：lib.hust.edu.cn 图书借阅页面与当前/历史借阅记录响应
 
 约定：
 
