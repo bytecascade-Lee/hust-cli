@@ -4,6 +4,7 @@ use std::path::Path;
 
 use jiff::civil::Date;
 
+use crate::app::format;
 use crate::app::session::Session;
 use crate::cli::library::{LibraryArgs, LibraryCommand};
 use crate::error::AppError;
@@ -35,15 +36,11 @@ fn date_text(date: Option<Date>) -> String {
     date.map_or_else(|| "-".to_owned(), |date| date.to_string())
 }
 
-fn optional_text(value: &Option<String>) -> String {
-    value.clone().unwrap_or_else(|| "-".to_owned())
-}
-
 fn current_row(book: &BorrowedBook) -> [String; 6] {
     [
         book.title.clone(),
-        optional_text(&book.call_no),
-        optional_text(&book.location),
+        format::text_or_dash(book.call_no.as_deref()),
+        format::text_or_dash(book.location.as_deref()),
         date_text(book.borrow_date),
         date_text(book.due_date),
         book.renew_count.to_string(),
@@ -53,8 +50,8 @@ fn current_row(book: &BorrowedBook) -> [String; 6] {
 fn history_row(book: &BorrowedBook) -> [String; 7] {
     [
         book.title.clone(),
-        optional_text(&book.call_no),
-        optional_text(&book.location),
+        format::text_or_dash(book.call_no.as_deref()),
+        format::text_or_dash(book.location.as_deref()),
         date_text(book.borrow_date),
         date_text(book.due_date),
         date_text(book.return_date),

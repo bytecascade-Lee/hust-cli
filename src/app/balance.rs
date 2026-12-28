@@ -8,7 +8,6 @@ use rust_decimal::RoundingStrategy;
 
 use crate::app::session::Session;
 use crate::cli::balance::{BalanceArgs, BalanceCommand};
-use crate::config::{self, app_paths};
 use crate::error::AppError;
 use crate::interact::Prompt;
 use crate::output::{Card, Table, Type};
@@ -95,9 +94,7 @@ pub async fn run<P: Prompt>(
 
     let output: Type = match args.command {
         None => {
-            let electricity_config = config::load_config(app_paths::config_dir())?
-                .balance
-                .electricity;
+            let electricity_config = electricity::load_optional_electricity_config()?;
             let fetched = one::fetch_balance(&session.http, &mut session.cookies).await?;
             let electricity_data = match &electricity_config {
                 Some(config) => {

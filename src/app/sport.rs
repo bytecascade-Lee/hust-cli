@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use crate::app::format;
 use crate::app::session::Session;
 use crate::cli::sport::{SportArgs, SportCommand};
 use crate::error::AppError;
@@ -25,24 +26,12 @@ pub async fn run(args: SportArgs, dump_dir: Option<&Path>) -> Result<Type, AppEr
     Ok(output)
 }
 
-fn display_optional(value: &Option<String>) -> String {
-    value
-        .as_deref()
-        .filter(|text| !text.is_empty())
-        .unwrap_or("-")
-        .to_owned()
-}
-
 fn item_row(item: &SportItem) -> [String; 4] {
     [
         item.name.clone(),
-        if item.value.is_empty() {
-            "-".to_owned()
-        } else {
-            item.value.clone()
-        },
-        display_optional(&item.score),
-        display_optional(&item.rating),
+        format::non_empty_or_dash(Some(item.value.as_str())),
+        format::non_empty_or_dash(item.score.as_deref()),
+        format::non_empty_or_dash(item.rating.as_deref()),
     ]
 }
 

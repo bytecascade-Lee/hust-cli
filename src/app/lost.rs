@@ -2,10 +2,10 @@
 
 use std::path::Path;
 
-use jiff::civil::DateTime;
-
+use crate::app::format;
 use crate::app::session::Session;
 use crate::cli::lost::{LostArgs, LostCommand, LostStatusArg};
+use crate::common::time;
 use crate::error::AppError;
 use crate::output::{Hint, HintLevel, Table, Type};
 use crate::providers::hkwxy;
@@ -33,22 +33,6 @@ pub async fn run(args: LostArgs, dump_dir: Option<&Path>) -> Result<Type, AppErr
     Ok(page_table(&page, title_prefix, show_type))
 }
 
-fn format_time(time: DateTime) -> String {
-    format!(
-        "{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
-        time.year(),
-        time.month(),
-        time.day(),
-        time.hour(),
-        time.minute(),
-        time.second()
-    )
-}
-
-fn optional_text(value: &Option<String>) -> String {
-    value.clone().unwrap_or_else(|| "-".to_owned())
-}
-
 fn kind_label(kind: LostKind) -> &'static str {
     match kind {
         LostKind::Missing => "丢失",
@@ -71,11 +55,14 @@ fn item_row(item: &LostItem, show_type: bool) -> Vec<String> {
         row.push(kind_label(item.kind).to_owned());
     }
     row.push(item.name.clone());
-    row.push(optional_text(&item.location));
-    row.push(item.time.map_or_else(|| "-".to_owned(), format_time));
+    row.push(format::text_or_dash(item.location.as_deref()));
+    row.push(
+        item.time
+            .map_or_else(|| "-".to_owned(), time::format_datetime),
+    );
     row.push(status_label(item.kind, item.status).to_owned());
-    row.push(optional_text(&item.contact));
-    row.push(optional_text(&item.remark));
+    row.push(format::text_or_dash(item.contact.as_deref()));
+    row.push(format::text_or_dash(item.remark.as_deref()));
     row
 }
 
@@ -108,6 +95,7 @@ fn page_table(page: &LostPage, title_prefix: &str, show_type: bool) -> Type {
 mod tests {
     use super::*;
     use crate::output::{Render, Theme};
+    use jiff::civil::DateTime;
     use std::str::FromStr;
 
     fn sample_item(kind: LostKind, status: LostStatus) -> LostItem {

@@ -41,12 +41,15 @@ async fn query(client: &HttpClient, jar: &mut CookieJar) -> Result<Type, AppErro
     Ok(card.into())
 }
 
-fn load_electricity_config() -> Result<ElectricityConfig, AppError> {
-    let app_config = config::load_config(app_paths::config_dir())?;
-    app_config
+/// 读取电费配置；未配置时返回 `None`
+pub(super) fn load_optional_electricity_config() -> Result<Option<ElectricityConfig>, AppError> {
+    Ok(config::load_config(app_paths::config_dir())?
         .balance
-        .electricity
-        .ok_or_else(not_configured_error)
+        .electricity)
+}
+
+fn load_electricity_config() -> Result<ElectricityConfig, AppError> {
+    load_optional_electricity_config()?.ok_or_else(not_configured_error)
 }
 
 /// 电费配置流程使用的数据来源

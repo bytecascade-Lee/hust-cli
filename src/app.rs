@@ -5,6 +5,7 @@ pub mod balance;
 pub mod bill;
 pub mod course;
 pub mod exam;
+mod format;
 pub mod free_room;
 pub mod grade;
 pub mod homework;

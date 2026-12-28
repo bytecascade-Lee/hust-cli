@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use crate::app::format;
 use crate::app::session::Session;
 use crate::cli::exam::{ExamArgs, ExamCommand};
 use crate::common::semester::SemesterCode;
@@ -37,10 +38,6 @@ pub async fn run(args: ExamArgs, dump_dir: Option<&Path>) -> Result<Type, AppErr
     Ok(output)
 }
 
-fn non_empty(value: &Option<String>) -> Option<&str> {
-    value.as_deref().filter(|text| !text.is_empty())
-}
-
 fn exams_table(exams: &[Exam], semester: &SemesterCode) -> Type {
     if exams.is_empty() {
         return Hint::new(
@@ -59,9 +56,9 @@ fn exams_table(exams: &[Exam], semester: &SemesterCode) -> Type {
         table.push_row([
             exam.course_name.clone(),
             exam.exam_date.to_string(),
-            non_empty(&exam.classroom).unwrap_or("-").to_owned(),
+            format::non_empty_or_dash(exam.classroom.as_deref()),
             exam.exam_type.to_string(),
-            non_empty(&exam.department).unwrap_or("-").to_owned(),
+            format::non_empty_or_dash(exam.department.as_deref()),
         ]);
     }
     table.into()
