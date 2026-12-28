@@ -9,27 +9,7 @@ mod common;
 
 use common::cookies::insert_cookie;
 use common::fixtures::fixture;
-
-async fn mount_smartcourse_login(server: &MockServer) {
-    let base = server.uri();
-    Mock::given(method("GET"))
-        .and(path("/cas/login"))
-        .respond_with(
-            ResponseTemplate::new(302)
-                .insert_header("Location", format!("{base}/fyportal-smartcourse/sso/hust")),
-        )
-        .mount(server)
-        .await;
-    Mock::given(method("GET"))
-        .and(path("/fyportal-smartcourse/sso/hust"))
-        .respond_with(
-            ResponseTemplate::new(200)
-                .insert_header("Set-Cookie", "fanyamoocs=session-new; Path=/; HttpOnly")
-                .set_body_string("<html><title>首页</title></html>"),
-        )
-        .mount(server)
-        .await;
-}
+use common::sites::mount_smartcourse_login;
 
 #[tokio::test]
 async fn fetches_all_homework_pages_after_cas_login() {
