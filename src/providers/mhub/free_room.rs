@@ -1,8 +1,9 @@
 //! mhub 空闲教室接口
 
 use jiff::civil::Date;
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 
+use crate::common::serde_helpers::deserialize_optional_u32;
 use crate::error::AppError;
 use crate::providers::site::{AuthFailurePolicy, SiteClient};
 
@@ -32,36 +33,6 @@ impl Building {
             Some(code) => format!("未知校区（{code}）"),
             None => "未知校区".to_owned(),
         }
-    }
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(untagged)]
-enum Numberish {
-    Number(u64),
-    String(String),
-    Null,
-}
-
-fn deserialize_optional_u32<'de, D>(deserializer: D) -> Result<Option<u32>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    match Numberish::deserialize(deserializer)? {
-        Numberish::Number(value) => u32::try_from(value)
-            .map(Some)
-            .map_err(|_| serde::de::Error::custom(format!("数值超出范围：{value}"))),
-        Numberish::String(text) => {
-            let trimmed = text.trim();
-            if trimmed.is_empty() {
-                return Ok(None);
-            }
-            trimmed
-                .parse::<u32>()
-                .map(Some)
-                .map_err(|_| serde::de::Error::custom(format!("无效的数字：{text}")))
-        }
-        Numberish::Null => Ok(None),
     }
 }
 
