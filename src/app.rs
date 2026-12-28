@@ -2,6 +2,7 @@
 
 pub mod auth;
 pub mod balance;
+pub mod bill;
 pub mod course;
 pub mod exam;
 pub mod free_room;
@@ -36,6 +37,7 @@ pub async fn run(cli: CLI) -> Result<Type, AppError> {
             AuthCommand::Logout => auth::logout().await,
         },
         Command::Balance(args) => balance::run(args, dump, &mut prompt).await,
+        Command::Bill(args) => bill::run(args, dump).await,
         Command::Exam(args) => exam::run(args, dump).await,
         Command::FreeRoom(args) => free_room::run(args, dump).await,
         Command::Schedule(args) => schedule::run(args, dump).await,

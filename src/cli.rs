@@ -2,6 +2,7 @@
 
 pub mod auth;
 pub mod balance;
+pub mod bill;
 pub mod course;
 pub mod exam;
 pub mod free_room;
@@ -14,6 +15,7 @@ use std::path::PathBuf;
 
 use auth::AuthArgs;
 use balance::BalanceArgs;
+use bill::BillArgs;
 use clap::{ArgAction, Parser, Subcommand};
 use course::CourseArgs;
 use exam::ExamArgs;
@@ -52,6 +54,9 @@ pub enum Command {
     Auth(AuthArgs),
     /// 查询校园卡与网费余额
     Balance(BalanceArgs),
+    /// 查询校园卡消费与充值账单
+    #[command(alias = "bills")]
+    Bill(BillArgs),
     /// 查询考试安排
     Exam(ExamArgs),
     /// 查询空闲教室
@@ -79,6 +84,7 @@ impl Command {
         match self {
             Command::Auth(args) => args.command.id(),
             Command::Balance(args) => args.id(),
+            Command::Bill(args) => args.id(),
             Command::Exam(args) => args.id(),
             Command::FreeRoom(args) => args.id(),
             Command::Schedule(args) => args.id(),
@@ -95,6 +101,7 @@ impl Command {
         match self {
             Command::Auth(args) => args.command.source(),
             Command::Balance(_)
+            | Command::Bill(_)
             | Command::Exam(_)
             | Command::FreeRoom(_)
             | Command::Schedule(_)
