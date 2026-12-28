@@ -250,14 +250,13 @@ pub fn parse_plan(html: &str) -> Result<NetPlan, AppError> {
                         }
                     }
                     [used_text, rest_text, ..] => {
-                        if let Some(usage) = current.as_mut() {
-                            if used_text.starts_with("已用") {
+                        if let Some(usage) = current.as_mut()
+                            && used_text.starts_with("已用") {
                                 usage.used = parse_traffic_field(used_text);
                                 let (remaining, total) = parse_remaining_and_total(rest_text);
                                 usage.remaining = remaining;
                                 usage.total = total;
                             }
-                        }
                     }
                     [] => {}
                 }
