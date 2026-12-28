@@ -64,7 +64,7 @@ mod tests {
     fn sample_entries() -> Vec<PhoneEntry> {
         vec![PhoneEntry {
             unit_name: "示例单位".to_owned(),
-            telephone: "87540000".to_owned(),
+            telephone: "0000-0000".to_owned(),
         }]
     }
 
@@ -74,7 +74,7 @@ mod tests {
         assert!(text.contains("全校电话 · 示例 · 共 1 条"), "{text}");
         assert!(text.contains("单位名称"), "{text}");
         assert!(text.contains("示例单位"), "{text}");
-        assert!(text.contains("87540000"), "{text}");
+        assert!(text.contains("0000-0000"), "{text}");
     }
 
     #[test]
