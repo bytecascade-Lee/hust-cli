@@ -350,9 +350,35 @@ synAccessSource: h5
 - `hust bill --page N --size N` 查询指定页，默认第 1 页、每页 20 条，每页上限 1000 条。
 - 默认人类可读表格列顺序为 `摘要 / 类型 / 金额 / 余额 / 时间`；`--full` 追加 `支付方式 / 消费方式 / 地点 / 备注 / 订单号`，由表格按终端宽度自动收缩列宽。
 
-## 11. 调试观测与夹具
+## 11. petyxy 学校体育（`petyxy.hust.edu.cn`）
 
-### 11.1 响应落盘
+### 11.1 会话获取
+
+- 体育平台业务页面位于 `/pft` 路径，凭证为路径 `/pft` 下的 `JSESSIONID`；另有 `/ggtypt` 路径的子系统会话 `JSESSIONID`。两者同名不同路径，必须按路径区分。
+- 登录流程：
+  1. 访问 `http://petyxy.hust.edu.cn/ggtypt/login?service=http%3A%2F%2Fpetyxy.hust.edu.cn%2Fpft%2Fapp%2Findex`，保存 `/ggtypt` 路径的 `JSESSIONID`；
+  2. 访问 CAS 入口 `https://pass.hust.edu.cn/cas/login?service=http://petyxy.hust.edu.cn/ggtypt/dologin`；
+  3. CAS 携带 `CASTGC` 有效时，302 经 `/ggtypt/dologin` 跳转到 `/pft/app/index?ticket=<uuid>`，落地页设置 `/pft` 路径的 `JSESSIONID`。
+- 业务请求返回 3xx、401/403，或响应包含体育平台登录页标记时，清除旧会话并重新走上述流程后重试一次。
+
+### 11.2 体测成绩页面
+
+```http
+GET http://petyxy.hust.edu.cn/pft/app/resultList?newPage=1
+GET http://petyxy.hust.edu.cn/pft/app/resultList?periodId=<学期编号>
+```
+
+- `newPage=1` 返回页面默认的当前学期；`periodId` 对应页面顶部学期选择器的选项值（如 `2026`、`20252`）。
+- 响应为服务端渲染 HTML，不是 JSON：
+  - 顶部 `#pickerBtn` 文本为当前学期名称；
+  - 每项成绩位于 `ul.sportContent li.cgCellItem`，`.cgCellItemLabel` 为项目名，`.cgCellItemRight` 为结果，`.cgCellItemMain .sportTestStatus` 为等级；部分项目结果格式为 `值 /得分`，如 `22.6 /100`、`4'30 /0/`；
+  - 学期选择器的选项在页面脚本 `picker.setData([...])` 中，每项包含 `text` 与 `value`。
+- `hust sport` 默认展示当前学期体测成绩，`--semester <ID>` 指定学期，`hust sport semesters` 列出可选学期。
+- 人类可读表格标题包含学期名称、体测状态与总分；表格行不再重复输出 `体测状态` 与 `总分`。
+
+## 12. 调试观测与夹具
+
+### 12.1 响应落盘
 
 全局选项：
 
@@ -368,9 +394,9 @@ HUST_CLI_DUMP_DIR=<DIR> hust <command>
 
 `Set-Cookie`、`Cookie`、`Authorization` 等敏感响应头不会写入元数据；查询参数中的 ticket/code 也不会落盘。落盘失败只记录警告，不影响命令执行。
 
-### 11.2 测试夹具
+### 12.2 测试夹具
 
-- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`hkwxy/`、`inqseat/`、`ecard/` 分组。
+- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`hkwxy/`、`inqseat/`、`ecard/`、`petyxy/` 分组。
 - 集成测试通过 `tests/common/fixtures.rs::fixture("路径")` 读取，不在测试代码中硬编码大段响应。
 - 夹具必须脱敏：不要包含真实 Cookie、票据、学号、姓名、房间号等个人信息。
 - 新增协议或接口改版时：先用 `--dump-dir` 采集 → 人工脱敏 → 放入 `resources/tests/` → 更新本文档与 wiremock 测试。
