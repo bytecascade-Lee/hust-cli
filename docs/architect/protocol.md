@@ -318,9 +318,41 @@ Referer: https://hkwxy.hust.edu.cn/tp_up/v2?m=up
 - `流量使用情况` 面板中，单项名称为一个 `p`（如 `免费流量`、`计费流量`、`不限使用流量`），后续 `p` 包含 `已用：<流量>` 与 `剩余<流量> / 共<流量>`；不限流量项可能没有剩余与总量字段。
 - `hust balance net` 将套餐、余额、到期时间与各流量使用情况渲染为 `Card`；`--json` 输出同一卡片的 `entries` 结构。
 
-## 10. 调试观测与夹具
+## 10. ecard 校园卡账单（`ecard.m.hust.edu.cn:81`）
 
-### 10.1 响应落盘
+### 10.1 会话获取
+
+校园卡系统使用 `synjones-auth: bearer <JWT>` 请求头鉴权，JWT 来自 CAS 子系统登录后的重定向地址。
+
+1. 进入校园卡 CAS 子系统入口：
+
+   ```http
+   GET http://ecard.m.hust.edu.cn:81/berserker-auth/cas/login/neusoftCas
+       ?targetUrl=http%3A%2F%2Fecard.m.hust.edu.cn%3A81%2Fberserker-base%2Fredirect%3FappId%3D12%26type%3Dapp%26loginFrom%3Dh5%26synAccessSource%3Dh5
+   ```
+
+2. 跟随重定向链：入口 302 到 `pass.hust.edu.cn/cas/login?service=...`；CAS 凭据有效时 302 回校园卡回调并携带 `ticket`；回调依次设置 `SESSION`、`TGC` Cookie，并最终重定向到 `berserker-base/redirect?...&synjones-auth=<token>`。
+3. 从重定向地址的 `synjones-auth` 参数提取 bearer 令牌；令牌保存在本地私有 Cookie 中（仅用于客户端生成请求头，不随普通 Cookie 发送）。
+4. 令牌失效时接口返回 HTTP 401（JSON），清理旧令牌后重新执行上述 CAS 登录流程并重试一次。
+
+### 10.2 账单分页查询
+
+```http
+GET http://ecard.m.hust.edu.cn:81/berserker-search/search/personal/turnover
+    ?size=<每页条数>&current=<页码>&orderBy=jndatetime&synAccessSource=h5
+synjones-auth: bearer <JWT>
+synAccessSource: h5
+```
+
+- 响应为 JSON：`data.records` 为账单数组，`data.total`、`data.size`、`data.current`、`data.pages` 为分页信息。
+- 业务成功判定为 `code == 200`；`tranamt`、`cardBalance` 单位为分，展示时换算为元。
+- 单条账单关键字段：`jndatetimeStr`（本地交易时间）、`turnoverType`（交易类型，如消费/充值）、`toMerchant` / `resume`（商户或摘要）、`payName`（支付方式）、`consumeTypeName`（消费方式）、`locationName`（消费地点）、`orderId`（订单号）。
+- `hust bill --page N --size N` 查询指定页，默认第 1 页、每页 20 条，每页上限 1000 条。
+- 默认人类可读表格列顺序为 `摘要 / 类型 / 金额 / 余额 / 时间`；`--full` 追加 `支付方式 / 消费方式 / 地点 / 备注 / 订单号`，由表格按终端宽度自动收缩列宽。
+
+## 11. 调试观测与夹具
+
+### 11.1 响应落盘
 
 全局选项：
 
@@ -336,9 +368,9 @@ HUST_CLI_DUMP_DIR=<DIR> hust <command>
 
 `Set-Cookie`、`Cookie`、`Authorization` 等敏感响应头不会写入元数据；查询参数中的 ticket/code 也不会落盘。落盘失败只记录警告，不影响命令执行。
 
-### 10.2 测试夹具
+### 11.2 测试夹具
 
-- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`hkwxy/`、`inqseat/` 分组。
+- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`hkwxy/`、`inqseat/`、`ecard/` 分组。
 - 集成测试通过 `tests/common/fixtures.rs::fixture("路径")` 读取，不在测试代码中硬编码大段响应。
 - 夹具必须脱敏：不要包含真实 Cookie、票据、学号、姓名、房间号等个人信息。
 - 新增协议或接口改版时：先用 `--dump-dir` 采集 → 人工脱敏 → 放入 `resources/tests/` → 更新本文档与 wiremock 测试。
