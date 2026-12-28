@@ -13,6 +13,7 @@
 - `inqseat/`：inqseat.mhub.hust.edu.cn 自习座位查询的校区、教学楼与教室状态响应
 - `ecard/`：ecard.m.hust.edu.cn 校园卡消费与充值账单响应
 - `petyxy/`：petyxy.hust.edu.cn 学校体育体测成绩 HTML 页面
+- `register/`：register.hust.edu.cn 学期注册信息 HTML 页面
 
 约定：
 
