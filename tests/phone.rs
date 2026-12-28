@@ -9,30 +9,7 @@ mod common;
 
 use common::cookies::insert_cookie;
 use common::fixtures::fixture;
-
-async fn mount_hkwxy_login(server: &MockServer) {
-    let base = server.uri();
-    Mock::given(method("GET"))
-        .and(path("/cas/login"))
-        .respond_with(
-            ResponseTemplate::new(302)
-                .insert_header("Location", format!("{base}/tp_up/v2?m=up&ticket=ST-1")),
-        )
-        .mount(server)
-        .await;
-    Mock::given(method("GET"))
-        .and(path("/tp_up/v2"))
-        .respond_with(
-            ResponseTemplate::new(200)
-                .insert_header(
-                    "Set-Cookie",
-                    "JSESSIONID=session-new; Path=/tp_up; HttpOnly",
-                )
-                .set_body_string("<html><title>智慧华中大</title></html>"),
-        )
-        .mount(server)
-        .await;
-}
+use common::sites::mount_hkwxy_login;
 
 #[tokio::test]
 async fn fetches_phone_list_after_cas_login() {
