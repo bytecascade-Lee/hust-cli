@@ -1,13 +1,7 @@
-use assert_cmd::Command;
 use common::app_paths::test_home;
+use common::cli::hust;
 
 mod common;
-
-fn hust(home: &std::path::Path) -> Command {
-    let mut cmd = Command::cargo_bin("hust").expect("hust 二进制");
-    cmd.env("HUST_CLI_HOME", home);
-    cmd
-}
 
 #[test]
 fn help_lists_auth_commands() {

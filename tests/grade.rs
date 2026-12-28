@@ -1,5 +1,5 @@
-use assert_cmd::Command;
 use common::app_paths::test_home;
+use common::cli::hust;
 use hust_cli_rs::error::ErrorKind;
 use hust_cli_rs::providers::mhub;
 use hust_cli_rs::providers::mhub::grade::{self, SemesterTerm};
@@ -36,12 +36,6 @@ async fn mount_mhub_login(server: &MockServer, session_cookie: &str) {
         )
         .mount(server)
         .await;
-}
-
-fn hust(home: &std::path::Path) -> Command {
-    let mut cmd = Command::cargo_bin("hust").expect("hust 二进制");
-    cmd.env("HUST_CLI_HOME", home);
-    cmd
 }
 
 #[tokio::test]

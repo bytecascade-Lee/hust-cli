@@ -4,4 +4,5 @@
 #![allow(dead_code)]
 
 pub mod app_paths;
+pub mod cli;
 pub mod fixtures;
