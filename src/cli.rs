@@ -10,6 +10,7 @@ pub mod grade;
 pub mod homework;
 pub mod schedule;
 pub mod seat;
+pub mod sport;
 
 use std::path::PathBuf;
 
@@ -24,6 +25,7 @@ use grade::GradeArgs;
 use homework::HomeworkArgs;
 use schedule::ScheduleArgs;
 use seat::SeatArgs;
+use sport::SportArgs;
 
 #[derive(Debug, Parser)]
 #[command(name = "hust", version, about = "HUST 校园服务命令行工具")]
@@ -74,6 +76,9 @@ pub enum Command {
     /// 查询自习座位占用情况
     #[command(alias = "seats")]
     Seat(SeatArgs),
+    /// 查询学校体育体测成绩
+    #[command(alias = "pft")]
+    Sport(SportArgs),
     /// 显示版本与构建信息
     Info,
 }
@@ -92,6 +97,7 @@ impl Command {
             Command::Homework(args) => args.id(),
             Command::Course(args) => args.id(),
             Command::Seat(args) => args.id(),
+            Command::Sport(args) => args.id(),
             Command::Info => "info",
         }
     }
@@ -108,7 +114,8 @@ impl Command {
             | Command::Grade(_)
             | Command::Homework(_)
             | Command::Course(_)
-            | Command::Seat(_) => "live",
+            | Command::Seat(_)
+            | Command::Sport(_) => "live",
             Command::Info => "local",
         }
     }
