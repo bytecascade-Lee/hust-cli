@@ -24,13 +24,8 @@ const SESSION_COOKIE_NAMES: &[&str] = &[
 
 /// 检查 Cookie 中是否已有未过期的图书馆会话
 pub fn has_session_cookie(jar: &CookieJar, base_url: &str) -> bool {
-    let Ok(base) = Url::parse(base_url) else {
-        return false;
-    };
-    let Some(host) = base.host_str() else {
-        return false;
-    };
-    jar.find_unexpired(host, LIBRARY_SESSION_COOKIE).is_some()
+    jar.find_unexpired_for_url(base_url, LIBRARY_SESSION_COOKIE)
+        .is_some()
 }
 
 pub async fn login_at(
@@ -41,20 +36,9 @@ pub async fn login_at(
 ) -> Result<(), AppError> {
     let url = Url::parse(cas_login_url)
         .map_err(|e| AppError::other(format!("无效的 CAS 子系统登录地址：{e}")))?;
-    let host = Url::parse(base_url)
-        .ok()
-        .and_then(|url| url.host_str().map(str::to_ascii_lowercase));
 
     // 清除该站点旧会话，避免 CAS 已失效时仍被旧 Cookie 误判为登录成功
-    if let Some(host) = host.as_deref() {
-        jar.cookies.retain(|cookie| {
-            let domain_matches = cookie.domain == host
-                || (host.len() > cookie.domain.len()
-                    && host.ends_with(&cookie.domain)
-                    && host.as_bytes()[host.len() - cookie.domain.len() - 1] == b'.');
-            !(domain_matches && SESSION_COOKIE_NAMES.contains(&cookie.name.as_str()))
-        });
-    }
+    jar.remove_for_url(base_url, SESSION_COOKIE_NAMES);
 
     let response = client.get(&url, jar, &[], true).await?;
     if !response.status.is_success() && !response.status.is_redirection() {
