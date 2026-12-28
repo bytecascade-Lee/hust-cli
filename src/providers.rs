@@ -5,6 +5,7 @@ pub mod hkwxy;
 pub mod hubs;
 pub mod inqseat;
 pub mod library;
+pub mod lost;
 pub mod mhub;
 pub mod one;
 pub mod petyxy;
