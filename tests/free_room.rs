@@ -13,36 +13,13 @@ mod common;
 
 use common::cookies::insert_cookie;
 use common::fixtures::fixture;
-
-async fn mount_mhub_login(server: &MockServer, session_cookie: &str) {
-    let base = server.uri();
-    Mock::given(method("GET"))
-        .and(path("/cas/login"))
-        .respond_with(ResponseTemplate::new(302).insert_header(
-            "Location",
-            format!("{base}/cas/landing?redirectUrl=/kxjsController/urlUserKxjs"),
-        ))
-        .mount(server)
-        .await;
-    Mock::given(method("GET"))
-        .and(path("/cas/landing"))
-        .respond_with(
-            ResponseTemplate::new(200)
-                .insert_header(
-                    "Set-Cookie",
-                    format!("JSESSIONID={session_cookie}; Path=/; HttpOnly"),
-                )
-                .set_body_string(fixture("common/landing.html")),
-        )
-        .mount(server)
-        .await;
-}
+use common::sites::mount_mhub_login;
 
 #[tokio::test]
 async fn lists_buildings_and_queries_free_rooms() {
     let server = MockServer::start().await;
     let base = server.uri();
-    mount_mhub_login(&server, "session-1").await;
+    mount_mhub_login(&server, "/kxjsController/urlUserKxjs", "session-1").await;
 
     Mock::given(method("GET"))
         .and(path("/CommonController/jslOpthions"))
@@ -107,7 +84,7 @@ async fn lists_buildings_and_queries_free_rooms() {
 async fn relogs_in_when_free_room_api_returns_empty_response() {
     let server = MockServer::start().await;
     let base = server.uri();
-    mount_mhub_login(&server, "session-new").await;
+    mount_mhub_login(&server, "/kxjsController/urlUserKxjs", "session-new").await;
 
     Mock::given(method("GET"))
         .and(path("/kxjsController/selectFreeRoom"))

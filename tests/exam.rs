@@ -14,36 +14,13 @@ mod common;
 
 use common::cookies::insert_cookie;
 use common::fixtures::fixture;
-
-async fn mount_mhub_login(server: &MockServer, session_cookie: &str) {
-    let base = server.uri();
-    Mock::given(method("GET"))
-        .and(path("/cas/login"))
-        .respond_with(ResponseTemplate::new(302).insert_header(
-            "Location",
-            format!("{base}/cas/landing?redirectUrl=/ksapController/urlUserKs"),
-        ))
-        .mount(server)
-        .await;
-    Mock::given(method("GET"))
-        .and(path("/cas/landing"))
-        .respond_with(
-            ResponseTemplate::new(200)
-                .insert_header(
-                    "Set-Cookie",
-                    format!("JSESSIONID={session_cookie}; Path=/; HttpOnly"),
-                )
-                .set_body_string(fixture("common/landing.html")),
-        )
-        .mount(server)
-        .await;
-}
+use common::sites::mount_mhub_login;
 
 #[tokio::test]
 async fn logs_in_and_queries_current_semester_and_exams() {
     let server = MockServer::start().await;
     let base = server.uri();
-    mount_mhub_login(&server, "session-1").await;
+    mount_mhub_login(&server, "/ksapController/urlUserKs", "session-1").await;
 
     Mock::given(method("GET"))
         .and(path("/CommonController/xqOpthions"))
@@ -100,7 +77,7 @@ async fn logs_in_and_queries_current_semester_and_exams() {
 async fn relogs_in_when_api_returns_login_html() {
     let server = MockServer::start().await;
     let base = server.uri();
-    mount_mhub_login(&server, "session-new").await;
+    mount_mhub_login(&server, "/ksapController/urlUserKs", "session-new").await;
 
     Mock::given(method("GET"))
         .and(path("/CommonController/getXqList"))
@@ -171,7 +148,7 @@ async fn login_failure_returns_auth_required() {
 async fn retry_still_returning_login_html_is_auth_required() {
     let server = MockServer::start().await;
     let base = server.uri();
-    mount_mhub_login(&server, "session-new").await;
+    mount_mhub_login(&server, "/ksapController/urlUserKs", "session-new").await;
 
     Mock::given(method("GET"))
         .and(path("/CommonController/getXqList"))
