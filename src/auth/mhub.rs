@@ -18,13 +18,8 @@ pub const MHUB_SESSION_COOKIE: &str = "JSESSIONID";
 
 /// 检查 Cookie 中是否已有未过期的 mhub `JSESSIONID`
 pub fn has_session_cookie(jar: &CookieJar, mhub_base_url: &str) -> bool {
-    let Ok(base) = Url::parse(mhub_base_url) else {
-        return false;
-    };
-    let Some(host) = base.host_str() else {
-        return false;
-    };
-    jar.find_unexpired(host, MHUB_SESSION_COOKIE).is_some()
+    jar.find_unexpired_for_url(mhub_base_url, MHUB_SESSION_COOKIE)
+        .is_some()
 }
 
 pub async fn login_at(
