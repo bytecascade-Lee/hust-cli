@@ -8,8 +8,8 @@ use serde::de::DeserializeOwned;
 use url::Url;
 
 use crate::auth::{
-    hkwxy as hkwxy_auth, hubs as hubs_auth, mhub as mhub_auth, sdhq as sdhq_auth,
-    smartcourse as smartcourse_auth,
+    ecard as ecard_auth, hkwxy as hkwxy_auth, hubs as hubs_auth, mhub as mhub_auth,
+    sdhq as sdhq_auth, smartcourse as smartcourse_auth,
 };
 use crate::error::AppError;
 use crate::state::cookies::CookieJar;
@@ -30,6 +30,8 @@ pub(crate) enum SiteAuth {
     Sdhq,
     /// smartcourse CAS 子系统会话
     Smartcourse,
+    /// ecard 校园卡系统 CAS 子系统令牌
+    Ecard,
 }
 
 /// HTML 响应是否可判定为登录失效页
@@ -331,6 +333,12 @@ impl<'a> SiteClient<'a> {
                 }
                 Ok(())
             }
+            SiteAuth::Ecard => {
+                if !ecard_auth::has_session_cookie(self.jar, &base) {
+                    self.login().await?;
+                }
+                Ok(())
+            }
         }
     }
 
@@ -348,6 +356,7 @@ impl<'a> SiteClient<'a> {
             SiteAuth::Smartcourse => {
                 smartcourse_auth::login_at(http, jar, &cas_login_url, &base).await
             }
+            SiteAuth::Ecard => ecard_auth::login_at(http, jar, &cas_login_url, &base).await,
         }
     }
 
