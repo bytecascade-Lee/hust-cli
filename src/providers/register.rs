@@ -115,7 +115,10 @@ fn parse_status_timeline(document: &Html) -> Result<Vec<Registration>, AppError>
         let status_index = parse_header_index(&headers, &["状态", "注册状态"], "注册状态")?;
         let time_index = parse_header_index(&headers, &["时间", "注册时间"], "注册时间")?;
         for (row_number, row) in rows.enumerate() {
-            let cells: Vec<String> = row.select(&cell_selector).map(html::normalized_text_without_icons).collect();
+            let cells: Vec<String> = row
+                .select(&cell_selector)
+                .map(html::normalized_text_without_icons)
+                .collect();
             if cells.iter().all(|cell| cell.is_empty()) {
                 continue;
             }
@@ -155,7 +158,10 @@ fn parse_personal_table(document: &Html) -> Result<Vec<Registration>, AppError> 
     let cell_selector = html::selector("td", "注册信息页面")?;
     let mut registrations = Vec::new();
     for (row_number, row) in table.select(&row_selector).enumerate() {
-        let cells: Vec<String> = row.select(&cell_selector).map(html::normalized_text_without_icons).collect();
+        let cells: Vec<String> = row
+            .select(&cell_selector)
+            .map(html::normalized_text_without_icons)
+            .collect();
         if cells.iter().all(|cell| cell.is_empty()) {
             continue;
         }

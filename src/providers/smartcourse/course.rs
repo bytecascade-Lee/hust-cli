@@ -100,7 +100,8 @@ async fn fetch_study_courses_fragment_once(
 fn parse_course_page(html: &str) -> Result<CoursePageInfo, AppError> {
     let document = Html::parse_document(html);
     let space_box_selector = html::selector("div.spaceBox", "smartcourse 课程页面")?;
-    let option_selector = html::selector(r#"ul.selectEn_con[name="xq"] li"#, "smartcourse 课程页面")?;
+    let option_selector =
+        html::selector(r#"ul.selectEn_con[name="xq"] li"#, "smartcourse 课程页面")?;
     let selected_selector = html::selector("#stukc .selectEn_name", "smartcourse 课程页面")?;
 
     let space_box = document.select(&space_box_selector).next();
@@ -221,7 +222,11 @@ pub fn parse_courses(html: &str) -> Result<Vec<Course>, AppError> {
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(str::to_owned)
-            .or_else(|| item.select(&title_selector).next().map(html::normalized_text));
+            .or_else(|| {
+                item.select(&title_selector)
+                    .next()
+                    .map(html::normalized_text)
+            });
         let Some(name) = name.filter(|value| !value.is_empty()) else {
             continue;
         };

@@ -6,8 +6,7 @@ use crate::error::AppError;
 
 /// 解析 CSS 选择器；`context` 用于拼接错误前缀（如“校园网页面”）
 pub(crate) fn selector(expr: &str, context: &str) -> Result<Selector, AppError> {
-    Selector::parse(expr)
-        .map_err(|e| AppError::upstream(format!("{context} HTML 解析失败：{e}")))
+    Selector::parse(expr).map_err(|e| AppError::upstream(format!("{context} HTML 解析失败：{e}")))
 }
 
 /// 将元素文本折叠为单空格分隔的显示文本
