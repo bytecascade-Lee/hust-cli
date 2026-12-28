@@ -124,6 +124,45 @@ impl CookieJar {
         })
     }
 
+    /// 按名称查找适用于指定 URL 主机的未过期 Cookie
+    pub fn find_unexpired_for_url(&self, base_url: &str, name: &str) -> Option<&StoredCookie> {
+        let host = host_of_url(base_url)?;
+        self.find_unexpired(&host, name)
+    }
+
+    /// 指定 URL 主机是否存在任意未过期的 Cookie
+    pub fn has_cookies_for_url(&self, base_url: &str) -> bool {
+        host_of_url(base_url).is_some_and(|host| self.has_cookies_for_host(&host))
+    }
+
+    /// 按名称删除指定主机上的 Cookie（包含已过期项）
+    pub fn remove_for_host(&mut self, host: &str, names: &[&str]) {
+        self.remove_for_host_with(host, |cookie| names.contains(&cookie.name.as_str()));
+    }
+
+    /// 删除指定主机上满足谓词的 Cookie
+    pub fn remove_for_host_with(
+        &mut self,
+        host: &str,
+        mut predicate: impl FnMut(&StoredCookie) -> bool,
+    ) {
+        self.cookies
+            .retain(|cookie| !(domain_matches(host, &cookie.domain) && predicate(cookie)));
+    }
+
+    /// 按名称删除指定 URL 主机上的 Cookie
+    pub fn remove_for_url(&mut self, base_url: &str, names: &[&str]) {
+        if let Some(host) = host_of_url(base_url) {
+            self.remove_for_host(&host, names);
+        }
+    }
+
+    /// 按名称删除所有主机上的 Cookie
+    pub fn remove_by_names(&mut self, names: &[&str]) {
+        self.cookies
+            .retain(|cookie| !names.contains(&cookie.name.as_str()));
+    }
+
     pub fn header_for(&self, url: &Url) -> Option<String> {
         self.header_for_at(url, now())
     }
@@ -171,13 +210,21 @@ impl CookieJar {
     }
 }
 
-fn domain_matches(host: &str, domain: &str) -> bool {
-    if host == domain {
-        return true;
-    }
-    host.len() > domain.len()
-        && host.ends_with(domain)
-        && host.as_bytes()[host.len() - domain.len() - 1] == b'.'
+/// 判断主机是否匹配 Cookie 域（忽略大小写与前导点，要求子域边界）
+pub fn domain_matches(host: &str, domain: &str) -> bool {
+    let host = host.to_ascii_lowercase();
+    let domain = domain.trim_start_matches('.').to_ascii_lowercase();
+    host == domain
+        || (host.len() > domain.len()
+            && host.ends_with(&domain)
+            && host.as_bytes()[host.len() - domain.len() - 1] == b'.')
+}
+
+fn host_of_url(base_url: &str) -> Option<String> {
+    Url::parse(base_url)
+        .ok()?
+        .host_str()
+        .map(str::to_ascii_lowercase)
 }
 
 fn path_matches(request_path: &str, cookie_path: &str) -> bool {
