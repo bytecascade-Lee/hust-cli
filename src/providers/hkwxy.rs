@@ -6,6 +6,7 @@ use std::str::FromStr;
 use jiff::civil::Date;
 use rust_decimal::Decimal;
 use scraper::Html;
+use serde::de::DeserializeOwned;
 
 use crate::auth::hkwxy::{CAS_SERVICE_LOGIN_URL, HKWXY_BASE_URL};
 use crate::common::amount::Amount;
@@ -117,6 +118,26 @@ pub async fn fetch_plan(site: &mut SiteClient<'_>) -> Result<NetPlan, AppError> 
         )
         .await?;
     parse_plan(&html)
+}
+
+/// 向校园网门户 POST JSON 并反序列化响应
+pub(crate) async fn post_portal_json<T: DeserializeOwned>(
+    site: &mut SiteClient<'_>,
+    path: &str,
+    body: &str,
+) -> Result<T, AppError> {
+    let referer = site.referer(PORTAL_PATH);
+    site.post_json(
+        path,
+        body,
+        &[
+            ("Content-Type", "application/json;charset=UTF-8"),
+            ("Accept", "application/json, text/plain, */*"),
+            ("X-Requested-With", "XMLHttpRequest"),
+            ("Referer", referer.as_str()),
+        ],
+    )
+    .await
 }
 
 fn strip_label(value: &str) -> &str {
