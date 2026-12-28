@@ -5,12 +5,13 @@ use std::str::FromStr;
 
 use jiff::civil::Date;
 use rust_decimal::Decimal;
-use scraper::{ElementRef, Html, Selector};
+use scraper::Html;
 
 use crate::auth::hkwxy::{CAS_SERVICE_LOGIN_URL, HKWXY_BASE_URL};
 use crate::common::amount::Amount;
 use crate::common::time;
 use crate::error::AppError;
+use crate::providers::html;
 use crate::providers::site::{AuthFailurePolicy, HtmlAuth, SiteAuth, SiteClient, SiteSpec};
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
@@ -118,20 +119,6 @@ pub async fn fetch_plan(site: &mut SiteClient<'_>) -> Result<NetPlan, AppError> 
     parse_plan(&html)
 }
 
-fn selector(expr: &str) -> Result<Selector, AppError> {
-    Selector::parse(expr).map_err(|e| AppError::upstream(format!("校园网页面 HTML 解析失败：{e}")))
-}
-
-fn normalized_text(element: ElementRef<'_>) -> String {
-    element
-        .text()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 fn strip_label(value: &str) -> &str {
     value
         .trim()
@@ -171,9 +158,9 @@ fn parse_remaining_and_total(text: &str) -> (Option<Traffic>, Option<Traffic>) {
 /// 解析校园网套餐页面 HTML
 pub fn parse_plan(html: &str) -> Result<NetPlan, AppError> {
     let document = Html::parse_document(html);
-    let card_selector = selector("div.main-panel-card")?;
-    let header_selector = selector("div.panel-card-header")?;
-    let title_selector = selector("p.title-box")?;
+    let card_selector = html::selector("div.main-panel-card", "校园网页面")?;
+    let header_selector = html::selector("div.panel-card-header", "校园网页面")?;
+    let title_selector = html::selector("p.title-box", "校园网页面")?;
 
     let mut plan: Option<String> = None;
     let mut balance: Option<Amount> = None;
@@ -187,7 +174,7 @@ pub fn parse_plan(html: &str) -> Result<NetPlan, AppError> {
             .map(|header| {
                 header
                     .select(&title_selector)
-                    .map(normalized_text)
+                    .map(html::normalized_text)
                     .filter(|text| !text.is_empty())
                     .collect()
             })

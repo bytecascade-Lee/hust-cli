@@ -1,6 +1,7 @@
 //! 校园业务接口
 
 pub mod ecard;
+pub(crate) mod html;
 pub mod hkwxy;
 pub mod hubs;
 pub mod inqseat;

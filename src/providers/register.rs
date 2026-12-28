@@ -6,6 +6,7 @@ use scraper::{ElementRef, Html, Selector};
 use crate::auth::register::{CAS_SERVICE_LOGIN_URL, REGISTER_BASE_URL};
 use crate::common::time;
 use crate::error::AppError;
+use crate::providers::html;
 use crate::providers::site::{AuthFailurePolicy, HtmlAuth, SiteAuth, SiteClient, SiteSpec};
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
@@ -72,37 +73,19 @@ pub async fn fetch_registrations(site: &mut SiteClient<'_>) -> Result<Vec<Regist
     parse_registrations(&html)
 }
 
-fn selector(expr: &str) -> Result<Selector, AppError> {
-    Selector::parse(expr)
-        .map_err(|e| AppError::upstream(format!("注册信息页面 HTML 解析失败：{e}")))
-}
-
-fn is_icon_char(ch: char) -> bool {
-    ch.is_control() || matches!(ch, '\u{E000}'..='\u{F8FF}' | '\u{F0000}'..='\u{FFFFD}')
-}
-
-fn normalized_text(element: ElementRef<'_>) -> String {
-    let cleaned: String = element
-        .text()
-        .flat_map(str::chars)
-        .filter(|ch| !is_icon_char(*ch))
-        .collect();
-    cleaned.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
 fn header_name(cell: ElementRef<'_>, chinese: &Selector) -> String {
     cell.select(chinese)
         .next()
-        .map(normalized_text)
+        .map(html::normalized_text_without_icons)
         .filter(|text| !text.is_empty())
-        .unwrap_or_else(|| normalized_text(cell))
+        .unwrap_or_else(|| html::normalized_text_without_icons(cell))
 }
 
 /// 解析学期注册信息页面 HTML
 pub fn parse_registrations(html: &str) -> Result<Vec<Registration>, AppError> {
     let document = Html::parse_document(html);
     if document
-        .select(&selector("dl.statusItem")?)
+        .select(&html::selector("dl.statusItem", "注册信息页面")?)
         .next()
         .is_some()
     {
@@ -114,9 +97,9 @@ pub fn parse_registrations(html: &str) -> Result<Vec<Registration>, AppError> {
 
 /// 解析 `/Query/Zcztxx` 当前的“我的注册状态”时间线页面
 fn parse_status_timeline(document: &Html) -> Result<Vec<Registration>, AppError> {
-    let table_selector = selector("dl.statusItem table")?;
-    let row_selector = selector("tr")?;
-    let cell_selector = selector("td")?;
+    let table_selector = html::selector("dl.statusItem table", "注册信息页面")?;
+    let row_selector = html::selector("tr", "注册信息页面")?;
+    let cell_selector = html::selector("td", "注册信息页面")?;
     let mut registrations = Vec::new();
     for table in document.select(&table_selector) {
         let mut rows = table.select(&row_selector);
@@ -126,13 +109,13 @@ fn parse_status_timeline(document: &Html) -> Result<Vec<Registration>, AppError>
         let headers: Vec<String> = header_row
             .select(&cell_selector)
             .filter(|cell| cell.value().attr("rowspan").is_none())
-            .map(|cell| normalized_text(cell))
+            .map(html::normalized_text_without_icons)
             .collect();
         let term_index = parse_header_index(&headers, &["学期"], "学期")?;
         let status_index = parse_header_index(&headers, &["状态", "注册状态"], "注册状态")?;
         let time_index = parse_header_index(&headers, &["时间", "注册时间"], "注册时间")?;
         for (row_number, row) in rows.enumerate() {
-            let cells: Vec<String> = row.select(&cell_selector).map(normalized_text).collect();
+            let cells: Vec<String> = row.select(&cell_selector).map(html::normalized_text_without_icons).collect();
             if cells.iter().all(|cell| cell.is_empty()) {
                 continue;
             }
@@ -151,14 +134,14 @@ fn parse_status_timeline(document: &Html) -> Result<Vec<Registration>, AppError>
 
 /// 兼容“个人基本信息——注册信息”表格布局（含学号、姓名、院系、专业、年级、班级列）
 fn parse_personal_table(document: &Html) -> Result<Vec<Registration>, AppError> {
-    let table_selector = selector("table.jbxxTab")?;
+    let table_selector = html::selector("table.jbxxTab", "注册信息页面")?;
     let table = document
         .select(&table_selector)
         .next()
         .ok_or_else(|| AppError::upstream("注册信息页面缺少 table.jbxxTab，无法定位注册信息"))?;
 
-    let th_selector = selector("thead th")?;
-    let chinese_selector = selector("p.ch")?;
+    let th_selector = html::selector("thead th", "注册信息页面")?;
+    let chinese_selector = html::selector("p.ch", "注册信息页面")?;
     let headers: Vec<String> = table
         .select(&th_selector)
         .map(|cell| header_name(cell, &chinese_selector))
@@ -168,11 +151,11 @@ fn parse_personal_table(document: &Html) -> Result<Vec<Registration>, AppError> 
     let time_index = parse_header_index(&headers, &["注册时间", "时间"], "注册时间")?;
     let class_index = headers.iter().position(|header| header == "班级");
 
-    let row_selector = selector("tbody tr")?;
-    let cell_selector = selector("td")?;
+    let row_selector = html::selector("tbody tr", "注册信息页面")?;
+    let cell_selector = html::selector("td", "注册信息页面")?;
     let mut registrations = Vec::new();
     for (row_number, row) in table.select(&row_selector).enumerate() {
-        let cells: Vec<String> = row.select(&cell_selector).map(normalized_text).collect();
+        let cells: Vec<String> = row.select(&cell_selector).map(html::normalized_text_without_icons).collect();
         if cells.iter().all(|cell| cell.is_empty()) {
             continue;
         }
