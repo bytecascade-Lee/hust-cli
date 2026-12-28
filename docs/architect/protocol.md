@@ -420,9 +420,50 @@ Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
 - `注册时间` 为空时按未记录时间处理，非空时按 `YYYY-MM-DD HH:MM:SS` 解析。
 - `hust register` 默认展示 `学期 / 注册状态 / 注册时间`；若解析到 `班级` 字段则追加 `班级` 列。学号、姓名等个人字段不展示。
 
-## 13. 调试观测与夹具
+## 13. library 图书借阅（`lib.hust.edu.cn`）
 
-### 13.1 响应落盘
+### 13.1 会话获取
+
+- 图书馆不直接接受 CAS Cookie，需要先通过 CAS 子系统登录换取图书馆会话；成功登录后设置 `SmartLibraryUserSessionCookie`、`SmartLibraryUserConstCookie`。
+- CAS 入口：
+
+  ```text
+  GET https://pass.hust.edu.cn/cas/login?service=https%3a%2f%2flib.hust.edu.cn%2flogin
+  ```
+
+- 跟随重定向链，登录成功后保存图书馆 Cookie；业务请求返回 3xx、401/403 或出现 CAS 登录页标记时，清除旧图书馆会话 Cookie 后重新 CAS 登录并重试一次。
+
+### 13.2 借阅信息接口
+
+- 先请求借阅页面，读取隐藏字段 `hfldUserId` 与 `hfldUserKey`：
+
+  ```http
+  GET https://lib.hust.edu.cn/user/loan
+  Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+  ```
+
+- 当前借阅：
+
+  ```http
+  GET https://lib.hust.edu.cn/api/v1/user/getCurrentBorrowList?t=<随机数>&query=<URL编码JSON>
+  query={"UserID":"<hfldUserId>","UserKey":"<hfldUserKey>","SortField":"","SortType":""}
+  ```
+
+- 历史借阅：
+
+  ```http
+  GET https://lib.hust.edu.cn/api/v1/user/GetHistoryBorrowList?t=<随机数>&query=<URL编码JSON>
+  query={"UserID":"<hfldUserId>","UserKey":"<hfldUserKey>","PageIndex":<页码>,"SortField":"","SortType":""}
+  ```
+
+- 响应为 JSON，`code == 200` 表示成功；`result.borrowBookList` 为借阅记录，当前借阅还包含 `borrowLimitCount`、`hasBorrowCount`。
+- 单条记录字段：`title`、`callNo`、`libraryLocation`、`borrowTime`、`shouldReturnTime`、`returnTime`、`renewCount`；日期可能为 `null` 或空字符串。
+- `hust library`（别名 `lib`）默认查询当前借阅；`hust library current` 显式查询当前借阅；`hust library history [--page N]` 查询指定页的历史借阅。
+- `?type=appointment`、`?type=outdate`、`?type=arrears` 对应的预约、超期、欠款接口尚未实现，相关 TODO 留待后续。
+
+## 14. 调试观测与夹具
+
+### 14.1 响应落盘
 
 全局选项：
 
@@ -438,9 +479,9 @@ HUST_CLI_DUMP_DIR=<DIR> hust <command>
 
 `Set-Cookie`、`Cookie`、`Authorization` 等敏感响应头不会写入元数据；查询参数中的 ticket/code 也不会落盘。落盘失败只记录警告，不影响命令执行。
 
-### 13.2 测试夹具
+### 14.2 测试夹具
 
-- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`hkwxy/`、`inqseat/`、`ecard/`、`petyxy/`、`register/` 分组。
+- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`hkwxy/`、`inqseat/`、`ecard/`、`petyxy/`、`register/`、`library/` 分组。
 - 集成测试通过 `tests/common/fixtures.rs::fixture("路径")` 读取，不在测试代码中硬编码大段响应。
 - 夹具必须脱敏：不要包含真实 Cookie、票据、学号、姓名、房间号等个人信息。
 - 新增协议或接口改版时：先用 `--dump-dir` 采集 → 人工脱敏 → 放入 `resources/tests/` → 更新本文档与 wiremock 测试。
