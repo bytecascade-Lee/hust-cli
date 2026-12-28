@@ -423,7 +423,7 @@ impl<'a> SiteClient<'a> {
     }
 }
 
-fn looks_like_markup(body: &[u8]) -> bool {
+pub(crate) fn looks_like_markup(body: &[u8]) -> bool {
     body.iter()
         .find(|byte| !byte.is_ascii_whitespace())
         .is_some_and(|byte| *byte == b'<')
