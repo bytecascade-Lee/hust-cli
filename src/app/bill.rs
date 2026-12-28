@@ -2,10 +2,10 @@
 
 use std::path::Path;
 
-use jiff::civil::DateTime;
-
+use crate::app::format;
 use crate::app::session::Session;
 use crate::cli::bill::BillArgs;
+use crate::common::time;
 use crate::error::AppError;
 use crate::output::{Hint, HintLevel, Table, Type};
 use crate::providers::ecard::{self, Bill, BillPage};
@@ -36,18 +36,6 @@ const FULL_HEADERS: [&str; 10] = [
     "订单号",
 ];
 
-fn format_time(time: DateTime) -> String {
-    format!(
-        "{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
-        time.year(),
-        time.month(),
-        time.day(),
-        time.hour(),
-        time.minute(),
-        time.second()
-    )
-}
-
 fn bill_row(bill: &Bill, full: bool) -> Vec<String> {
     let mut row = vec![
         bill.summary.clone(),
@@ -55,22 +43,18 @@ fn bill_row(bill: &Bill, full: bool) -> Vec<String> {
         format!("￥{}", bill.amount),
         bill.balance
             .map_or_else(|| "-".to_owned(), |balance| format!("￥{balance}")),
-        format_time(bill.time),
+        time::format_datetime(bill.time),
     ];
     if full {
         row.extend([
-            optional_value(&bill.pay_name),
-            optional_value(&bill.consume_type),
-            optional_value(&bill.location),
-            optional_value(&bill.remark),
-            optional_value(&bill.order_id),
+            format::text_or_dash(bill.pay_name.as_deref()),
+            format::text_or_dash(bill.consume_type.as_deref()),
+            format::text_or_dash(bill.location.as_deref()),
+            format::text_or_dash(bill.remark.as_deref()),
+            format::text_or_dash(bill.order_id.as_deref()),
         ]);
     }
     row
-}
-
-fn optional_value(value: &Option<String>) -> String {
-    value.as_deref().unwrap_or("-").to_owned()
 }
 
 fn bill_table(page: &BillPage, full: bool) -> Type {

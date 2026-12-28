@@ -2,8 +2,10 @@
 
 use std::path::Path;
 
+use crate::app::format;
 use crate::app::session::Session;
 use crate::cli::register::RegisterArgs;
+use crate::common::time;
 use crate::error::AppError;
 use crate::output::{Hint, HintLevel, Table, Type};
 use crate::providers::register::{self, Registration};
@@ -18,18 +20,6 @@ pub async fn run(_args: RegisterArgs, dump_dir: Option<&Path>) -> Result<Type, A
 
     session.finish()?;
     Ok(registration_table(&registrations))
-}
-
-fn format_time(time: jiff::civil::DateTime) -> String {
-    format!(
-        "{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
-        time.year(),
-        time.month(),
-        time.day(),
-        time.hour(),
-        time.minute(),
-        time.second()
-    )
 }
 
 fn registration_table(registrations: &[Registration]) -> Type {
@@ -47,12 +37,12 @@ fn registration_table(registrations: &[Registration]) -> Type {
     for item in registrations {
         let mut row = vec![item.term.clone()];
         if has_class {
-            row.push(item.class_name.clone().unwrap_or_else(|| "-".to_owned()));
+            row.push(format::text_or_dash(item.class_name.as_deref()));
         }
         row.push(item.status.clone());
         row.push(
             item.registered_at
-                .map_or_else(|| "-".to_owned(), format_time),
+                .map_or_else(|| "-".to_owned(), time::format_datetime),
         );
         table.push_row(row);
     }

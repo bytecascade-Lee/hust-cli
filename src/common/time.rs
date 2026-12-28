@@ -45,6 +45,19 @@ pub fn parse_datetime(text: &str) -> Result<DateTime, jiff::Error> {
     DateTime::from_str(&normalized)
 }
 
+/// 格式化为 `YYYY-MM-DD HH:MM:SS`
+pub fn format_datetime(value: DateTime) -> String {
+    format!(
+        "{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
+        value.year(),
+        value.month(),
+        value.day(),
+        value.hour(),
+        value.minute(),
+        value.second()
+    )
+}
+
 /// `Date` <-> `YYYY-MM-DD`
 pub mod civil_date {
     use super::*;
