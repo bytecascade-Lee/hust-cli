@@ -9,7 +9,7 @@ use url::Url;
 
 use crate::auth::{
     ecard as ecard_auth, hkwxy as hkwxy_auth, hubs as hubs_auth, mhub as mhub_auth,
-    sdhq as sdhq_auth, smartcourse as smartcourse_auth,
+    petyxy as petyxy_auth, sdhq as sdhq_auth, smartcourse as smartcourse_auth,
 };
 use crate::error::AppError;
 use crate::state::cookies::CookieJar;
@@ -32,6 +32,8 @@ pub(crate) enum SiteAuth {
     Smartcourse,
     /// ecard 校园卡系统 CAS 子系统令牌
     Ecard,
+    /// 学校体育平台 CAS 子系统会话
+    Petyxy,
 }
 
 /// HTML 响应是否可判定为登录失效页
@@ -339,6 +341,12 @@ impl<'a> SiteClient<'a> {
                 }
                 Ok(())
             }
+            SiteAuth::Petyxy => {
+                if !petyxy_auth::has_session_cookie(self.jar, &base) {
+                    self.login().await?;
+                }
+                Ok(())
+            }
         }
     }
 
@@ -357,6 +365,7 @@ impl<'a> SiteClient<'a> {
                 smartcourse_auth::login_at(http, jar, &cas_login_url, &base).await
             }
             SiteAuth::Ecard => ecard_auth::login_at(http, jar, &cas_login_url, &base).await,
+            SiteAuth::Petyxy => petyxy_auth::login_at(http, jar, &cas_login_url, &base).await,
         }
     }
 
