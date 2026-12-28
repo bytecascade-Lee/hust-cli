@@ -7,7 +7,7 @@ use url::Url;
 
 use crate::common::time::now;
 use crate::error::AppError;
-use crate::state::cookies::CookieJar;
+use crate::state::cookies::{CookieJar, domain_matches};
 use crate::state::http::HttpClient;
 
 pub const PETYXY_BASE_URL: &str = "http://petyxy.hust.edu.cn";
@@ -104,30 +104,14 @@ pub async fn login_at(
 }
 
 fn clear_session_cookies(jar: &mut CookieJar, host: &str) {
-    let now = now();
-    jar.cookies.retain(|cookie| {
-        let expired = cookie
-            .expired_at
-            .is_some_and(|expired_at| expired_at <= now);
-        if expired {
-            return false;
-        }
-        !(cookie.name == PETYXY_SESSION_COOKIE
-            && domain_matches(host, &cookie.domain)
+    jar.remove_expired(now());
+    jar.remove_for_host_with(host, |cookie| {
+        cookie.name == PETYXY_SESSION_COOKIE
             && (cookie.path == PETYXY_SESSION_PATH
                 || cookie.path == "/ggtypt"
                 || cookie.path.starts_with(&format!("{PETYXY_SESSION_PATH}/"))
-                || cookie.path.starts_with("/ggtypt/")))
+                || cookie.path.starts_with("/ggtypt/"))
     });
-}
-
-fn domain_matches(host: &str, domain: &str) -> bool {
-    let domain = domain.trim_start_matches('.').to_ascii_lowercase();
-    let host = host.to_ascii_lowercase();
-    host == domain
-        || (host.len() > domain.len()
-            && host.ends_with(&domain)
-            && host.as_bytes()[host.len() - domain.len() - 1] == b'.')
 }
 
 #[cfg(test)]

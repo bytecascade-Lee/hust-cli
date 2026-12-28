@@ -18,15 +18,9 @@ const SESSION_COOKIE_NAMES: [&str; 2] = [SMARTCOURSE_SESSION_COOKIE, "fanyaporta
 
 /// 检查 Cookie 中是否已有未过期的 smartcourse 会话 Cookie
 pub fn has_session_cookie(jar: &CookieJar, base_url: &str) -> bool {
-    let Ok(base) = Url::parse(base_url) else {
-        return false;
-    };
-    let Some(host) = base.host_str() else {
-        return false;
-    };
     SESSION_COOKIE_NAMES
         .iter()
-        .any(|name| jar.find_unexpired(host, name).is_some())
+        .any(|name| jar.find_unexpired_for_url(base_url, name).is_some())
 }
 
 pub async fn login_at(
@@ -38,8 +32,7 @@ pub async fn login_at(
     let url = Url::parse(cas_service_login_url)
         .map_err(|e| AppError::other(format!("无效的 CAS 子系统登录地址：{e}")))?;
     // 清除旧会话，避免 CAS 已失效时仍被旧 Cookie 误判为登录成功
-    jar.cookies
-        .retain(|cookie| !SESSION_COOKIE_NAMES.contains(&cookie.name.as_str()));
+    jar.remove_by_names(&SESSION_COOKIE_NAMES);
 
     let response = client.get(&url, jar, &[], true).await?;
     if !response.status.is_success() {

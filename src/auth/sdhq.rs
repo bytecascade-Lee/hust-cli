@@ -15,13 +15,7 @@ pub const CAS_SERVICE_LOGIN_URL: &str = "https://pass.hust.edu.cn/cas/login?serv
 
 /// 检查 Cookie 中是否已有 sdhq 会话
 pub fn has_session_cookie(jar: &CookieJar, sdhq_base_url: &str) -> bool {
-    let Ok(base) = Url::parse(sdhq_base_url) else {
-        return false;
-    };
-    let Some(host) = base.host_str() else {
-        return false;
-    };
-    jar.has_cookies_for_host(host)
+    jar.has_cookies_for_url(sdhq_base_url)
 }
 
 pub async fn login_at(

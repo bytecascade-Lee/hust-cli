@@ -29,8 +29,7 @@ const MAX_REDIRECTS: usize = 12;
 
 /// 读取当前有效的校园卡 bearer 令牌
 pub fn session_token(jar: &CookieJar, base_url: &str) -> Option<String> {
-    let host = Url::parse(base_url).ok()?.host_str()?.to_ascii_lowercase();
-    jar.find_unexpired(&host, TOKEN_COOKIE)
+    jar.find_unexpired_for_url(base_url, TOKEN_COOKIE)
         .map(|cookie| cookie.value.clone())
 }
 
@@ -105,26 +104,8 @@ fn insert_token(jar: &mut CookieJar, host: &str, token: String, secure: bool) {
 }
 
 fn clear_session_cookies(jar: &mut CookieJar, host: &str) {
-    let now = now();
-    jar.cookies.retain(|cookie| {
-        let expired = cookie
-            .expired_at
-            .is_some_and(|expired_at| expired_at <= now);
-        if expired {
-            return false;
-        }
-        !(domain_matches(host, &cookie.domain)
-            && ECARD_SESSION_COOKIES.contains(&cookie.name.as_str()))
-    });
-}
-
-fn domain_matches(host: &str, domain: &str) -> bool {
-    let domain = domain.trim_start_matches('.').to_ascii_lowercase();
-    let host = host.to_ascii_lowercase();
-    host == domain
-        || (host.len() > domain.len()
-            && host.ends_with(&domain)
-            && host.as_bytes()[host.len() - domain.len() - 1] == b'.')
+    jar.remove_expired(now());
+    jar.remove_for_host(host, &ECARD_SESSION_COOKIES);
 }
 
 #[cfg(test)]

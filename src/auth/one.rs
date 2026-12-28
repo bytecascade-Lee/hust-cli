@@ -5,7 +5,6 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-use crate::common::time;
 use crate::error::AppError;
 use crate::state::cookies::{CookieJar, StoredCookie};
 use crate::state::http::HttpClient;
@@ -93,15 +92,9 @@ struct MyInfoResponse {
     data: Option<UserInfo>,
 }
 
-/// 从 Cookie 中读取未过期的 one.hust accessToken
-pub fn access_token_cookie(jar: &CookieJar) -> Option<String> {
-    let now = time::now();
-    jar.cookies
-        .iter()
-        .find(|cookie| {
-            cookie.name == "accessToken"
-                && cookie.expired_at.is_none_or(|expired_at| expired_at > now)
-        })
+/// 从 Cookie 中读取指定站点的未过期 one.hust accessToken
+pub fn access_token_cookie(jar: &CookieJar, base_url: &str) -> Option<String> {
+    jar.find_unexpired_for_url(base_url, "accessToken")
         .map(|cookie| cookie.value.clone())
 }
 
