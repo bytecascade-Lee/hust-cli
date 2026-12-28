@@ -45,10 +45,7 @@ where
                 .map_err(|e| format!("{name}文件 {} 不是有效的 JSON：{e}", path.display()))
         }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(T::default()),
-        Err(error) => Err(format!(
-            "读取{name}文件 {} 失败：{error}",
-            path.display()
-        )),
+        Err(error) => Err(format!("读取{name}文件 {} 失败：{error}", path.display())),
     }
 }
 
@@ -58,8 +55,7 @@ pub(crate) fn write_json_pretty<T: Serialize>(
     value: &T,
     name: &str,
 ) -> Result<(), String> {
-    let data =
-        serde_json::to_vec_pretty(value).map_err(|e| format!("序列化{name}失败：{e}"))?;
+    let data = serde_json::to_vec_pretty(value).map_err(|e| format!("序列化{name}失败：{e}"))?;
     app_paths::write_atomic(path, &data)
         .map_err(|e| format!("保存{name}文件 {} 失败：{e}", path.display()))
 }

@@ -180,11 +180,7 @@ pub struct WeekInfo {
     #[serde(rename = "DQXQ")]
     pub current_semester: CurrentSemester,
 
-    #[serde(
-        rename = "DQZC",
-        default,
-        deserialize_with = "deserialize_u32_or_zero"
-    )]
+    #[serde(rename = "DQZC", default, deserialize_with = "deserialize_u32_or_zero")]
     pub current_week: u32,
 }
 
