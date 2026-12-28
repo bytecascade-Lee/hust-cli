@@ -393,9 +393,36 @@ GET http://petyxy.hust.edu.cn/pft/app/resultList?periodId=<学期编号>
 - `hust sport` 默认展示当前学期体测成绩，`--semester <ID>` 指定学期，`hust sport semesters` 列出可选学期。
 - 人类可读表格标题包含学期名称、体测状态与总分；表格行不再重复输出 `体测状态` 与 `总分`。
 
-## 12. 调试观测与夹具
+## 12. register 学期注册（`register.hust.edu.cn`）
 
-### 12.1 响应落盘
+### 12.1 会话获取
+
+- 注册系统不直接接受 CAS Cookie，需要先通过 CAS 子系统登录换取 `register.hust.edu.cn` 域下 `JSESSIONID`。
+- CAS 入口：
+
+  ```text
+  GET https://pass.hust.edu.cn/cas/login?service=http%3A%2F%2Fregister.hust.edu.cn%2Fcaslogin
+  ```
+
+- 跟随重定向链，CAS 回调 `/caslogin` 后保存注册系统 `JSESSIONID`；会话失效时（3xx、401/403 或出现登录页标记）清除旧 `JSESSIONID`，重新 CAS 登录并重试一次。
+
+### 12.2 注册信息查询
+
+```http
+GET https://register.hust.edu.cn/Query/Zcztxx
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+```
+
+- 响应是服务端渲染 HTML，不是 JSON；当前“我的注册状态”页面业务数据位于 `div.myRegStatus dl.statusItem div.season table`。
+- 每个季节表格首行 `tr.th` 为表头（`学号`、`姓名`、`学期`、`状态`、`时间`），后续数据行对应 `td`；空的季节表只有表头。
+- 状态单元格位于 `p.statusYes` 等元素中，可能包含图标字体私有区字符，解析时需过滤。
+- 兼容“个人基本信息——注册信息”表格布局：`table.jbxxTab` 的 `thead th p.ch` 为中文表头，包含 `学期`、`注册状态`、`注册时间` 及可选 `班级`。
+- `注册时间` 为空时按未记录时间处理，非空时按 `YYYY-MM-DD HH:MM:SS` 解析。
+- `hust register` 默认展示 `学期 / 注册状态 / 注册时间`；若解析到 `班级` 字段则追加 `班级` 列。学号、姓名等个人字段不展示。
+
+## 13. 调试观测与夹具
+
+### 13.1 响应落盘
 
 全局选项：
 
@@ -411,9 +438,9 @@ HUST_CLI_DUMP_DIR=<DIR> hust <command>
 
 `Set-Cookie`、`Cookie`、`Authorization` 等敏感响应头不会写入元数据；查询参数中的 ticket/code 也不会落盘。落盘失败只记录警告，不影响命令执行。
 
-### 12.2 测试夹具
+### 13.2 测试夹具
 
-- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`hkwxy/`、`inqseat/`、`ecard/`、`petyxy/` 分组。
+- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`hkwxy/`、`inqseat/`、`ecard/`、`petyxy/`、`register/` 分组。
 - 集成测试通过 `tests/common/fixtures.rs::fixture("路径")` 读取，不在测试代码中硬编码大段响应。
 - 夹具必须脱敏：不要包含真实 Cookie、票据、学号、姓名、房间号等个人信息。
 - 新增协议或接口改版时：先用 `--dump-dir` 采集 → 人工脱敏 → 放入 `resources/tests/` → 更新本文档与 wiremock 测试。

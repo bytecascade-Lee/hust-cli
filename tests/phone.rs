@@ -73,9 +73,9 @@ async fn fetches_phone_list_after_cas_login() {
         .await
         .expect("查询全校电话");
     assert_eq!(entries.len(), 2);
-    assert_eq!(entries[0].telephone, "12345678");
+    assert_eq!(entries[0].telephone, "0000-0000");
     assert_eq!(entries[0].unit_name, "示例办公室");
-    assert_eq!(entries[1].telephone, "87654321");
+    assert_eq!(entries[1].telephone, "0000-0001");
     assert!(hust_cli_rs::auth::hkwxy::has_session_cookie(&jar, &base));
 }
 

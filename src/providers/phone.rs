@@ -69,7 +69,7 @@ mod tests {
     #[test]
     fn parses_phone_entries_from_raw_fields() {
         let raw: Vec<RawPhoneEntry> = serde_json::from_str(
-            r#"[{"TELEPHONE":"87542451","RESOURCE_ID":"id-1","UNIT_NAME":"示例单位","INDEX_KEY":"示"}]"#,
+            r#"[{"TELEPHONE":"0000-0000","RESOURCE_ID":"id-1","UNIT_NAME":"示例单位","INDEX_KEY":"示"}]"#,
         )
         .expect("解析电话列表");
         let entries: Vec<PhoneEntry> = raw
@@ -83,7 +83,7 @@ mod tests {
             entries,
             vec![PhoneEntry {
                 unit_name: "示例单位".to_owned(),
-                telephone: "87542451".to_owned(),
+                telephone: "0000-0000".to_owned(),
             }]
         );
     }
