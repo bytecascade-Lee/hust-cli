@@ -2,11 +2,10 @@ use std::process::ExitCode;
 
 use clap::Parser;
 use hust_cli_rs::cli::CLI;
-use hust_cli_rs::{app, console, logger, output};
+use hust_cli_rs::{app, logger, output};
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let _ = console::init();
     let cli = CLI::parse();
     let command_id = cli.command.id();
     let source = cli.command.source();

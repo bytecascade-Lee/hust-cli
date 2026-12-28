@@ -28,12 +28,7 @@ impl Caps {
 
 static CAPS: LazyLock<Caps> = LazyLock::new(detect);
 
-/// 在进程启动阶段触发一次判定；后续调用均返回同一结果
-pub fn init() -> Caps {
-    caps()
-}
-
-/// 获取已经判定的终端能力；尚未调用 [`init`] 时按需判定
+/// 获取进程终端能力；首次调用时探测并缓存
 pub fn caps() -> Caps {
     *CAPS
 }

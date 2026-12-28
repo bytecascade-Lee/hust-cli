@@ -14,9 +14,9 @@ pub enum Theme {
 }
 
 impl Theme {
-    /// 根据参数、终端能力与标准环境变量选择主题
+    /// 根据参数、终端能力与进程颜色能力选择主题
     pub fn resolve(no_color: bool, is_terminal: bool) -> Self {
-        if no_color || !is_terminal || no_color_env() || term_is_dumb() {
+        if no_color || !is_terminal || !crate::console::caps().color_allowed {
             Self::NoColor
         } else {
             Self::Default
@@ -137,14 +137,6 @@ impl Theme {
     pub fn for_stderr(no_color: bool) -> Self {
         Self::resolve(no_color, crate::console::caps().stderr_tty)
     }
-}
-
-fn no_color_env() -> bool {
-    std::env::var_os("NO_COLOR").is_some()
-}
-
-fn term_is_dumb() -> bool {
-    std::env::var("TERM").is_ok_and(|term| term == "dumb")
 }
 
 #[cfg(test)]
