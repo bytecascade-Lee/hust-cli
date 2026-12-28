@@ -78,10 +78,11 @@ pub(crate) async fn login_redirecting(
         .iter()
         .any(|name| jar.find_unexpired_for_url(spec.base_url, name).is_some());
     if !logged_in {
-        return Err(
-            AppError::auth_required(format!("{}登录失败，CAS 会话可能已失效", spec.display_name))
-                .with_hint("运行 hust auth login"),
-        );
+        return Err(AppError::auth_required(format!(
+            "{}登录失败，CAS 会话可能已失效",
+            spec.display_name
+        ))
+        .with_hint("运行 hust auth login"));
     }
     Ok(())
 }
