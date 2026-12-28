@@ -33,11 +33,7 @@ fn default_qr_path(uuid: &Uuid) -> PathBuf {
     app_paths::temp_dir().join(format!("hust-qr-{short}.png"))
 }
 
-pub async fn login(
-    args: LoginArgs,
-    dump_dir: Option<&Path>,
-    json: bool,
-) -> Result<Type, AppError> {
+pub async fn login(args: LoginArgs, dump_dir: Option<&Path>, json: bool) -> Result<Type, AppError> {
     if !crate::console::caps().stderr_tty {
         return Err(
             AppError::interactive("无法在终端显示二维码：stderr 不是终端").with_hint(
