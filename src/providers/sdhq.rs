@@ -18,6 +18,9 @@ use crate::state::http::HttpClient;
 
 const SDHQ_REFERER: &str = "http://sdhq.hust.edu.cn/MobileUtilityPay/hust/";
 
+/// sdhq 会话在服务端过期时，接口以 200 JSON 返回的身份认证失效提示
+const AUTH_EXPIRED_MARKERS: &[&str] = &["identity authentication has expired"];
+
 const SM2_PUBLIC_KEY_HEX: &str = "044c964312722be15cdfb97434ca17b5e4bd99df4fca4c2187fcac69377fc2e63a61d80fd565f4caf7cf628143da4f3afb7316648a70f829c5750e22cfcf929518";
 const SIGN_SALT: &str = "Y4Pj05ynAZdYzp0wiXrTzMiANF9xfsP6Fc2Ax3hD5tc1XwyaNXjwTbAaJESD6Jap";
 
@@ -122,7 +125,7 @@ pub fn site_with<'a>(
             cas_login_url,
             SiteAuth::Sdhq,
             AuthFailurePolicy {
-                html: HtmlAuth::Prefix,
+                html: HtmlAuth::PrefixOrContains(AUTH_EXPIRED_MARKERS),
                 empty: false,
             },
         ),

@@ -41,17 +41,17 @@ pub(crate) enum SiteAuth {
     Library,
 }
 
-/// HTML 响应是否可判定为登录失效页
+/// 响应体是否可判定为登录失效
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum HtmlAuth {
-    /// 正常 HTML 响应不视为登录失效
+    /// 正常响应不视为登录失效
     None,
     /// 首个非空白字符为 `<`
     Markup,
-    /// 以 `<!doctype` 或 `<html` 开头
-    Prefix,
     /// 包含指定登录页标记
     Contains(&'static [&'static str]),
+    /// 以 `<!doctype` / `<html` 开头，或包含指定认证失效标记
+    PrefixOrContains(&'static [&'static str]),
 }
 
 /// 认证失效判定策略
@@ -284,10 +284,10 @@ impl<'a> SiteClient<'a> {
             self.login().await?;
             let retry = self.send_once(&method, path, query, body, headers).await?;
             if self.is_auth_failure(&retry, policy) {
-                return Err(AppError::auth_required(format!(
-                    "{} 登录已失效",
-                    self.spec.name
-                )));
+                return Err(
+                    AppError::auth_required(format!("{} 登录已失效", self.spec.name))
+                        .with_hint("运行 hust auth login"),
+                );
             }
             return self.accept_response(retry, path);
         }
@@ -413,13 +413,17 @@ impl<'a> SiteClient<'a> {
         match policy.html {
             HtmlAuth::None => false,
             HtmlAuth::Markup => looks_like_markup(&response.body),
-            HtmlAuth::Prefix => looks_like_html_prefix(&response.body),
-            HtmlAuth::Contains(patterns) => {
-                let text = String::from_utf8_lossy(&response.body);
-                patterns.iter().any(|pattern| text.contains(pattern))
+            HtmlAuth::Contains(patterns) => contains_marker(&response.body, patterns),
+            HtmlAuth::PrefixOrContains(patterns) => {
+                looks_like_html_prefix(&response.body) || contains_marker(&response.body, patterns)
             }
         }
     }
+}
+
+fn contains_marker(body: &[u8], patterns: &[&str]) -> bool {
+    let text = String::from_utf8_lossy(body);
+    patterns.iter().any(|pattern| text.contains(pattern))
 }
 
 pub(crate) fn looks_like_markup(body: &[u8]) -> bool {
