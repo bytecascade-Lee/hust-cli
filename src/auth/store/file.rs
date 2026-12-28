@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use secrecy::SecretString;
 
 use crate::auth::store::{CredentialStore, StoreError};
-use crate::config::app_paths;
+use crate::config;
 
 pub struct FileStore {
     path: PathBuf,
@@ -24,32 +24,11 @@ impl FileStore {
     }
 
     fn read_map(&self) -> Result<BTreeMap<String, String>, StoreError> {
-        match std::fs::read(&self.path) {
-            Ok(bytes) => {
-                if bytes.iter().all(u8::is_ascii_whitespace) {
-                    return Ok(BTreeMap::new());
-                }
-                serde_json::from_slice(&bytes).map_err(|e| {
-                    StoreError::Backend(format!(
-                        "凭据文件 {} 不是有效的 JSON：{e}",
-                        self.path.display()
-                    ))
-                })
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(BTreeMap::new()),
-            Err(e) => Err(StoreError::Backend(format!(
-                "读取凭据文件 {} 失败：{e}",
-                self.path.display()
-            ))),
-        }
+        config::read_json_or_default(&self.path, "凭据").map_err(StoreError::Backend)
     }
 
     fn write_map(&self, map: &BTreeMap<String, String>) -> Result<(), StoreError> {
-        let data = serde_json::to_vec_pretty(map)
-            .map_err(|e| StoreError::Backend(format!("序列化凭据失败：{e}")))?;
-        app_paths::write_atomic(&self.path, &data).map_err(|e| {
-            StoreError::Backend(format!("保存凭据文件 {} 失败：{e}", self.path.display()))
-        })
+        config::write_json_pretty(&self.path, map, "凭据").map_err(StoreError::Backend)
     }
 }
 

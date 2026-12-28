@@ -7,6 +7,7 @@ pub mod mode;
 
 use std::path::{Path, PathBuf};
 
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::error::AppError;
@@ -30,33 +31,49 @@ pub fn config_path(config_dir: &Path) -> PathBuf {
     config_dir.join("config.json")
 }
 
+/// 读取 JSON 文件；文件不存在或全空白时返回默认值
+pub(crate) fn read_json_or_default<T>(path: &Path, name: &str) -> Result<T, String>
+where
+    T: DeserializeOwned + Default,
+{
+    match std::fs::read(path) {
+        Ok(bytes) => {
+            if bytes.iter().all(u8::is_ascii_whitespace) {
+                return Ok(T::default());
+            }
+            serde_json::from_slice(&bytes)
+                .map_err(|e| format!("{name}文件 {} 不是有效的 JSON：{e}", path.display()))
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(T::default()),
+        Err(error) => Err(format!(
+            "读取{name}文件 {} 失败：{error}",
+            path.display()
+        )),
+    }
+}
+
+/// 以 pretty 格式原子写入 JSON 文件
+pub(crate) fn write_json_pretty<T: Serialize>(
+    path: &Path,
+    value: &T,
+    name: &str,
+) -> Result<(), String> {
+    let data =
+        serde_json::to_vec_pretty(value).map_err(|e| format!("序列化{name}失败：{e}"))?;
+    app_paths::write_atomic(path, &data)
+        .map_err(|e| format!("保存{name}文件 {} 失败：{e}", path.display()))
+}
+
 /// 读取应用配置；文件不存在时返回默认配置
 pub fn load_config(config_dir: &Path) -> Result<AppConfig, AppError> {
     let path = config_path(config_dir);
-    match std::fs::read(&path) {
-        Ok(bytes) => {
-            if bytes.iter().all(u8::is_ascii_whitespace) {
-                return Ok(AppConfig::default());
-            }
-            serde_json::from_slice(&bytes).map_err(|e| {
-                AppError::config(format!("配置文件 {} 不是有效的 JSON：{e}", path.display()))
-            })
-        }
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(AppConfig::default()),
-        Err(error) => Err(AppError::config(format!(
-            "读取配置文件 {} 失败：{error}",
-            path.display()
-        ))),
-    }
+    read_json_or_default(&path, "配置").map_err(AppError::config)
 }
 
 /// 原子写入应用配置
 pub fn save_config(config_dir: &Path, config: &AppConfig) -> Result<(), AppError> {
-    let data = serde_json::to_vec_pretty(config)
-        .map_err(|e| AppError::config(format!("序列化配置失败：{e}")))?;
     let path = config_path(config_dir);
-    app_paths::write_atomic(&path, &data)
-        .map_err(|e| AppError::config(format!("保存配置文件 {} 失败：{e}", path.display())))
+    write_json_pretty(&path, config, "配置").map_err(AppError::config)
 }
 
 #[cfg(test)]
