@@ -1,12 +1,13 @@
 //! lib.hust.edu.cn 图书馆借阅信息（当前借阅与历史借阅）
 
 use jiff::civil::Date;
-use scraper::{Html, Selector};
+use scraper::Html;
 use serde::Deserialize;
 
 use crate::auth::library::{CAS_SERVICE_LOGIN_URL, LIBRARY_BASE_URL};
 use crate::common::time;
 use crate::error::AppError;
+use crate::providers::html;
 use crate::providers::site::{AuthFailurePolicy, HtmlAuth, SiteAuth, SiteClient, SiteSpec};
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
@@ -151,13 +152,9 @@ async fn fetch_user_context(site: &mut SiteClient<'_>) -> Result<UserContext, Ap
     parse_user_context(&html)
 }
 
-fn selector(expr: &str) -> Result<Selector, AppError> {
-    Selector::parse(expr).map_err(|e| AppError::upstream(format!("图书馆页面 HTML 解析失败：{e}")))
-}
-
 fn hidden_value(document: &Html, id: &str) -> Result<String, AppError> {
     let expr = format!("input#{id}");
-    let selector = selector(&expr)?;
+    let selector = html::selector(&expr, "图书馆页面")?;
     document
         .select(&selector)
         .next()

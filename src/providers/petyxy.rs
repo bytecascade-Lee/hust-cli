@@ -3,11 +3,12 @@
 use std::fmt;
 use std::str::FromStr;
 
-use scraper::{ElementRef, Html, Selector};
+use scraper::Html;
 use serde::{Deserialize, Serialize};
 
 use crate::auth::petyxy::{CAS_SERVICE_LOGIN_URL, PETYXY_BASE_URL};
 use crate::error::AppError;
+use crate::providers::html;
 use crate::providers::site::{AuthFailurePolicy, HtmlAuth, SiteAuth, SiteClient, SiteSpec};
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
@@ -139,20 +140,6 @@ pub async fn fetch_report(
     parse_report(&html, semester)
 }
 
-fn selector(expr: &str) -> Result<Selector, AppError> {
-    Selector::parse(expr).map_err(|e| AppError::upstream(format!("体测页面 HTML 解析失败：{e}")))
-}
-
-fn normalized_text(element: ElementRef<'_>) -> String {
-    element
-        .text()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 fn parse_result_and_score(text: &str) -> (String, Option<String>) {
     let text = text.trim();
     if let Some((value, rest)) = text.split_once(" /") {
@@ -169,7 +156,7 @@ fn parse_result_and_score(text: &str) -> (String, Option<String>) {
 }
 
 fn parse_semesters(document: &Html) -> Result<Vec<SportSemester>, AppError> {
-    let script_selector = selector("script")?;
+    let script_selector = html::selector("script", "体测页面")?;
     for script in document.select(&script_selector) {
         let text: String = script.text().collect();
         let Some(marker) = text.find("picker.setData(") else {
@@ -209,18 +196,18 @@ fn parse_semesters(document: &Html) -> Result<Vec<SportSemester>, AppError> {
 }
 
 fn parse_items(document: &Html) -> Result<Vec<SportItem>, AppError> {
-    let item_selector = selector("ul.sportContent li.cgCellItem")?;
-    let label_selector = selector(".cgCellItemLabel")?;
-    let right_selector = selector(".cgCellItemRight")?;
-    let main_selector = selector(".cgCellItemMain")?;
-    let status_selector = selector(".sportTestStatus")?;
+    let item_selector = html::selector("ul.sportContent li.cgCellItem", "体测页面")?;
+    let label_selector = html::selector(".cgCellItemLabel", "体测页面")?;
+    let right_selector = html::selector(".cgCellItemRight", "体测页面")?;
+    let main_selector = html::selector(".cgCellItemMain", "体测页面")?;
+    let status_selector = html::selector(".sportTestStatus", "体测页面")?;
 
     let mut items = Vec::new();
     for element in document.select(&item_selector) {
         let name = element
             .select(&label_selector)
             .next()
-            .map(normalized_text)
+            .map(html::normalized_text)
             .unwrap_or_default();
         if name.is_empty() {
             continue;
@@ -229,15 +216,15 @@ fn parse_items(document: &Html) -> Result<Vec<SportItem>, AppError> {
         let main = element.select(&main_selector).next();
         let rating = main
             .and_then(|main| main.select(&status_selector).next())
-            .map(normalized_text)
+            .map(html::normalized_text)
             .filter(|text| !text.is_empty());
         let right = element
             .select(&right_selector)
             .next()
-            .map(normalized_text)
+            .map(html::normalized_text)
             .unwrap_or_default();
         let value_source = if right.is_empty() {
-            main.map(normalized_text).unwrap_or_default()
+            main.map(html::normalized_text).unwrap_or_default()
         } else {
             right
         };
@@ -256,11 +243,11 @@ fn parse_items(document: &Html) -> Result<Vec<SportItem>, AppError> {
 /// 解析体测成绩页面 HTML
 pub fn parse_report(html: &str, requested: Option<&SemesterId>) -> Result<SportReport, AppError> {
     let document = Html::parse_document(html);
-    let picker_selector = selector("#pickerBtn")?;
+    let picker_selector = html::selector("#pickerBtn", "体测页面")?;
     let semester_name = document
         .select(&picker_selector)
         .next()
-        .map(normalized_text)
+        .map(html::normalized_text)
         .unwrap_or_default();
 
     let all_items = parse_items(&document)?;

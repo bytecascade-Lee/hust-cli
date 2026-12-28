@@ -2,6 +2,7 @@
 
 pub mod ecard;
 pub mod hkwxy;
+pub(crate) mod html;
 pub mod hubs;
 pub mod inqseat;
 pub mod library;
