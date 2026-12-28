@@ -13,6 +13,7 @@ use crate::config::{self, app_paths};
 use crate::error::AppError;
 use crate::interact::Prompt;
 use crate::output::{Card, Table, Type};
+use crate::providers::hkwxy::{self, NetPlan};
 use crate::providers::one::{self, Balance};
 use crate::providers::sdhq::{self, ElectricityData};
 use crate::state::http::HttpClient;
@@ -32,6 +33,42 @@ fn electricity_human_value(data: &ElectricityData) -> String {
         }
         None => format!("{} {}", data.remain_power, data.unit),
     }
+}
+
+fn net_usage_value(usage: &hkwxy::NetUsage) -> String {
+    let mut parts = Vec::new();
+    if let Some(used) = &usage.used {
+        parts.push(format!("已用 {used}"));
+    }
+    match (&usage.remaining, &usage.total) {
+        (Some(remaining), Some(total)) => {
+            parts.push(format!("剩余 {remaining} / 共 {total}"));
+        }
+        (Some(remaining), None) => parts.push(format!("剩余 {remaining}")),
+        (None, Some(total)) => parts.push(format!("共 {total}")),
+        (None, None) => {}
+    }
+    parts.join("，")
+}
+
+fn build_net_card(plan: &NetPlan) -> Card {
+    let mut card = Card::new("余额").subtitle("网费");
+    if let Some(plan_name) = &plan.plan {
+        card.push_entry("套餐", plan_name.clone());
+    }
+    if let Some(balance) = plan.balance {
+        card.push_entry("余额", format!("{balance} 元"));
+    }
+    if let Some(expires_on) = plan.expires_on {
+        card.push_entry("到期时间", expires_on.to_string());
+    }
+    for usage in &plan.usages {
+        let value = net_usage_value(usage);
+        if !value.is_empty() {
+            card.push_entry(usage.name.clone(), value);
+        }
+    }
+    card
 }
 
 fn build_balance_table(balance: &Balance, electricity: Option<&ElectricityData>) -> Table {
@@ -88,11 +125,9 @@ pub async fn run<P: Prompt>(
                 .into()
         }
         Some(BalanceCommand::Net) => {
-            let fetched = one::fetch_balance(&client, &mut jar).await?;
-            Card::new("余额")
-                .subtitle("网费")
-                .entry("金额", format!("{} 元", fetched.balance.internet_fees))
-                .into()
+            let mut site = hkwxy::site(&client, &mut jar);
+            let plan = hkwxy::fetch_plan(&mut site).await?;
+            build_net_card(&plan).into()
         }
         Some(BalanceCommand::Electricity(electricity_args)) => {
             electricity::run(&client, &mut jar, electricity_args, prompt).await?
@@ -157,6 +192,52 @@ mod tests {
         let json = table.json();
         assert_eq!(json["rows"][2][0], "电费");
         assert_eq!(json["rows"][2][1], "82.90 度");
+    }
+
+    fn net_traffic(value: &str) -> hkwxy::Traffic {
+        hkwxy::Traffic::parse(value).expect("解析流量")
+    }
+
+    #[test]
+    fn net_card_shows_plan_balance_expiry_and_usage() {
+        let plan = NetPlan {
+            plan: Some("流量计费套餐".to_owned()),
+            balance: Some(Amount::from_str("0.01").expect("金额")),
+            expires_on: Some(crate::common::time::parse_date("2026-12-31").expect("日期")),
+            usages: vec![
+                hkwxy::NetUsage {
+                    name: "免费流量".to_owned(),
+                    used: Some(net_traffic("17.56G")),
+                    remaining: Some(net_traffic("2.44G")),
+                    total: Some(net_traffic("20.00G")),
+                },
+                hkwxy::NetUsage {
+                    name: "不限使用流量".to_owned(),
+                    used: Some(net_traffic("0.00G")),
+                    remaining: None,
+                    total: None,
+                },
+            ],
+        };
+        let card = build_net_card(&plan);
+        let human = card.human(&Theme::NoColor, 120);
+        assert!(human.contains("余额 · 网费"), "human: {human}");
+        assert!(human.contains("流量计费套餐"), "human: {human}");
+        assert!(human.contains("0.01 元"), "human: {human}");
+        assert!(human.contains("2026-12-31"), "human: {human}");
+        assert!(human.contains("免费流量"), "human: {human}");
+        assert!(
+            human.contains("已用 17.56G，剩余 2.44G / 共 20.00G"),
+            "human: {human}"
+        );
+        assert!(human.contains("不限使用流量"), "human: {human}");
+        assert!(human.contains("已用 0.00G"), "human: {human}");
+
+        let json = card.json();
+        let entries = json["entries"].as_array().expect("条目数组");
+        assert!(entries.iter().any(|entry| {
+            entry["label"] == "免费流量" && entry["value"] == "已用 17.56G，剩余 2.44G / 共 20.00G"
+        }));
     }
 
     #[test]

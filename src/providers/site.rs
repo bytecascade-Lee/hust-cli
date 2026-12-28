@@ -8,7 +8,8 @@ use serde::de::DeserializeOwned;
 use url::Url;
 
 use crate::auth::{
-    hubs as hubs_auth, mhub as mhub_auth, sdhq as sdhq_auth, smartcourse as smartcourse_auth,
+    hkwxy as hkwxy_auth, hubs as hubs_auth, mhub as mhub_auth, sdhq as sdhq_auth,
+    smartcourse as smartcourse_auth,
 };
 use crate::error::AppError;
 use crate::state::cookies::CookieJar;
@@ -21,6 +22,8 @@ pub(crate) enum SiteAuth {
     None,
     /// mhub CAS 子系统会话
     Mhub,
+    /// 校园网门户 CAS 子系统会话
+    Hkwxy,
     /// hubs CAS 子系统会话
     Hubs,
     /// sdhq CAS 子系统会话
@@ -304,6 +307,12 @@ impl<'a> SiteClient<'a> {
                 }
                 Ok(())
             }
+            SiteAuth::Hkwxy => {
+                if !hkwxy_auth::has_session_cookie(self.jar, &base) {
+                    self.login().await?;
+                }
+                Ok(())
+            }
             SiteAuth::Hubs => {
                 if !hubs_auth::has_session_cookie(self.jar, &base) {
                     self.login().await?;
@@ -333,6 +342,7 @@ impl<'a> SiteClient<'a> {
         match self.spec.auth {
             SiteAuth::None => Ok(()),
             SiteAuth::Mhub => mhub_auth::login_at(http, jar, &cas_login_url, &base).await,
+            SiteAuth::Hkwxy => hkwxy_auth::login_at(http, jar, &cas_login_url, &base).await,
             SiteAuth::Hubs => hubs_auth::login_at(http, jar, &base).await,
             SiteAuth::Sdhq => sdhq_auth::login_at(http, jar, &cas_login_url, &base).await,
             SiteAuth::Smartcourse => {

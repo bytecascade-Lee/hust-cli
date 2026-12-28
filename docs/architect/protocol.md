@@ -292,9 +292,35 @@ GET http://inqseat.mhub.hust.edu.cn/student-api/v1/mobile/building/state?name=<�
 - 当前节次为整数时，用 `states[nowLesson - 1]` 判断是否有课；有课时不将 `contain - exist` 作为可用空余座位；当前节次为小数时按课间处理。
 - 未知教学楼或校区返回 `code: 0` 且列表为空，不返回错误。
 
-## 9. 调试观测与夹具
+## 9. 校园网门户（`hkwxy.hust.edu.cn`）
 
-### 9.1 响应落盘
+### 9.1 会话获取
+
+- 校园网门户不直接接受 CAS Cookie，需要先通过 CAS 子系统登录换取 `hkwxy.hust.edu.cn` 域下 `JSESSIONID`。
+- CAS 入口：
+
+  ```text
+  GET https://pass.hust.edu.cn/cas/login?service=https%3A%2F%2Fhkwxy.hust.edu.cn%2Ftp_up%2Fv2%3Fm%3Dup
+  ```
+
+- 跟随重定向链：CAS 302 回调门户并携带 `ticket`，门户再跳转到 `/tp_up/v2?m=up`；登录成功后保存 `JSESSIONID`（路径通常为 `/tp_up`）。会话 Cookie 失效时（3xx、401/403 或出现 CAS 登录页标记）清除旧 `JSESSIONID`，重新 CAS 登录并重试一次。
+
+### 9.2 套餐与流量使用情况
+
+```http
+GET https://hkwxy.hust.edu.cn/tp_up/apps/campusNetwork/servicePlan?item_id=undefined
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+Referer: https://hkwxy.hust.edu.cn/tp_up/v2?m=up
+```
+
+- 响应是服务端渲染 HTML，不是 JSON；业务数据位于多个 `div.main-panel-card` 内的 `div.panel-card-header > p.title-box`。
+- `我的套餐` 面板按 `标签 / 值` 成对读取：`套餐`、`余额`、`到期时间`。
+- `流量使用情况` 面板中，单项名称为一个 `p`（如 `免费流量`、`计费流量`、`不限使用流量`），后续 `p` 包含 `已用：<流量>` 与 `剩余<流量> / 共<流量>`；不限流量项可能没有剩余与总量字段。
+- `hust balance net` 将套餐、余额、到期时间与各流量使用情况渲染为 `Card`；`--json` 输出同一卡片的 `entries` 结构。
+
+## 10. 调试观测与夹具
+
+### 10.1 响应落盘
 
 全局选项：
 
@@ -310,9 +336,9 @@ HUST_CLI_DUMP_DIR=<DIR> hust <command>
 
 `Set-Cookie`、`Cookie`、`Authorization` 等敏感响应头不会写入元数据；查询参数中的 ticket/code 也不会落盘。落盘失败只记录警告，不影响命令执行。
 
-### 9.2 测试夹具
+### 10.2 测试夹具
 
-- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`inqseat/` 分组。
+- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`hkwxy/`、`inqseat/` 分组。
 - 集成测试通过 `tests/common/fixtures.rs::fixture("路径")` 读取，不在测试代码中硬编码大段响应。
 - 夹具必须脱敏：不要包含真实 Cookie、票据、学号、姓名、房间号等个人信息。
 - 新增协议或接口改版时：先用 `--dump-dir` 采集 → 人工脱敏 → 放入 `resources/tests/` → 更新本文档与 wiremock 测试。

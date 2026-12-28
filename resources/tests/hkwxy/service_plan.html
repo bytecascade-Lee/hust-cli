@@ -1,0 +1,76 @@
+<link rel="stylesheet" type="text/css" href="https://hkwxy.hust.edu.cn/tp_up/comm/css/common/vant/vant.css"/>
+<link rel="stylesheet" type="text/css" href="https://hkwxy.hust.edu.cn/tp_up/resource/css/h5/global/global.css"/>
+<div id="servicePlanApp" class="main-page-container" style="background-image: url(/tp_up/resource/image/h5/common/bg/bg.png)">
+    <div class="main-page-scroll">
+        <div class="main-page-block push-up-15">
+            <div class="main-panel push-down-15 theme-shadow-down-3-3">
+                <div class="main-panel-card">
+                    <div class="panel-card-header">
+                        <p class="title-box text-overflow text-bold">我的套餐</p>
+                    </div>
+                    <div class="panel-card-header">
+                        <p class="title-box text-overflow">套餐</p>
+                        <p class="title-box ">流量计费套餐</p>
+                    </div>
+                    <div class="panel-card-header">
+                        <p class="title-box text-overflow">余额</p>
+                        <p class="title-box ">0.01</p>
+                    </div>
+                    <div class="panel-card-header">
+                        <p class="title-box text-overflow">到期时间</p>
+                        <p class="title-box "> 2026-12-31 </p>
+                    </div>
+                    <div class="bg-theme-100 card-mark-point"></div>
+                </div>
+            </div>
+            <div class="main-panel push-down-15 theme-shadow-down-3-3">
+                <div class="main-panel-card">
+                    <div class="panel-card-header">
+                        <p class="title-box text-overflow text-bold">流量使用情况</p>
+                    </div>
+                    <div class="panel-card-header" style="border-bottom: 0px!important;">
+                        <p class="title-box text-overflow">免费流量</p>
+                    </div>
+                    <div class="panel-card-header">
+                        <p class="title-box text-overflow">已用：17.56G</p>
+                        <p class="title-box ">剩余2.44G / 共20.00G</p>
+                    </div>
+                    <div class="panel-card-header" style="border-bottom: 0px!important;">
+                        <p class="title-box text-overflow">计费流量</p>
+                    </div>
+                    <div class="panel-card-header">
+                        <p class="title-box text-overflow">已用：0.00G</p>
+                        <p class="title-box ">剩余40.00G / 共40.00G</p>
+                    </div>
+                    <div class="panel-card-header" style="border-bottom: 0px!important;">
+                        <p class="title-box text-overflow">不限使用流量</p>
+                    </div>
+                    <div class="panel-card-header">
+                        <p class="title-box text-overflow">已用：0.00G</p>
+                    </div>
+                    <div class="bg-theme-100 card-mark-point"></div>
+                </div>
+            </div>
+            <div style="margin: 16px 0;">
+                <van-button block type="info" @click="handleChangePlanClick">变更套餐</van-button>
+            </div>
+        </div>
+    </div>
+</div>
+<script type="text/javascript" src="https://hkwxy.hust.edu.cn/tp_up/defaults/plugin/vue/vue.min.js"></script>
+<script type="text/javascript" src="https://hkwxy.hust.edu.cn/tp_up/defaults/plugin/vant/vant.min.js"></script>
+<script type="text/javascript">
+    Vue.use(vant);
+    new Vue({
+        el: '#servicePlanApp',
+        data() {
+            return {
+            };
+        },
+        methods: {
+            handleChangePlanClick() {
+                window.location.href = contextpath + '/view?m=up&hideheader=true&hidemenu=true&hidefooter=true#act=apps/campusNetwork/modifyServicePlan'
+            }
+        }
+    });
+</script>
