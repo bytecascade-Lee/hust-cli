@@ -20,8 +20,8 @@ desktop.ini
 .ruff_cache/
 
 ### Node / pnpm ###
-/node_modules/
-/.pnpm-store/
+**/node_modules/
+**/.pnpm-store/
 
 ### Logs & Temp ###
 **/*.log

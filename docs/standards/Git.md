@@ -334,7 +334,7 @@ git push github develop
 - tag 形如 `v0.2.0`，带 `v` 前缀。
 - 构建元数据（`+build`）不进入 tag，`prepare` 阶段会将其擦除。
 
-**版本号不长期写入仓库文件。** `pyproject.toml`、`Cargo.toml`、`package.json` 中的版本号保持占位值 `0.1.0-dev`；发布构建由 `scripts/build.py -v <version>` 在构建期间临时写入版本文件，结束后还原。因此本仓库不存在“提升版本号”的提交，只存在“打 tag”。
+**版本号不长期写入仓库文件。** `pyproject.toml`、`app/Cargo.toml`、`web/tauri/package.json` 中的版本号保持占位值 `0.1.0-dev`；发布构建由 `scripts/build.py -v <version>` 在构建期间临时写入版本文件，结束后还原。因此本仓库不存在“提升版本号”的提交，只存在“打 tag”。
 
 tag 由 `just bump` 生成，基准是仓库中最大的 `v*` tag：
 
@@ -549,7 +549,7 @@ Dependabot 等自动化 PR 同样遵守本规范：
 | `app/target/` | Rust 构建产物 |
 | `resources/gen/` | 构建信息等生成物 |
 | `docs/changes/`、`docs/diff/` | 提交信息与 diff 导出的中间产物 |
-| `.venv/`、`node_modules/` | 本地依赖目录 |
+| `.venv/`、`node_modules/` | 本地依赖目录（如 `web/tauri/node_modules/`） |
 | `.idea/`、`.vscode/` 等编辑器目录 | 本地 IDE 配置 |
 
 以下内容无论位于何处均不得提交：

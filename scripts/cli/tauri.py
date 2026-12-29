@@ -4,13 +4,16 @@
 """
 构造并执行 tauri 的常见子命令
 
-tauri-cli 通过 pnpm 安装在项目根 `node_modules/.bin` 下，不走全局 PATH。
+tauri-cli 通过 pnpm 安装在 `web/tauri/node_modules/.bin` 下，不走全局 PATH。
+`tauri` 命令在仓库根目录执行，签名路径仍相对于仓库根解析；
+pnpm 安装则在 `web/tauri` 内按 lockfile 执行。
 """
 
 from pathlib import Path
 
+from cli import pnpm
 from cli.tool import Timeout, Tool
-from common.constant.paths import PROJECT_BASE_DIR, TAURI_BIN_DIR
+from common.constant.paths import PROJECT_BASE_DIR, TAURI_BIN_DIR, TAURI_DIR
 
 
 class TauriError(Exception):
@@ -24,8 +27,15 @@ TOOL = Tool(
     timeout=Timeout.EXTENDED,
     capture=False,
     search_dir=TAURI_BIN_DIR,
-    hint="请先在项目根目录执行 pnpm install（tauri-cli 在 node_modules/.bin 下）",
+    hint="请先执行 `just setup` 安装依赖（tauri-cli 在 web/tauri/node_modules/.bin 下）",
 )
+
+_TAURI_PNPM = pnpm.tool(TAURI_DIR, timeout=Timeout.EXTENDED, capture=False)
+
+
+def install() -> None:
+    """在 web/tauri 按 lockfile 安装 tauri-cli 及其依赖"""
+    _ = _TAURI_PNPM.run(["install", "--frozen-lockfile"])
 
 
 def sign(path: Path) -> None:

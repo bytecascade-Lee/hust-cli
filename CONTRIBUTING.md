@@ -15,7 +15,7 @@
 
 - Rust 工具链（stable）及目标平台标准库；
 - [uv](https://docs.astral.sh/uv/)：Python 脚本与构建工具管理；
-- [pnpm](https://pnpm.io/)：构建与签名工具（`tauri-cli`）；
+- [pnpm](https://pnpm.io/)：构建与签名工具（`tauri-cli`，依赖位于 `web/tauri/`）；
 - [just](https://just.systems/)：本地任务入口。
 
 首次克隆后执行：
