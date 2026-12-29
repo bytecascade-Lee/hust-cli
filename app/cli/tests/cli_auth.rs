@@ -59,8 +59,8 @@ fn json_output_for_local_command() {
     assert_eq!(value["schema"], 1);
     assert_eq!(value["command"], "auth.logout");
     assert_eq!(value["ok"], true);
-    assert_eq!(value["data"]["level"], "success");
-    assert_eq!(value["data"]["message"], "已退出登录。");
+    assert_eq!(value["data"]["logged_out"], true);
+    assert!(value["data"].get("message").is_none());
     assert_eq!(value["meta"]["source"], "local");
 }
 

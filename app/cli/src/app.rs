@@ -44,8 +44,7 @@ pub async fn run(cli: CLI) -> Result<Output, AppError> {
             AuthCommand::Qr(args) => auth::qr(args, dump, json).await,
             AuthCommand::Status => auth::status(dump).await,
             AuthCommand::Logout => auth::logout().await,
-        }
-        .map(Output::from),
+        },
         Command::Balance(args) => balance::run(args, dump, &mut prompt).await,
         Command::Bill(args) => bill::run(args, dump).await.map(Output::from),
         Command::Exam(args) => exam::run(args, dump).await,
