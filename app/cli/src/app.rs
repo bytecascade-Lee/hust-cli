@@ -49,7 +49,7 @@ pub async fn run(cli: CLI) -> Result<Output, AppError> {
         Command::Bill(args) => bill::run(args, dump).await,
         Command::Exam(args) => exam::run(args, dump).await,
         Command::FreeRoom(args) => free_room::run(args, dump).await,
-        Command::Schedule(args) => schedule::run(args, dump).await.map(Output::from),
+        Command::Schedule(args) => schedule::run(args, dump).await,
         Command::Grade(args) => grade::run(args, dump).await,
         Command::Homework(args) => homework::run(args, dump).await,
         Command::Course(args) => course::run(args, dump).await,
