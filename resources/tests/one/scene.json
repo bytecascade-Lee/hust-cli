@@ -4,7 +4,10 @@
     "data": {
         "SCENE": {
             "TEMPLATE": [
-                { "TEMPLATE_ID": "scene-1", "TEMPLATE_NAME": "我的首页" }
+                {
+                    "TEMPLATE_ID": "scene-1",
+                    "TEMPLATE_NAME": "我的首页"
+                }
             ]
         }
     }
