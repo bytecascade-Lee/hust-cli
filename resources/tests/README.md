@@ -12,6 +12,7 @@
 - `hkwxy/`：hkwxy.hust.edu.cn 校园网套餐与流量使用情况 HTML 页面、全校电话 JSON 响应
 - `inqseat/`：inqseat.mhub.hust.edu.cn 自习座位查询的校区、教学楼与教室状态响应
 - `ecard/`：ecard.m.hust.edu.cn 校园卡消费与充值账单响应
+- `dekt/`：dekt.hust.edu.cn 第二课堂成绩单响应
 - `petyxy/`：petyxy.hust.edu.cn 学校体育体测成绩 HTML 页面
 - `register/`：register.hust.edu.cn 学期注册信息 HTML 页面
 - `library/`：lib.hust.edu.cn 图书借阅页面与当前/历史借阅记录响应

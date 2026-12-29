@@ -1,5 +1,6 @@
 //! 校园业务接口
 
+pub mod dekt;
 pub mod ecard;
 pub mod hkwxy;
 pub(crate) mod html;
