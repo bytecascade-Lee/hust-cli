@@ -59,7 +59,7 @@ pub async fn run(cli: CLI) -> Result<Output, AppError> {
         Command::Phone(args) => phone::run(args, dump).await,
         Command::Register(args) => register::run(args, dump).await,
         Command::Library(args) => library::run(args, dump).await,
-        Command::Lost(args) => lost::run(args, dump).await.map(Output::from),
+        Command::Lost(args) => lost::run(args, dump).await,
         Command::Volunteer(args) => volunteer::run(args, dump).await.map(Output::from),
         Command::Info => info::run(),
     }
