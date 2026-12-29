@@ -16,43 +16,45 @@ class SupportTableError(Exception):
     """支持表自身的注册错误（重复、空集合、运行器与目标 OS 不匹配等）"""
 
 
-_ALL_ACTIONS = frozenset({Action.BUILD, Action.RELEASE, Action.TEST, Action.CHECK, Action.DEV})
+class SupportedError(Exception):
+    """目标在当前宿主 / 当前档位下不可构建"""
+
 
 SUPPORTED_TARGETS: tuple[SupportedTarget, ...] = (
     SupportedTarget(
         target=Target("x86_64-pc-windows-msvc"),
-        actions=_ALL_ACTIONS,
-        kinds=frozenset({Kind.PORTABLE}),
+        actions=frozenset(Action.actions()),
+        kinds=frozenset(Kind.kinds()),
         runner="windows-latest",
     ),
     SupportedTarget(
         target=Target("aarch64-pc-windows-msvc"),
-        actions=_ALL_ACTIONS,
-        kinds=frozenset({Kind.PORTABLE}),
+        actions=frozenset(Action.actions()),
+        kinds=frozenset(Kind.kinds()),
         runner="windows-latest",
     ),
     SupportedTarget(
         target=Target("x86_64-apple-darwin"),
-        actions=_ALL_ACTIONS,
-        kinds=frozenset({Kind.PORTABLE}),
+        actions=frozenset(Action.actions()),
+        kinds=frozenset(Kind.kinds()),
         runner="macos-15-intel",
     ),
     SupportedTarget(
         target=Target("aarch64-apple-darwin"),
-        actions=_ALL_ACTIONS,
-        kinds=frozenset({Kind.PORTABLE}),
+        actions=frozenset(Action.actions()),
+        kinds=frozenset(Kind.kinds()),
         runner="macos-latest",
     ),
     SupportedTarget(
         target=Target("x86_64-unknown-linux-gnu"),
-        actions=_ALL_ACTIONS,
-        kinds=frozenset({Kind.PORTABLE}),
+        actions=frozenset(Action.actions()),
+        kinds=frozenset(Kind.kinds()),
         runner="ubuntu-latest",
     ),
     SupportedTarget(
         target=Target("aarch64-unknown-linux-gnu"),
-        actions=_ALL_ACTIONS,
-        kinds=frozenset({Kind.PORTABLE}),
+        actions=frozenset(Action.actions()),
+        kinds=frozenset(Kind.kinds()),
         runner="ubuntu-24.04-arm",
     ),
 )
@@ -166,3 +168,19 @@ def kinds(target: Target) -> frozenset[Kind]:
 
 
 validate()
+
+
+def is_supported(target: Target, action: Action) -> SupportedTarget:
+    """
+    校验目标可在宿主上执行指定档位，通过则返回支持表条目
+    """
+    entry = get(target)
+    if entry is None:
+        known = join_repr(item.target.triple for item in entries(Action.BUILD))
+        raise SupportedError(f"目标三元组 {target.triple!r} 未在支持表中注册；当前可构建: {known}")
+
+    if not entry.supports(action):
+        opened = join_repr(sorted(item.value for item in entry.actions))
+        raise SupportedError(f"目标 {target.triple!r} 未开放 {action.value!r} 档位，目前已开放: {opened}")
+
+    return entry
