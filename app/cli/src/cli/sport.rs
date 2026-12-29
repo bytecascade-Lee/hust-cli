@@ -8,7 +8,7 @@ use crate::providers::petyxy::SemesterId;
 #[command(args_conflicts_with_subcommands = true)]
 pub struct SportArgs {
     /// 体测学期编号（可通过 `sport semesters` 查询），缺省使用当前学期
-    #[arg(long, value_name = "ID")]
+    #[arg(long, value_name = "SEMESTER")]
     pub semester: Option<SemesterId>,
 
     #[command(subcommand)]

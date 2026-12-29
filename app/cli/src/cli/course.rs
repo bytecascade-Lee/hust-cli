@@ -8,7 +8,7 @@ use crate::common::semester::SemesterCode;
 #[command(args_conflicts_with_subcommands = true)]
 pub struct CourseArgs {
     /// 学期代码（例如 20011），缺省使用当前学期
-    #[arg(long, value_name = "CODE")]
+    #[arg(long, value_name = "SEMESTER")]
     pub semester: Option<SemesterCode>,
 
     #[command(subcommand)]

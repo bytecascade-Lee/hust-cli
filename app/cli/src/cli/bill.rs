@@ -7,7 +7,7 @@ pub struct BillArgs {
     /// 页码，从 1 开始
     #[arg(
         long,
-        value_name = "N",
+        value_name = "PAGE",
         default_value_t = 1,
         value_parser = clap::value_parser!(u32).range(1..)
     )]
@@ -16,7 +16,7 @@ pub struct BillArgs {
     /// 每页条数，最多 1000
     #[arg(
         long,
-        value_name = "N",
+        value_name = "SIZE",
         default_value_t = 20,
         value_parser = clap::value_parser!(u32).range(1..=1000)
     )]

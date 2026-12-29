@@ -197,7 +197,7 @@ fn exam_help_lists_subcommand_and_filters() {
 
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("list"), "stdout: {stdout}");
+    assert!(stdout.contains("semesters"), "stdout: {stdout}");
     assert!(stdout.contains("--semester"), "stdout: {stdout}");
     assert!(stdout.contains("--course"), "stdout: {stdout}");
     assert!(stdout.contains("--type"), "stdout: {stdout}");
@@ -222,13 +222,15 @@ fn exam_rejects_invalid_type_and_empty_semester() {
 }
 
 #[test]
-fn exam_list_command_is_registered() {
+fn exam_semesters_command_and_list_alias_are_registered() {
     let home = test_home();
-    let output = hust(home.path())
-        .args(["exam", "list"])
-        .output()
-        .expect("运行 hust");
-    assert_eq!(output.status.code(), Some(3));
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("错误：未登录"), "stderr: {stderr}");
+    for subcommand in ["semesters", "list"] {
+        let output = hust(home.path())
+            .args(["exam", subcommand])
+            .output()
+            .expect("运行 hust");
+        assert_eq!(output.status.code(), Some(3), "subcommand: {subcommand}");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains("错误：未登录"), "stderr: {stderr}");
+    }
 }

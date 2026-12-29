@@ -16,7 +16,7 @@
       - [`hust balance electricity list`](#hust-balance-electricity-list)
   - [`hust bill`](#hust-bill)
   - [`hust exam`](#hust-exam)
-    - [`hust exam list`](#hust-exam-list)
+    - [`hust exam semesters`](#hust-exam-semesters)
   - [`hust free-room`](#hust-free-room)
     - [`hust free-room buildings`](#hust-free-room-buildings)
   - [`hust schedule`](#hust-schedule)
@@ -134,7 +134,7 @@ HUST 校园服务命令行工具
 
 ## `hust balance`
 
-查询校园卡与网费余额
+查询校园卡与网费余额（不指定子命令时查询全部）
 
 **Usage:** `hust balance [COMMAND]`
 
@@ -208,13 +208,13 @@ HUST 校园服务命令行工具
 
 ### Options
 
-- **`--page <N>`**
+- **`--page <PAGE>`**
 
   页码，从 1 开始
 
   Default value: `1`
 
-- **`--size <N>`**
+- **`--size <SIZE>`**
 
   每页条数，最多 1000
 
@@ -226,14 +226,14 @@ HUST 校园服务命令行工具
 
 ## `hust exam`
 
-查询考试安排
+查询考试安排（默认查询当前学期）
 
 **Usage:** `hust exam [OPTIONS]
        exam <COMMAND>`
 
 ### Options
 
-- **`--semester <CODE>`**
+- **`--semester <SEMESTER>`**
 
   学期代码，缺省使用当前学期
 
@@ -252,15 +252,15 @@ HUST 校园服务命令行工具
   - `normal`: 正常考试
   - `makeup`: 补考/缓考
 
-### `hust exam list`
+### `hust exam semesters`
 
 列出可用学期
 
-**Usage:** `hust exam list`
+**Usage:** `hust exam semesters`
 
 ## `hust free-room`
 
-查询空闲教室
+查询空闲教室（必须指定 --building，或使用 buildings 子命令）
 
 **Usage:** `hust free-room [OPTIONS]
        free-room <COMMAND>`
@@ -269,7 +269,7 @@ HUST 校园服务命令行工具
 
 - **`--building <CODE>`**
 
-  楼栋编号（可通过 `free-room buildings` 查询）
+  楼栋编号（查询空闲教室时必填，可通过 `free-room buildings` 查询）
 
 - **`--date <DATE>`**
 
@@ -291,7 +291,7 @@ HUST 校园服务命令行工具
 
 ## `hust schedule`
 
-查询课程表
+查询课程表（不指定子命令时查询今天）
 
 **Usage:** `hust schedule [COMMAND]`
 
@@ -315,7 +315,7 @@ HUST 校园服务命令行工具
 
 #### Options
 
-- **`--semester <CODE>`**
+- **`--semester <SEMESTER>`**
 
   学期代码，缺省使用当前学期
 
@@ -331,7 +331,7 @@ HUST 校园服务命令行工具
 
 #### Options
 
-- **`--semester <CODE>`**
+- **`--semester <SEMESTER>`**
 
   学期代码，缺省使用当前学期
 
@@ -397,14 +397,14 @@ HUST 校园服务命令行工具
 
 ## `hust course`
 
-查询智慧课程平台我学的课
+查询智慧课程平台课程（不指定子命令时查询我学的课）
 
 **Usage:** `hust course [OPTIONS]
        course <COMMAND>`
 
 ### Options
 
-- **`--semester <CODE>`**
+- **`--semester <SEMESTER>`**
 
   学期代码（例如 20011），缺省使用当前学期
 
@@ -422,7 +422,7 @@ HUST 校园服务命令行工具
 
 ## `hust seat`
 
-查询自习座位占用情况
+查询自习座位占用情况（不指定子命令时查询主校区教学楼）
 
 **Usage:** `hust seat [OPTIONS]
        seat <COMMAND>`
@@ -431,7 +431,7 @@ HUST 校园服务命令行工具
 
 - **`--campus <CAMPUS>`**
 
-  校区名称（缺省主校区，可通过 `hust seat campuses` 查询）
+  校区名称（缺省主校区；主校区不存在时使用第一个校区，可通过 `hust seat campuses` 查询）
 
 - **`--building <BUILDING>`**
 
@@ -445,14 +445,14 @@ HUST 校园服务命令行工具
 
 ## `hust sport`
 
-查询学校体育体测成绩
+查询学校体育体测成绩（默认查询当前学期）
 
 **Usage:** `hust sport [OPTIONS]
        sport <COMMAND>`
 
 ### Options
 
-- **`--semester <ID>`**
+- **`--semester <SEMESTER>`**
 
   体测学期编号（可通过 `sport semesters` 查询），缺省使用当前学期
 
@@ -482,7 +482,7 @@ HUST 校园服务命令行工具
 
 ## `hust library`
 
-查询图书馆当前借阅与历史借阅
+查询图书馆当前借阅与历史借阅（不指定子命令时查询当前借阅）
 
 **Usage:** `hust library [COMMAND]`
 
@@ -500,7 +500,7 @@ HUST 校园服务命令行工具
 
 #### Options
 
-- **`--page <N>`**
+- **`--page <PAGE>`**
 
   页码，从 1 开始
 
@@ -508,7 +508,7 @@ HUST 校园服务命令行工具
 
 ## `hust lost`
 
-查询失物招领信息
+查询失物招领信息（不指定子命令时查询丢失启事）
 
 **Usage:** `hust lost [OPTIONS] [COMMAND]`
 
@@ -516,15 +516,15 @@ HUST 校园服务命令行工具
 
 - **`--keyword <KEYWORD>`**
 
-  物品名称或描述关键字
+  物品名称或描述关键字（对 mine 同样生效）
 
-- **`--page <N>`**
+- **`--page <PAGE>`**
 
   页码，从 1 开始
 
   Default value: `1`
 
-- **`--size <N>`**
+- **`--size <SIZE>`**
 
   每页条数
 

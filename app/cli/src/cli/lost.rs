@@ -13,7 +13,7 @@ pub enum LostStatusArg {
 
 #[derive(Debug, Args)]
 pub struct LostArgs {
-    /// 物品名称或描述关键字
+    /// 物品名称或描述关键字（对 mine 同样生效）
     #[arg(long, global = true, value_name = "KEYWORD")]
     pub keyword: Option<String>,
 
@@ -21,7 +21,7 @@ pub struct LostArgs {
     #[arg(
         long,
         global = true,
-        value_name = "N",
+        value_name = "PAGE",
         default_value_t = 1,
         value_parser = clap::value_parser!(u32).range(1..)
     )]
@@ -31,7 +31,7 @@ pub struct LostArgs {
     #[arg(
         long,
         global = true,
-        value_name = "N",
+        value_name = "SIZE",
         default_value_t = 12,
         value_parser = clap::value_parser!(u32).range(1..=100)
     )]

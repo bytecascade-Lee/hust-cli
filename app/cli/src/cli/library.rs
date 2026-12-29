@@ -21,7 +21,7 @@ pub struct HistoryArgs {
     /// 页码，从 1 开始
     #[arg(
         long,
-        value_name = "N",
+        value_name = "PAGE",
         default_value_t = 1,
         value_parser = clap::value_parser!(u32).range(1..)
     )]

@@ -31,7 +31,7 @@ pub struct TodayArgs {
 #[derive(Debug, Args)]
 pub struct WeekArgs {
     /// 学期代码，缺省使用当前学期
-    #[arg(long, value_name = "CODE")]
+    #[arg(long, value_name = "SEMESTER")]
     pub semester: Option<SemesterCode>,
 
     /// 周次（缺省当前周）
@@ -42,7 +42,7 @@ pub struct WeekArgs {
 #[derive(Debug, Args)]
 pub struct SemesterArgs {
     /// 学期代码，缺省使用当前学期
-    #[arg(long, value_name = "CODE")]
+    #[arg(long, value_name = "SEMESTER")]
     pub semester: Option<SemesterCode>,
 }
 
