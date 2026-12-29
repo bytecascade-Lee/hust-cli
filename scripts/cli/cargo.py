@@ -171,12 +171,14 @@ def clippy_fix(target: Target) -> None:
         _clippy(tool, args)
 
 
-def docgen(markdown: Path, completions: Path, man: Path) -> None:
+def docgen(target: Target, markdown: Path, completions: Path, man: Path) -> None:
     """在 docgen 目录以 dev profile 运行文档生成器，输出路径必须为绝对路径"""
     _ = DOCGEN_TOOL.run(
         [
             "run",
             "--locked",
+            "--target",
+            target.triple,
             "--profile",
             "dev",
             "--",
