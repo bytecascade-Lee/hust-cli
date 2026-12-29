@@ -9,14 +9,11 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from cli.tool import Timeout, Tool
-from common.constant.paths import CARGO_TOML_PATH, PROJECT_BASE_DIR
+from common.constant.paths import APP_CLI_DIR, APP_DOCGEN_DIR
 from common.entity.target import Target
 
 CLIPPY_ALL_TARGETS = "--all-targets"
 CLIPPY_DENY = "warnings"
-MAIN_PACKAGE = "hust-cli-rs"
-MAIN_BIN = "hust"
-DOCGEN_PACKAGE = "hust-cli-docgen"
 
 
 class CargoError(Exception):
@@ -24,125 +21,126 @@ class CargoError(Exception):
 
 
 # 默认不捕获，输出直接进控制台
-TOOL = Tool(
+CLI_TOOL = Tool(
     "cargo",
     CargoError,
-    cwd=PROJECT_BASE_DIR,
+    cwd=APP_CLI_DIR,
     timeout=Timeout.NORMAL,
     capture=False,
     hint="请安装 Rust 工具链并加入 PATH：https://rustup.rs/",
 )
 
+# 文档生成器只做本地开发，固定使用 dev profile
+DOCGEN_TOOL = Tool(
+    "cargo",
+    CargoError,
+    cwd=APP_DOCGEN_DIR,
+    timeout=Timeout.NORMAL,
+    capture=False,
+    hint="请安装 Rust 工具链并加入 PATH：https://rustup.rs/",
+)
 
-def _args(command: str, *args: str) -> list[str]:
-    """构造带 workspace manifest 路径的 cargo 参数"""
-    return [command, "--manifest-path", str(CARGO_TOML_PATH), *args]
+TOOLS = (CLI_TOOL, DOCGEN_TOOL)
+
+
+def _clippy(tool: Tool, args: Sequence[str]) -> None:
+    """执行 clippy 并把缺少组件翻译成安装提示"""
+    try:
+        _ = tool.run(args, timeout=Timeout.EXTENDED)
+    except CargoError as error:
+        if "no such command" in str(error) or "not installed" in str(error):
+            raise CargoError("未找到 'cargo-clippy'，请执行 'rustup component add clippy' 安装") from error
+        raise
 
 
 def lock() -> None:
     """刷新工作区成员在 Cargo.lock 里的版本：`cargo update --workspace --offline`"""
-    _ = TOOL.run(_args("update", "--workspace", "--offline"))
+    _ = CLI_TOOL.run(["update", "--workspace", "--offline"])
 
 
 def fetch() -> None:
-    """下载 Cargo 依赖：`cargo fetch --locked`"""
-    _ = TOOL.run(_args("fetch", "--locked"), timeout=Timeout.NETWORK)
+    """下载 CLI 与 docgen 的 Cargo 依赖：各执行一次 `cargo fetch --locked`"""
+    for tool in TOOLS:
+        _ = tool.run(["fetch", "--locked"], timeout=Timeout.NETWORK)
 
 
 def build(target: Target) -> None:
-    """构建 release 二进制：`cargo build --release --locked --package hust-cli-rs --bin hust`"""
-    args = _args(
-        "build",
-        "--release",
-        "--locked",
-        "--package",
-        MAIN_PACKAGE,
-        "--bin",
-        MAIN_BIN,
-        "--target",
-        target.triple,
+    """在 cli 目录构建 release 二进制：`cargo build --release --locked --target <triple>`"""
+    _ = CLI_TOOL.run(
+        ["build", "--release", "--locked", "--target", target.triple],
+        timeout=Timeout.EXTENDED,
     )
-    _ = TOOL.run(args, timeout=Timeout.EXTENDED)
 
 
 def run(target: Target, extra: Sequence[str] = ()) -> int:
-    """以开发态运行二进制，其余参数原样透传给 `cargo run`，返回进程退出码"""
-    args = _args(
-        "run",
-        "--locked",
-        "--package",
-        MAIN_PACKAGE,
-        "--bin",
-        MAIN_BIN,
-        "--target",
-        target.triple,
-        "--",
-        *extra,
+    """在 cli 目录以开发态运行二进制，其余参数原样透传给 `cargo run`，返回进程退出码"""
+    result = CLI_TOOL.run(
+        ["run", "--locked", "--target", target.triple, "--", *extra],
+        timeout=Timeout.UNRESTRICTED,
+        allow=range(1, 256),
     )
-    return TOOL.run(args, timeout=Timeout.UNRESTRICTED, allow=range(1, 256)).returncode
+    return result.returncode
 
 
 def test(target: Target) -> int:
-    """运行 workspace 测试：`cargo test --locked --workspace --target <triple>`，返回退出码"""
-    args = _args("test", "--locked", "--workspace", "--target", target.triple)
-    return TOOL.run(args, timeout=Timeout.EXTENDED).returncode
+    """依次运行 cli 与 docgen 测试：各执行一次 `cargo test --locked --target <triple>`，返回退出码"""
+    result = CLI_TOOL.run(
+        ["test", "--locked", "--target", target.triple],
+        timeout=Timeout.EXTENDED,
+    )
+    _ = DOCGEN_TOOL.run(
+        ["test", "--locked", "--target", target.triple],
+        timeout=Timeout.EXTENDED,
+    )
+    return result.returncode
 
 
 def lint(target: Target) -> None:
     """
-    执行 workspace lint：`cargo clippy --locked --workspace --all-targets -- -D warnings`
-
-    :raise CargoError: clippy 组件缺失时给出安装提示
+    依次 lint cli 与 docgen 各执行一次
+    `cargo clippy --locked --target <triple> --all-targets -- -D warnings`
     """
-    args = _args(
+    args = [
         "clippy",
         "--locked",
-        "--workspace",
         "--target",
         target.triple,
         CLIPPY_ALL_TARGETS,
         "--",
         "-D",
         CLIPPY_DENY,
-    )
-    try:
-        _ = TOOL.run(args, timeout=Timeout.EXTENDED)
-    except CargoError as error:
-        if "no such command" in str(error) or "not installed" in str(error):
-            raise CargoError("未找到 'cargo-clippy'，请执行 'rustup component add clippy' 安装") from error
-        raise
+    ]
+    for tool in TOOLS:
+        _clippy(tool, args)
 
 
 def fix(target: Target) -> None:
     """
-    应用编译器提供的安全自动修复：
-
-    `cargo fix --locked --workspace --target <triple> --all-targets --allow-dirty --allow-staged`
+    依次对 cli 与 docgen 应用编译器安全自动修复：
+    `cargo fix --locked --target <triple> --all-targets --allow-dirty --allow-staged`
     """
-    args = _args(
+    args = [
         "fix",
         "--locked",
-        "--workspace",
         "--target",
         target.triple,
         CLIPPY_ALL_TARGETS,
         "--allow-dirty",
         "--allow-staged",
-    )
-    _ = TOOL.run(args, timeout=Timeout.EXTENDED)
+    ]
+    for tool in TOOLS:
+        _ = tool.run(args, timeout=Timeout.EXTENDED)
 
 
 def clippy_fix(target: Target) -> None:
     """
-    应用 clippy 提供的安全自动修复：
-
-    `cargo clippy --fix --locked --workspace --all-targets --allow-dirty --allow-staged -- -D warnings`
+    依次对 cli 与 docgen 应用 clippy 安全自动修复：
+    `cargo clippy --fix --locked --target <triple> --all-targets --allow-dirty --allow-staged -- -D warnings`
     """
-    args = _args(
+    args = [
         "clippy",
         "--fix",
         "--locked",
-        "--workspace",
         "--target",
         target.triple,
         CLIPPY_ALL_TARGETS,
@@ -151,38 +149,38 @@ def clippy_fix(target: Target) -> None:
         "--",
         "-D",
         CLIPPY_DENY,
-    )
-    try:
-        _ = TOOL.run(args, timeout=Timeout.EXTENDED)
-    except CargoError as error:
-        if "no such command" in str(error) or "not installed" in str(error):
-            raise CargoError("未找到 'cargo-clippy'，请执行 'rustup component add clippy' 安装") from error
-        raise
+    ]
+    for tool in TOOLS:
+        _clippy(tool, args)
 
 
-def run_docgen(markdown: Path, completions: Path, man: Path) -> None:
-    """运行文档生成器：`cargo run --package hust-cli-docgen`"""
-    args = _args(
-        "run",
-        "--locked",
-        "--package",
-        DOCGEN_PACKAGE,
-        "--",
-        "--markdown",
-        str(markdown),
-        "--completions",
-        str(completions),
-        "--man",
-        str(man),
+def docgen(markdown: Path, completions: Path, man: Path) -> None:
+    """在 docgen 目录以 dev profile 运行文档生成器，输出路径必须为绝对路径"""
+    _ = DOCGEN_TOOL.run(
+        [
+            "run",
+            "--locked",
+            "--profile",
+            "dev",
+            "--",
+            "--markdown",
+            str(markdown),
+            "--completions",
+            str(completions),
+            "--man",
+            str(man),
+        ],
+        timeout=Timeout.EXTENDED,
     )
-    _ = TOOL.run(args, timeout=Timeout.EXTENDED)
 
 
 def format() -> None:
-    """格式化：`cargo fmt --all`"""
-    _ = TOOL.run(_args("fmt", "--all"))
+    """依次格式化 cli 与 docgen：各执行一次 `cargo fmt`"""
+    for tool in TOOLS:
+        _ = tool.run(["fmt"])
 
 
 def check_format() -> None:
-    """检查格式：`cargo fmt --all --check`"""
-    _ = TOOL.run(_args("fmt", "--all", "--check"))
+    """依次检查 cli 与 docgen 格式：各执行一次 `cargo fmt --check`"""
+    for tool in TOOLS:
+        _ = tool.run(["fmt", "--check"])
