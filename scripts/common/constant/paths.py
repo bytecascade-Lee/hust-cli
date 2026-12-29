@@ -88,6 +88,7 @@ BUILD_INFO_PATH = PROJECT_BASE_DIR / "resources" / "gen" / "build" / "build_info
 
 # CLI 文档与生成资产
 CLI_DOCS_DIR = DOCS_DIR / "cli"
+CLI_DOC_README_PATH = CLI_DOCS_DIR / "README.md"
 CLI_DOC_REFERENCE_PATH = CLI_DOCS_DIR / "reference.md"
 CLI_GENERATED_DIR = PROJECT_BASE_DIR / "resources" / "gen" / "cli"
 CLI_COMPLETIONS_DIR = CLI_GENERATED_DIR / "completions"

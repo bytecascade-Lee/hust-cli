@@ -1,5 +1,10 @@
 ## HUST CLI
 
+## 文档
+
+- [使用说明](docs/cli/README.md)
+- [命令参考](docs/cli/reference.md)
+
 ## 许可证
 
 本项目采用双许可证，可任选其一：

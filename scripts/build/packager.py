@@ -2,11 +2,20 @@
 # -*- coding: UTF-8 -*-
 
 """
-打包：把编译出的 hust 二进制与可选文档打成便携 zip
+打包：把编译出的 hust 二进制与文档、补全、man page 打成便携 zip
 
 文件名与包内布局是对外契约：
     hust-<version>-<os>-<arch>.zip
-    根层级: hust（Windows 上为 hust.exe）、README.md、LICENSE（存在时）、THIRD_PARTY_NOTICES.md
+    根层级:
+        hust（Windows 上为 hust.exe）
+        README.md
+        LICENSE-MIT
+        LICENSE-APACHE-2.0
+        THIRD_PARTY_NOTICES.md
+        docs/cli/README.md
+        docs/cli/reference.md
+        completions/*
+        man/*
 """
 
 import zipfile
@@ -14,6 +23,10 @@ from pathlib import Path
 
 from common.constant.app import ASSET_NAME, BINARY_NAME
 from common.constant.paths import (
+    CLI_COMPLETIONS_DIR,
+    CLI_DOC_README_PATH,
+    CLI_DOC_REFERENCE_PATH,
+    CLI_MAN_DIR,
     LICENSE_APACHE_2_0_PATH,
     LICENSE_MIT_PATH,
     README_PATH,
@@ -42,8 +55,18 @@ def produce(version: Version, target: Target, kind: Kind) -> Path:
     raise PackageError(f"未知的载荷样式: {kind.style!r}")
 
 
+def _tree_members(directory: Path, prefix: str) -> list[tuple[Path, str]]:
+    """递归收集目录下全部文件，按相对路径排序，包内路径使用 prefix"""
+    if not directory.is_dir():
+        raise PackageError(f"打包缺少目录 {str(directory)!r}")
+    files = sorted((path for path in directory.rglob("*") if path.is_file()), key=lambda path: path.as_posix())
+    if not files:
+        raise PackageError(f"目录 {str(directory)!r} 下没有任何文件")
+    return [(path, f"{prefix}/{path.relative_to(directory).as_posix()}") for path in files]
+
+
 def _produce_archive(version: Version, target: Target, kind: Kind) -> Path:
-    """把二进制与仓库文档平铺打包为 zip"""
+    """把二进制、仓库文档、生成文档与补全/man 打成 zip"""
     release_dir = TARGET_DIR / target.triple / "release"
     exe_name = f"{BINARY_NAME}{target.os.exe_suffix}"
     exe = release_dir / exe_name
@@ -54,14 +77,18 @@ def _produce_archive(version: Version, target: Target, kind: Kind) -> Path:
         (LICENSE_MIT_PATH, "LICENSE-MIT"),
         (LICENSE_APACHE_2_0_PATH, "LICENSE-APACHE-2.0"),
         (THIRD_PARTY_NOTICES_PATH, "THIRD_PARTY_NOTICES.md"),
+        (CLI_DOC_README_PATH, "docs/cli/README.md"),
+        (CLI_DOC_REFERENCE_PATH, "docs/cli/reference.md"),
     ):
-        if path.is_file():
-            members.append((path, name))
+        if not path.is_file():
+            raise PackageError(f"打包缺少文件 {path.name!r}：{str(path)!r}")
+        members.append((path, name))
+
+    members.extend(_tree_members(CLI_COMPLETIONS_DIR, "completions"))
+    members.extend(_tree_members(CLI_MAN_DIR, "man"))
 
     if not exe.is_file():
         raise PackageError(f"打包缺少二进制 {exe_name!r}：{str(exe)!r} 不存在")
-    if not THIRD_PARTY_NOTICES_PATH.is_file():
-        raise PackageError(f"打包缺少第三方许可证清单 {THIRD_PARTY_NOTICES_PATH.name!r}")
 
     dest = release_dir / asset_name(version, target, kind)
     dest.unlink(missing_ok=True)
