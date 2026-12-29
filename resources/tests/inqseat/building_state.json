@@ -1,1 +1,77 @@
-{"code":0,"msg":"ok","data":{"previous_time":null,"next_time":null,"nowLesson":10,"classroomData":[{"id":20,"building":"东九楼A","class_name":"109","floor":"1","contain":36,"exist":3,"states":["1","1","1","1","1","1","1","1","0","0","0","0"]},{"id":13,"building":"东九楼A","class_name":"101","floor":"1","contain":36,"exist":-1,"states":["1","1","1","1","1","1","1","1","1","1","1","1"]},{"id":25,"building":"东九楼A","class_name":"203","floor":"2","contain":36,"exist":1,"states":["0","0","0","0","1","1","1","1","0","0","0","0"]}]}}
+{
+    "code": 0,
+    "msg": "ok",
+    "data": {
+        "previous_time": null,
+        "next_time": null,
+        "nowLesson": 10,
+        "classroomData": [
+            {
+                "id": 20,
+                "building": "东九楼A",
+                "class_name": "109",
+                "floor": "1",
+                "contain": 36,
+                "exist": 3,
+                "states": [
+                    "1",
+                    "1",
+                    "1",
+                    "1",
+                    "1",
+                    "1",
+                    "1",
+                    "1",
+                    "0",
+                    "0",
+                    "0",
+                    "0"
+                ]
+            },
+            {
+                "id": 13,
+                "building": "东九楼A",
+                "class_name": "101",
+                "floor": "1",
+                "contain": 36,
+                "exist": -1,
+                "states": [
+                    "1",
+                    "1",
+                    "1",
+                    "1",
+                    "1",
+                    "1",
+                    "1",
+                    "1",
+                    "1",
+                    "1",
+                    "1",
+                    "1"
+                ]
+            },
+            {
+                "id": 25,
+                "building": "东九楼A",
+                "class_name": "203",
+                "floor": "2",
+                "contain": 36,
+                "exist": 1,
+                "states": [
+                    "0",
+                    "0",
+                    "0",
+                    "0",
+                    "1",
+                    "1",
+                    "1",
+                    "1",
+                    "0",
+                    "0",
+                    "0",
+                    "0"
+                ]
+            }
+        ]
+    }
+}

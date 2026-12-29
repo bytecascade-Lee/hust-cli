@@ -1,50 +1,50 @@
 {
-  "status": 200,
-  "code": 200,
-  "info": "",
-  "result": {
-    "borrowBookList": [
-      {
-        "recordId": "example-record-1",
-        "bookId": "example-book-1",
-        "literatureId": "",
-        "title": "示例图书甲",
-        "callNo": "TP000 1",
-        "barCode": "example-barcode-1",
-        "libraryId": "",
-        "libraryName": "",
-        "libraryLocation": "示例馆-借阅室(A101)",
-        "borrowTime": "2001-12-27",
-        "shouldReturnTime": "2002-03-02",
-        "opCode": "r",
-        "cq": 0,
-        "returnTime": "",
-        "renewCount": 0,
-        "renewflag": false
-      },
-      {
-        "recordId": "example-record-2",
-        "bookId": "example-book-2",
-        "literatureId": "",
-        "title": "示例图书乙",
-        "callNo": "TP000 2",
-        "barCode": "example-barcode-2",
-        "libraryId": "",
-        "libraryName": "",
-        "libraryLocation": "示例馆-借阅室(A102)",
-        "borrowTime": "2001-12-20",
-        "shouldReturnTime": "2002-03-02",
-        "opCode": "r",
-        "cq": 0,
-        "returnTime": "",
-        "renewCount": 1,
-        "renewflag": true
-      }
-    ],
-    "borrowLimitCount": 20,
-    "hasBorrowCount": 2
-  },
-  "count": 2,
-  "page": 1,
-  "logInfo": null
+    "status": 200,
+    "code": 200,
+    "info": "",
+    "result": {
+        "borrowBookList": [
+            {
+                "recordId": "example-record-1",
+                "bookId": "example-book-1",
+                "literatureId": "",
+                "title": "示例图书甲",
+                "callNo": "TP000 1",
+                "barCode": "example-barcode-1",
+                "libraryId": "",
+                "libraryName": "",
+                "libraryLocation": "示例馆-借阅室(A101)",
+                "borrowTime": "2001-12-27",
+                "shouldReturnTime": "2002-03-02",
+                "opCode": "r",
+                "cq": 0,
+                "returnTime": "",
+                "renewCount": 0,
+                "renewflag": false
+            },
+            {
+                "recordId": "example-record-2",
+                "bookId": "example-book-2",
+                "literatureId": "",
+                "title": "示例图书乙",
+                "callNo": "TP000 2",
+                "barCode": "example-barcode-2",
+                "libraryId": "",
+                "libraryName": "",
+                "libraryLocation": "示例馆-借阅室(A102)",
+                "borrowTime": "2001-12-20",
+                "shouldReturnTime": "2002-03-02",
+                "opCode": "r",
+                "cq": 0,
+                "returnTime": "",
+                "renewCount": 1,
+                "renewflag": true
+            }
+        ],
+        "borrowLimitCount": 20,
+        "hasBorrowCount": 2
+    },
+    "count": 2,
+    "page": 1,
+    "logInfo": null
 }
