@@ -8,7 +8,6 @@
 from types import ModuleType
 
 from common.logger import info
-
 from . import build_info, cli_docs, licenses
 
 

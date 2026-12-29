@@ -10,7 +10,7 @@
 
 import shutil
 
-from cli import cargo, rustc
+from cli import cargo
 from common.constant.paths import (
     CLI_COMPLETIONS_DIR,
     CLI_DOC_REFERENCE_PATH,
@@ -30,6 +30,6 @@ def generate() -> None:
     info(f"生成 CLI completions: {relative_path(CLI_COMPLETIONS_DIR)!r}")
     info(f"生成 CLI man: {relative_path(CLI_MAN_DIR)!r}")
 
-    cargo.docgen(rustc.host_target(), CLI_DOC_REFERENCE_PATH, CLI_COMPLETIONS_DIR, CLI_MAN_DIR)
+    cargo.docgen(CLI_DOC_REFERENCE_PATH, CLI_COMPLETIONS_DIR, CLI_MAN_DIR)
 
     success(f"已生成 CLI 文档与打包资产:{relative_path(CLI_GENERATED_DIR)!r}")
