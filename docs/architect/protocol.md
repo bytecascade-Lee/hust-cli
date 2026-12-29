@@ -67,6 +67,7 @@ GET https://pass.hust.edu.cn/cas/login?service=https%3A%2F%2Fmhub.hust.edu.cn%2F
 | 考试查询 | `POST /ksapController/getStuKsxx` | JSON `{ list: [...] }` |
 | 学期成绩 | `GET /CjcxController/fianCjInfo?xn=<学年>&xq=<1|2>` | **HTML 表格** |
 | 历年成绩 | `GET /CjcxController/lncjcx` | **HTML 表格** |
+| 全校课程查询 | `GET /wyckController/queryCourseList?kcmc=<关键字>` | JSON 数组 `[{ KCMC, KCBH, KTMC, tr: [...] }]` |
 
 考试请求体字段（小写）：
 
@@ -82,6 +83,7 @@ GET https://pass.hust.edu.cn/cas/login?service=https%3A%2F%2Fmhub.hust.edu.cn%2F
 
 - `kslx=1` 正常考试，`kslx=0` 补考/缓考。
 - 考试记录字段：`KCMC` 课程、`KSRQ` 日期（如 `2001-05-30 AM`）、`JSMC` 地点、`KSLX` 类型、`DWMC` 院系、`XQH` 学期、`XM` 姓名、`SFID` 学号等。
+- 全校课程查询参数 `kcmc` 为课程名称关键字（如 `C++`）；每条记录对应一个课堂，`KCMC` 课程名称、`KCBH` 课程编号、`KTMC` 课堂名称，`tr` 数组为上课安排：`XM` 教师、`XQ` 星期、`JSMC` 教室、`QSJC`/`JSJC` 起止节次、`QSZC`/`JSZC` 起止周次。
 
 ### 3.3 成绩 HTML 解析
 
