@@ -124,6 +124,54 @@ pub enum Command {
     Info,
 }
 
+impl Command {
+    /// 稳定的命令标识，用于 JSON 信封
+    pub fn id(&self) -> &'static str {
+        match self {
+            Command::Auth(args) => args.command.id(),
+            Command::Balance(args) => args.id(),
+            Command::Bill(args) => args.id(),
+            Command::Exam(args) => args.id(),
+            Command::FreeRoom(args) => args.id(),
+            Command::Schedule(args) => args.id(),
+            Command::Grade(args) => args.id(),
+            Command::Homework(args) => args.id(),
+            Command::Course(args) => args.id(),
+            Command::Seat(args) => args.id(),
+            Command::Sport(args) => args.id(),
+            Command::Phone(args) => args.id(),
+            Command::Register(args) => args.id(),
+            Command::Library(args) => args.id(),
+            Command::Lost(args) => args.id(),
+            Command::Volunteer(args) => args.id(),
+            Command::Info => "info",
+        }
+    }
+
+    /// 结果来源：网络请求为 `live`，本地结果为 `local`
+    pub fn source(&self) -> &'static str {
+        match self {
+            Command::Auth(args) => args.command.source(),
+            Command::Balance(_)
+            | Command::Bill(_)
+            | Command::Exam(_)
+            | Command::FreeRoom(_)
+            | Command::Schedule(_)
+            | Command::Grade(_)
+            | Command::Homework(_)
+            | Command::Course(_)
+            | Command::Seat(_)
+            | Command::Sport(_)
+            | Command::Phone(_)
+            | Command::Register(_)
+            | Command::Library(_)
+            | Command::Lost(_)
+            | Command::Volunteer(_) => "live",
+            Command::Info => "local",
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -178,54 +226,6 @@ mod tests {
         ];
         for args in cases {
             assert!(parse(args).is_ok(), "应当接受：{args:?}");
-        }
-    }
-}
-
-impl Command {
-    /// 稳定的命令标识，用于 JSON 信封
-    pub fn id(&self) -> &'static str {
-        match self {
-            Command::Auth(args) => args.command.id(),
-            Command::Balance(args) => args.id(),
-            Command::Bill(args) => args.id(),
-            Command::Exam(args) => args.id(),
-            Command::FreeRoom(args) => args.id(),
-            Command::Schedule(args) => args.id(),
-            Command::Grade(args) => args.id(),
-            Command::Homework(args) => args.id(),
-            Command::Course(args) => args.id(),
-            Command::Seat(args) => args.id(),
-            Command::Sport(args) => args.id(),
-            Command::Phone(args) => args.id(),
-            Command::Register(args) => args.id(),
-            Command::Library(args) => args.id(),
-            Command::Lost(args) => args.id(),
-            Command::Volunteer(args) => args.id(),
-            Command::Info => "info",
-        }
-    }
-
-    /// 结果来源：网络请求为 `live`，本地结果为 `local`
-    pub fn source(&self) -> &'static str {
-        match self {
-            Command::Auth(args) => args.command.source(),
-            Command::Balance(_)
-            | Command::Bill(_)
-            | Command::Exam(_)
-            | Command::FreeRoom(_)
-            | Command::Schedule(_)
-            | Command::Grade(_)
-            | Command::Homework(_)
-            | Command::Course(_)
-            | Command::Seat(_)
-            | Command::Sport(_)
-            | Command::Phone(_)
-            | Command::Register(_)
-            | Command::Library(_)
-            | Command::Lost(_)
-            | Command::Volunteer(_) => "live",
-            Command::Info => "local",
         }
     }
 }
