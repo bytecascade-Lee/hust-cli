@@ -8,9 +8,9 @@ use serde::de::DeserializeOwned;
 use url::Url;
 
 use crate::auth::{
-    ecard as ecard_auth, hkwxy as hkwxy_auth, hubs as hubs_auth, library as library_auth,
-    mhub as mhub_auth, petyxy as petyxy_auth, register as register_auth, sdhq as sdhq_auth,
-    smartcourse as smartcourse_auth,
+    dekt as dekt_auth, ecard as ecard_auth, hkwxy as hkwxy_auth, hubs as hubs_auth,
+    library as library_auth, mhub as mhub_auth, petyxy as petyxy_auth, register as register_auth,
+    sdhq as sdhq_auth, smartcourse as smartcourse_auth,
 };
 use crate::error::AppError;
 use crate::state::cookies::CookieJar;
@@ -33,6 +33,8 @@ pub(crate) enum SiteAuth {
     Smartcourse,
     /// ecard 校园卡系统 CAS 子系统令牌
     Ecard,
+    /// dekt 第二课堂 CAS 子系统令牌
+    Dekt,
     /// 学校体育平台 CAS 子系统会话
     Petyxy,
     /// 学期注册系统 CAS 子系统会话
@@ -324,6 +326,7 @@ impl<'a> SiteClient<'a> {
             SiteAuth::Sdhq => sdhq_auth::has_session_cookie(jar, base),
             SiteAuth::Smartcourse => smartcourse_auth::has_session_cookie(jar, base),
             SiteAuth::Ecard => ecard_auth::has_session_cookie(jar, base),
+            SiteAuth::Dekt => dekt_auth::has_session_cookie(jar, base),
             SiteAuth::Petyxy => petyxy_auth::has_session_cookie(jar, base),
             SiteAuth::Register => register_auth::has_session_cookie(jar, base),
             SiteAuth::Library => library_auth::has_session_cookie(jar, base),
@@ -345,6 +348,7 @@ impl<'a> SiteClient<'a> {
                 smartcourse_auth::login_at(http, jar, &cas_login_url, &base).await
             }
             SiteAuth::Ecard => ecard_auth::login_at(http, jar, &cas_login_url, &base).await,
+            SiteAuth::Dekt => dekt_auth::login_at(http, jar, &cas_login_url, &base).await,
             SiteAuth::Petyxy => petyxy_auth::login_at(http, jar, &cas_login_url, &base).await,
             SiteAuth::Register => register_auth::login_at(http, jar, &cas_login_url, &base).await,
             SiteAuth::Library => library_auth::login_at(http, jar, &cas_login_url, &base).await,
