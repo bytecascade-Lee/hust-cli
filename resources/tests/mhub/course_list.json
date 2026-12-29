@@ -1,0 +1,90 @@
+[
+	{
+		"KKXSLB": 0,
+		"ROWZ": 1,
+		"KTBH": "DEMO001-01",
+		"KTMC": "示例课堂1：张三",
+		"KCBH": "DEMO001",
+		"KCMC": "C++程序设计（本）",
+		"ktbh": "DEMO001-01",
+		"tr": [
+			{
+				"JSZC": 12,
+				"JSJC": "8",
+				"XM": "张三",
+				"XQ": "星期三",
+				"XQS": "3",
+				"SFDK": null,
+				"QSZC": 3,
+				"JSMC": "示例楼A101",
+				"QSJC": "7"
+			},
+			{
+				"JSZC": 12,
+				"JSJC": "6",
+				"XM": "张三",
+				"XQ": "星期五",
+				"XQS": "5",
+				"SFDK": null,
+				"QSZC": 3,
+				"JSMC": "示例楼A101",
+				"QSJC": "5"
+			},
+			{
+				"JSZC": 12,
+				"JSJC": "12",
+				"XM": "张三",
+				"XQ": "星期一",
+				"XQS": "1",
+				"SFDK": null,
+				"QSZC": 9,
+				"JSMC": "示例楼B201",
+				"QSJC": "9"
+			}
+		]
+	},
+	{
+		"KKXSLB": 0,
+		"ROWZ": 2,
+		"KTBH": "DEMO001-02",
+		"KTMC": "示例课堂2：李四",
+		"KCBH": "DEMO001",
+		"KCMC": "C++程序设计（本）",
+		"ktbh": "DEMO001-02",
+		"tr": [
+			{
+				"JSZC": 12,
+				"JSJC": "8",
+				"XM": "李四",
+				"XQ": "星期三",
+				"XQS": "3",
+				"SFDK": null,
+				"QSZC": 3,
+				"JSMC": "示例楼A102",
+				"QSJC": "7"
+			},
+			{
+				"JSZC": 12,
+				"JSJC": "6",
+				"XM": "李四",
+				"XQ": "星期五",
+				"XQS": "5",
+				"SFDK": null,
+				"QSZC": 3,
+				"JSMC": "示例楼A102",
+				"QSJC": "5"
+			},
+			{
+				"JSZC": 12,
+				"JSJC": "12",
+				"XM": "李四",
+				"XQ": "星期二",
+				"XQS": "2",
+				"SFDK": null,
+				"QSZC": 9,
+				"JSMC": "示例楼B202",
+				"QSJC": "9"
+			}
+		]
+	}
+]
