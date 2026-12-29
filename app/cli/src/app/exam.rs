@@ -17,7 +17,7 @@ pub async fn run(args: ExamArgs, dump_dir: Option<&Path>) -> Result<Type, AppErr
     let output = {
         let mut site = mhub::site(&session.http, &mut session.cookies);
         match args.command {
-            Some(ExamCommand::List) => {
+            Some(ExamCommand::Semesters) => {
                 let semesters = exam::fetch_semesters(&mut site).await?;
                 semesters_table(&semesters)
             }

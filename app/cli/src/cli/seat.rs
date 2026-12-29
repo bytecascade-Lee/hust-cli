@@ -5,7 +5,7 @@ use clap::{Args, Subcommand};
 #[derive(Debug, Args)]
 #[command(args_conflicts_with_subcommands = true)]
 pub struct SeatArgs {
-    /// 校区名称（缺省主校区，可通过 `hust seat campuses` 查询）
+    /// 校区名称（缺省主校区；主校区不存在时使用第一个校区，可通过 `hust seat campuses` 查询）
     #[arg(long, value_name = "CAMPUS", conflicts_with = "building")]
     pub campus: Option<String>,
 

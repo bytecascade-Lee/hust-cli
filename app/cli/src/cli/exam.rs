@@ -9,7 +9,7 @@ use crate::providers::mhub::exam::ExamType;
 #[command(args_conflicts_with_subcommands = true)]
 pub struct ExamArgs {
     /// 学期代码，缺省使用当前学期
-    #[arg(long, value_name = "CODE")]
+    #[arg(long, value_name = "SEMESTER")]
     pub semester: Option<SemesterCode>,
 
     /// 按课程名称过滤
@@ -27,13 +27,14 @@ pub struct ExamArgs {
 #[derive(Debug, Subcommand)]
 pub enum ExamCommand {
     /// 列出可用学期
-    List,
+    #[command(alias = "list")]
+    Semesters,
 }
 
 impl ExamArgs {
     pub fn id(&self) -> &'static str {
         match self.command {
-            Some(ExamCommand::List) => "exam.list",
+            Some(ExamCommand::Semesters) => "exam.semesters",
             None => "exam",
         }
     }

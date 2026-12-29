@@ -49,19 +49,31 @@ const LOGO: &str = include_str!("../../../resources/cli/logo.txt");
 )]
 pub struct CLI {
     /// 输出机器可读的 JSON
-    #[arg(long, global = true)]
+    #[arg(long, global = true, help_heading = "全局选项")]
     pub json: bool,
 
     /// 禁用彩色输出
-    #[arg(long, global = true)]
+    #[arg(long, global = true, help_heading = "全局选项")]
     pub no_color: bool,
 
     /// 提高日志详细程度：-v 调试，-vv 追踪，-vvv 同时输出到终端
-    #[arg(short = 'v', long = "verbose", action = ArgAction::Count, global = true)]
+    #[arg(
+        short = 'v',
+        long = "verbose",
+        action = ArgAction::Count,
+        global = true,
+        help_heading = "全局选项"
+    )]
     pub verbose: u8,
 
     /// 把原始 HTTP 响应落盘到指定目录，便于采集协议夹具
-    #[arg(long, global = true, value_name = "DIR", env = "HUST_CLI_DUMP_DIR")]
+    #[arg(
+        long,
+        global = true,
+        value_name = "DIR",
+        env = "HUST_CLI_DUMP_DIR",
+        help_heading = "全局选项"
+    )]
     pub dump_dir: Option<PathBuf>,
 
     #[command(subcommand)]
@@ -72,39 +84,39 @@ pub struct CLI {
 pub enum Command {
     /// 身份验证和会话管理
     Auth(AuthArgs),
-    /// 查询校园卡与网费余额
+    /// 查询校园卡与网费余额（不指定子命令时查询全部）
     Balance(BalanceArgs),
     /// 查询校园卡消费与充值账单
     #[command(alias = "bills")]
     Bill(BillArgs),
-    /// 查询考试安排
+    /// 查询考试安排（默认查询当前学期）
     Exam(ExamArgs),
-    /// 查询空闲教室
+    /// 查询空闲教室（必须指定 --building，或使用 buildings 子命令）
     FreeRoom(FreeRoomArgs),
-    /// 查询课程表
+    /// 查询课程表（不指定子命令时查询今天）
     Schedule(ScheduleArgs),
     /// 查询成绩
     Grade(GradeArgs),
     /// 查询智慧课程平台作业列表
     #[command(alias = "work")]
     Homework(HomeworkArgs),
-    /// 查询智慧课程平台我学的课
+    /// 查询智慧课程平台课程（不指定子命令时查询我学的课）
     #[command(alias = "courses")]
     Course(CourseArgs),
-    /// 查询自习座位占用情况
+    /// 查询自习座位占用情况（不指定子命令时查询主校区教学楼）
     #[command(alias = "seats")]
     Seat(SeatArgs),
-    /// 查询学校体育体测成绩
+    /// 查询学校体育体测成绩（默认查询当前学期）
     #[command(alias = "pft")]
     Sport(SportArgs),
     /// 查询全校电话
     Phone(PhoneArgs),
     /// 查询学期注册信息
     Register(RegisterArgs),
-    /// 查询图书馆当前借阅与历史借阅
+    /// 查询图书馆当前借阅与历史借阅（不指定子命令时查询当前借阅）
     #[command(alias = "lib")]
     Library(LibraryArgs),
-    /// 查询失物招领信息
+    /// 查询失物招领信息（不指定子命令时查询丢失启事）
     Lost(LostArgs),
     /// 查询第二课堂成绩单与志愿时长
     Volunteer(VolunteerArgs),
@@ -153,6 +165,7 @@ mod tests {
             ],
             &["hust", "schedule", "semester", "--semester", "20011"],
             &["hust", "exam", "list"],
+            &["hust", "exam", "semesters"],
             &["hust", "exam", "--semester", "20011"],
             &["hust", "course", "--semester", "20011"],
             &["hust", "course", "search", "C++"],

@@ -6,7 +6,7 @@ use jiff::civil::Date;
 #[derive(Debug, Args)]
 #[command(args_conflicts_with_subcommands = true)]
 pub struct FreeRoomArgs {
-    /// 楼栋编号（可通过 `free-room buildings` 查询）
+    /// 楼栋编号（查询空闲教室时必填，可通过 `free-room buildings` 查询）
     #[arg(long, value_name = "CODE")]
     pub building: Option<String>,
 
