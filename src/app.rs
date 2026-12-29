@@ -18,7 +18,7 @@ pub mod schedule;
 pub mod seat;
 pub mod session;
 pub mod sport;
-pub mod transcript;
+pub mod volunteer;
 
 use crate::auth::store::file::FileStore;
 use crate::cli::auth::AuthCommand;
@@ -59,7 +59,7 @@ pub async fn run(cli: CLI) -> Result<Type, AppError> {
         Command::Register(args) => register::run(args, dump).await,
         Command::Library(args) => library::run(args, dump).await,
         Command::Lost(args) => lost::run(args, dump).await,
-        Command::Transcript(args) => transcript::run(args, dump).await,
+        Command::Volunteer(args) => volunteer::run(args, dump).await,
         Command::Info => Ok(info::run()),
     }
 }

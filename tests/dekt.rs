@@ -146,7 +146,35 @@ async fn dekt_login_failure_returns_auth_required() {
 }
 
 #[test]
-fn transcript_without_session_is_auth_required() {
+fn volunteer_grade_without_session_is_auth_required() {
+    let home = test_home();
+    let output = hust(home.path())
+        .args(["volunteer", "grade"])
+        .output()
+        .expect("运行 hust");
+
+    assert_eq!(output.status.code(), Some(3));
+    assert!(output.stdout.is_empty());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("错误：未登录"), "stderr: {stderr}");
+}
+
+#[test]
+fn volunteer_help_lists_grade_subcommand() {
+    let home = test_home();
+    let output = hust(home.path())
+        .args(["volunteer", "--help"])
+        .output()
+        .expect("运行 hust");
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("grade"), "stdout: {stdout}");
+    assert!(stdout.contains("第二课堂成绩单"), "stdout: {stdout}");
+}
+
+#[test]
+fn removed_transcript_and_dekt_commands_are_rejected() {
     let home = test_home();
     for command in ["transcript", "dekt"] {
         let output = hust(home.path())
@@ -154,22 +182,6 @@ fn transcript_without_session_is_auth_required() {
             .output()
             .expect("运行 hust");
 
-        assert_eq!(output.status.code(), Some(3), "command: {command}");
-        assert!(output.stdout.is_empty());
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(stderr.contains("错误：未登录"), "stderr: {stderr}");
+        assert_eq!(output.status.code(), Some(2), "command: {command}");
     }
-}
-
-#[test]
-fn transcript_help_describes_command() {
-    let home = test_home();
-    let output = hust(home.path())
-        .args(["transcript", "--help"])
-        .output()
-        .expect("运行 hust");
-
-    assert!(output.status.success());
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("第二课堂成绩单"), "stdout: {stdout}");
 }

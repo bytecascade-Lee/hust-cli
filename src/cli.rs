@@ -15,7 +15,7 @@ pub mod register;
 pub mod schedule;
 pub mod seat;
 pub mod sport;
-pub mod transcript;
+pub mod volunteer;
 
 use std::path::PathBuf;
 
@@ -35,7 +35,7 @@ use register::RegisterArgs;
 use schedule::ScheduleArgs;
 use seat::SeatArgs;
 use sport::SportArgs;
-use transcript::TranscriptArgs;
+use volunteer::VolunteerArgs;
 
 #[derive(Debug, Parser)]
 #[command(name = "hust", version, about = "HUST 校园服务命令行工具")]
@@ -98,9 +98,8 @@ pub enum Command {
     Library(LibraryArgs),
     /// 查询失物招领信息
     Lost(LostArgs),
-    /// 查询第二课堂成绩单
-    #[command(alias = "dekt")]
-    Transcript(TranscriptArgs),
+    /// 查询第二课堂成绩单与志愿时长
+    Volunteer(VolunteerArgs),
     /// 显示版本与构建信息
     Info,
 }
@@ -124,7 +123,7 @@ impl Command {
             Command::Register(args) => args.id(),
             Command::Library(args) => args.id(),
             Command::Lost(args) => args.id(),
-            Command::Transcript(args) => args.id(),
+            Command::Volunteer(args) => args.id(),
             Command::Info => "info",
         }
     }
@@ -147,7 +146,7 @@ impl Command {
             | Command::Register(_)
             | Command::Library(_)
             | Command::Lost(_)
-            | Command::Transcript(_) => "live",
+            | Command::Volunteer(_) => "live",
             Command::Info => "local",
         }
     }

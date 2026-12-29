@@ -1,15 +1,15 @@
-//! transcript 命令处理
+//! volunteer 命令处理
 
 use std::path::Path;
 
 use crate::app::format;
 use crate::app::session::Session;
-use crate::cli::transcript::TranscriptArgs;
+use crate::cli::volunteer::VolunteerArgs;
 use crate::error::AppError;
 use crate::output::{Hint, HintLevel, Table, Type};
 use crate::providers::dekt::{self, Transcript, TranscriptActivity};
 
-pub async fn run(_args: TranscriptArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
+pub async fn run(_args: VolunteerArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
     let mut session = Session::open(dump_dir)?;
     let transcript = {
         let mut site = dekt::site(&session.http, &mut session.cookies);

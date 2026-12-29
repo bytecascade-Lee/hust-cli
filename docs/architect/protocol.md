@@ -509,7 +509,7 @@ Authorization: <token>
 - 会话失效时 HTTP 状态仍可能为 200，响应体为 `{"code":401,"msg":"会话非法，请重新登录",...}`；据此触发清除旧令牌、重新 CAS 登录并重试一次。
 - `data.student` 不使用；`data.summary` 取 `studyHours`（学时）与 `volunteerHours`（志愿时）展示在标题。
 - 活动记录来自 `data.regularActivityRecords` 与 `data.volunteerActivityRecords`，合并展示：`activityName`（活动）、`activityType`（类别）、`activityStartTime`/`activityEndTime`（时间）、`studyHour`（学时）、`volunteerHours`（志愿时）。
-- `hust transcript`（别名 `dekt`）查询第二课堂成绩单。
+- `hust volunteer grade` 查询第二课堂成绩单与志愿时长。
 
 ## 16. 调试观测与夹具
 
