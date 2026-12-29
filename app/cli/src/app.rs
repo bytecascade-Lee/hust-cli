@@ -26,19 +26,19 @@ use crate::cli::{CLI, Command};
 use crate::config::app_paths;
 use crate::error::AppError;
 use crate::interact::terminal::TerminalPrompt;
-use crate::output::Type;
+use crate::output::{Output, Type};
 
 /// 打开配置文件同目录下的文件凭据存储
 pub(crate) fn open_store() -> FileStore {
     FileStore::new(app_paths::config_dir())
 }
 
-pub async fn run(cli: CLI) -> Result<Type, AppError> {
+pub async fn run(cli: CLI) -> Result<Output, AppError> {
     let dump_dir = cli.dump_dir;
     let dump = dump_dir.as_deref();
     let json = cli.json;
     let mut prompt = TerminalPrompt::new(!json && crate::console::caps().interactive());
-    match cli.command {
+    let result: Result<Type, AppError> = match cli.command {
         Command::Auth(args) => match args.command {
             AuthCommand::Login(args) => auth::login(args, dump, json).await,
             AuthCommand::Qr(args) => auth::qr(args, dump, json).await,
@@ -61,5 +61,6 @@ pub async fn run(cli: CLI) -> Result<Type, AppError> {
         Command::Lost(args) => lost::run(args, dump).await,
         Command::Volunteer(args) => volunteer::run(args, dump).await,
         Command::Info => Ok(info::run()),
-    }
+    };
+    result.map(Output::from)
 }
