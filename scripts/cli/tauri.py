@@ -11,7 +11,7 @@ pnpm 安装则在 `web/tauri` 内按 lockfile 执行。
 
 from pathlib import Path
 
-from cli import pnpm
+from cli.pnpm import PnpmError
 from cli.tool import Timeout, Tool
 from common.constant.paths import PROJECT_BASE_DIR, TAURI_BIN_DIR, TAURI_DIR
 
@@ -30,7 +30,14 @@ TOOL = Tool(
     hint="请先执行 `just setup` 安装依赖（tauri-cli 在 web/tauri/node_modules/.bin 下）",
 )
 
-_TAURI_PNPM = pnpm.tool(TAURI_DIR, timeout=Timeout.EXTENDED, capture=False)
+_TAURI_PNPM = Tool(
+    "pnpm",
+    PnpmError,
+    cwd=TAURI_DIR,
+    timeout=Timeout.EXTENDED,
+    capture=False,
+    hint="请安装 pnpm 并加入 PATH：https://pnpm.io/installation",
+)
 
 
 def install() -> None:
