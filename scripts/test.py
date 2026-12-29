@@ -19,10 +19,10 @@ import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from cli import cargo, rustc
+from cli import cargo, git, rustc
 from codegen import CodegenError, generate_all
 from common import gate
-from common.constant.paths import DEVELOP_DATA_DIR
+from common.constant.paths import CLI_DOC_REFERENCE_PATH, DEVELOP_DATA_DIR
 from common.entity.target import Target, UnsupportedTargetError
 from common.enums.action import Action
 from common.enums.mode import Mode
@@ -103,6 +103,8 @@ def main(*, is_interrupted: Callable[[], bool] = never_interrupted) -> int:
     generate_all()
     if is_interrupted():
         return 0
+    if git.status_porcelain([CLI_DOC_REFERENCE_PATH]).strip():
+        raise CodegenError(f"CLI 文档未提交：{CLI_DOC_REFERENCE_PATH}；请运行 `just code` 并提交生成结果")
 
     info(f"运行 Rust 测试（{target.triple}）")
     started_at = format_to_iso_8601(datetime.now(UTC))
