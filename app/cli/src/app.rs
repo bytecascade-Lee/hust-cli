@@ -51,7 +51,7 @@ pub async fn run(cli: CLI) -> Result<Output, AppError> {
         Command::FreeRoom(args) => free_room::run(args, dump).await,
         Command::Schedule(args) => schedule::run(args, dump).await.map(Output::from),
         Command::Grade(args) => grade::run(args, dump).await,
-        Command::Homework(args) => homework::run(args, dump).await.map(Output::from),
+        Command::Homework(args) => homework::run(args, dump).await,
         Command::Course(args) => course::run(args, dump).await,
         Command::Seat(args) => seat::run(args, dump).await.map(Output::from),
         Command::Sport(args) => sport::run(args, dump).await,
