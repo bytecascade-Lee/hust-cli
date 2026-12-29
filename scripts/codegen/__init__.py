@@ -9,7 +9,7 @@ from types import ModuleType
 
 from common.logger import info
 
-from . import build_info
+from . import build_info, cli_docs
 
 
 class CodegenError(Exception):
@@ -17,7 +17,7 @@ class CodegenError(Exception):
 
 
 # 顺序即执行顺序
-GENERATORS: tuple[ModuleType, ...] = (build_info,)
+GENERATORS: tuple[ModuleType, ...] = (build_info, cli_docs)
 
 
 def generate_all() -> None:

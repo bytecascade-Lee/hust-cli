@@ -6,6 +6,7 @@ cargo 命令封装
 """
 
 from collections.abc import Sequence
+from pathlib import Path
 
 from cli.tool import Timeout, Tool
 from common.constant.paths import CARGO_TOML_PATH, PROJECT_BASE_DIR
@@ -15,6 +16,7 @@ CLIPPY_ALL_TARGETS = "--all-targets"
 CLIPPY_DENY = "warnings"
 MAIN_PACKAGE = "hust-cli-rs"
 MAIN_BIN = "hust"
+DOCGEN_PACKAGE = "hust-cli-docgen"
 
 
 class CargoError(Exception):
@@ -156,6 +158,24 @@ def clippy_fix(target: Target) -> None:
         if "no such command" in str(error) or "not installed" in str(error):
             raise CargoError("未找到 'cargo-clippy'，请执行 'rustup component add clippy' 安装") from error
         raise
+
+
+def run_docgen(markdown: Path, completions: Path, man: Path) -> None:
+    """运行文档生成器：`cargo run --package hust-cli-docgen`"""
+    args = _args(
+        "run",
+        "--locked",
+        "--package",
+        DOCGEN_PACKAGE,
+        "--",
+        "--markdown",
+        str(markdown),
+        "--completions",
+        str(completions),
+        "--man",
+        str(man),
+    )
+    _ = TOOL.run(args, timeout=Timeout.EXTENDED)
 
 
 def format() -> None:
