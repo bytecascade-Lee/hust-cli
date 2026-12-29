@@ -53,7 +53,7 @@ pub async fn run(cli: CLI) -> Result<Output, AppError> {
         Command::Grade(args) => grade::run(args, dump).await,
         Command::Homework(args) => homework::run(args, dump).await,
         Command::Course(args) => course::run(args, dump).await,
-        Command::Seat(args) => seat::run(args, dump).await.map(Output::from),
+        Command::Seat(args) => seat::run(args, dump).await,
         Command::Sport(args) => sport::run(args, dump).await,
         Command::Phone(args) => phone::run(args, dump).await,
         Command::Register(args) => register::run(args, dump).await,

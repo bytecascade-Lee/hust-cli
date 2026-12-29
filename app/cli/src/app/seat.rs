@@ -2,23 +2,93 @@
 
 use std::path::Path;
 
+use serde::Serialize;
+
 use crate::cli::seat::{SeatArgs, SeatCommand};
 use crate::error::AppError;
-use crate::output::{Hint, HintLevel, Table, Type};
+use crate::output::{Hint, HintLevel, Output, Table, Type};
 use crate::providers::inqseat::{self, Building, BuildingState, Classroom, ClassroomStatus};
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
 
 const DEFAULT_CAMPUS: &str = "主校区";
 
-pub async fn run(args: SeatArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
+/// 可用校区
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CampusesData {
+    pub campuses: Vec<String>,
+}
+
+/// 教学楼
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BuildingData {
+    pub name: String,
+    pub current_people: Option<u32>,
+    pub seat_count: u32,
+    pub free_seats: Option<u32>,
+}
+
+impl From<&Building> for BuildingData {
+    fn from(building: &Building) -> Self {
+        Self {
+            name: building.name.clone(),
+            current_people: (building.exist >= 0).then_some(building.exist as u32),
+            seat_count: building.contain,
+            free_seats: building.free_seats(),
+        }
+    }
+}
+
+/// 教学楼列表
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BuildingsData {
+    pub campus: String,
+    pub buildings: Vec<BuildingData>,
+}
+
+/// 教室
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ClassroomData {
+    pub id: u64,
+    pub name: String,
+    pub floor: String,
+    pub current_people: Option<u32>,
+    pub seat_count: u32,
+    pub free_seats: Option<u32>,
+    pub status: String,
+}
+
+impl ClassroomData {
+    fn new(classroom: &Classroom, now_lesson: f64) -> Self {
+        Self {
+            id: classroom.id,
+            name: classroom.class_name.clone(),
+            floor: classroom.floor.clone(),
+            current_people: (classroom.exist >= 0).then_some(classroom.exist as u32),
+            seat_count: classroom.contain,
+            free_seats: classroom.free_seats(now_lesson),
+            status: status_key(classroom.current_status(now_lesson)).to_owned(),
+        }
+    }
+}
+
+/// 教学楼教室状态
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct BuildingStateData {
+    pub building: String,
+    pub now_lesson: f64,
+    pub classrooms: Vec<ClassroomData>,
+}
+
+pub async fn run(args: SeatArgs, dump_dir: Option<&Path>) -> Result<Output, AppError> {
     let client = HttpClient::with_dump_dir(dump_dir)?;
     let mut jar = CookieJar::new();
     let mut site = inqseat::site(&client, &mut jar);
 
     if matches!(args.command, Some(SeatCommand::Campuses)) {
         let campuses = inqseat::fetch_campuses(&mut site).await?;
-        return Ok(campuses_table(&campuses));
+        let data = CampusesData { campuses };
+        return Output::new(&data, &data);
     }
 
     if let Some(building) = args
@@ -28,16 +98,30 @@ pub async fn run(args: SeatArgs, dump_dir: Option<&Path>) -> Result<Type, AppErr
         .filter(|value| !value.is_empty())
     {
         let state = inqseat::fetch_building_state(&mut site, building).await?;
-        return Ok(building_state_table(building, &state));
+        let data = BuildingStateData {
+            building: building.to_owned(),
+            now_lesson: state.now_lesson,
+            classrooms: state
+                .classrooms
+                .iter()
+                .map(|classroom| ClassroomData::new(classroom, state.now_lesson))
+                .collect(),
+        };
+        return Output::new(&data, &data);
     }
 
     let campuses = inqseat::fetch_campuses(&mut site).await?;
     if campuses.is_empty() {
-        return Ok(campuses_table(&campuses));
+        let data = CampusesData { campuses };
+        return Output::new(&data, &data);
     }
     let campus = resolve_campus(args.campus.as_deref(), &campuses)?;
     let buildings = inqseat::fetch_buildings(&mut site, &campus).await?;
-    Ok(buildings_table(&campus, &buildings))
+    let data = BuildingsData {
+        campus,
+        buildings: buildings.iter().map(BuildingData::from).collect(),
+    };
+    Output::new(&data, &data)
 }
 
 fn resolve_campus(requested: Option<&str>, campuses: &[String]) -> Result<String, AppError> {
@@ -58,86 +142,57 @@ fn resolve_campus(requested: Option<&str>, campuses: &[String]) -> Result<String
         .unwrap_or_else(|| DEFAULT_CAMPUS.to_owned()))
 }
 
-fn campuses_table(campuses: &[String]) -> Type {
-    if campuses.is_empty() {
-        return Hint::new(HintLevel::Info, "未查询到可用校区。").into();
-    }
+impl From<&CampusesData> for Type {
+    fn from(data: &CampusesData) -> Self {
+        if data.campuses.is_empty() {
+            return Hint::new(HintLevel::Info, "未查询到可用校区。").into();
+        }
 
-    let mut table = Table::new(format!("可查询校区 · 共 {} 个", campuses.len()), ["校区"]).index(1);
-    for campus in campuses {
-        table.push_row([campus.clone()]);
-    }
-    table.into()
-}
-
-fn buildings_table(campus: &str, buildings: &[Building]) -> Type {
-    if buildings.is_empty() {
-        return Hint::new(HintLevel::Info, format!("{campus} 未查询到教学楼。")).into();
-    }
-
-    let mut table = Table::new(
-        format!("自习座位 · {campus} · 共 {} 栋", buildings.len()),
-        ["教学楼", "当前人数", "座位数", "空余座位"],
-    )
-    .index(1);
-    for building in buildings {
-        table.push_row([
-            building.name.clone(),
-            format_count(building.exist),
-            building.contain.to_string(),
-            format_free(building.free_seats()),
-        ]);
-    }
-    table.into()
-}
-
-fn building_state_table(building: &str, state: &BuildingState) -> Type {
-    let BuildingState {
-        now_lesson,
-        classrooms,
-    } = state;
-    if classrooms.is_empty() {
-        return Hint::new(
-            HintLevel::Info,
-            format!("未查询到教学楼 {building} 的教室信息。"),
+        let mut table = Table::new(
+            format!("可查询校区 · 共 {} 个", data.campuses.len()),
+            ["校区"],
         )
-        .into();
+        .index(1);
+        for campus in &data.campuses {
+            table.push_row([campus.clone()]);
+        }
+        table.into()
     }
-
-    let mut title = format!("自习座位 · {building}");
-    if let Some(lesson) = current_lesson_label(*now_lesson) {
-        title.push_str(&format!(" · {lesson}"));
-    }
-    title.push_str(&format!(" · 共 {} 间", classrooms.len()));
-
-    let mut table = Table::new(
-        title,
-        ["教室", "楼层", "当前人数", "座位数", "空余座位", "状态"],
-    )
-    .index(1);
-    for classroom in classrooms {
-        table.push_row([
-            classroom.class_name.clone(),
-            floor_label(&classroom.floor),
-            format_count(classroom.exist),
-            classroom.contain.to_string(),
-            format_free(classroom.free_seats(*now_lesson)),
-            status_label(classroom, *now_lesson).to_owned(),
-        ]);
-    }
-    table.into()
 }
 
-fn format_count(exist: i32) -> String {
-    if exist < 0 {
-        "-".to_owned()
-    } else {
-        exist.to_string()
-    }
+fn format_count(exist: Option<u32>) -> String {
+    exist.map_or_else(|| "-".to_owned(), |value| value.to_string())
 }
 
 fn format_free(free: Option<u32>) -> String {
     free.map_or_else(|| "-".to_owned(), |value| value.to_string())
+}
+
+impl From<&BuildingsData> for Type {
+    fn from(data: &BuildingsData) -> Self {
+        if data.buildings.is_empty() {
+            return Hint::new(HintLevel::Info, format!("{} 未查询到教学楼。", data.campus)).into();
+        }
+
+        let mut table = Table::new(
+            format!(
+                "自习座位 · {} · 共 {} 栋",
+                data.campus,
+                data.buildings.len()
+            ),
+            ["教学楼", "当前人数", "座位数", "空余座位"],
+        )
+        .index(1);
+        for building in &data.buildings {
+            table.push_row([
+                building.name.clone(),
+                format_count(building.current_people),
+                building.seat_count.to_string(),
+                format_free(building.free_seats),
+            ]);
+        }
+        table.into()
+    }
 }
 
 fn floor_label(floor: &str) -> String {
@@ -162,24 +217,68 @@ fn current_lesson_label(now_lesson: f64) -> Option<String> {
     }
 }
 
-fn status_label(classroom: &Classroom, now_lesson: f64) -> &'static str {
-    match classroom.current_status(now_lesson) {
-        ClassroomStatus::InClass => "有课",
-        ClassroomStatus::Free => {
-            if classroom.exist < 0 {
-                "暂无数据"
-            } else {
+fn status_key(status: ClassroomStatus) -> &'static str {
+    match status {
+        ClassroomStatus::InClass => "in_class",
+        ClassroomStatus::Free => "free",
+        ClassroomStatus::Break => "break",
+        ClassroomStatus::Unknown => "unknown",
+    }
+}
+
+fn status_label(status: &str, has_data: bool) -> &'static str {
+    match status {
+        "in_class" => "有课",
+        "free" => {
+            if has_data {
                 "无课"
-            }
-        }
-        ClassroomStatus::Break => {
-            if classroom.exist < 0 {
-                "暂无数据"
             } else {
-                "课间"
+                "暂无数据"
             }
         }
-        ClassroomStatus::Unknown => "未知",
+        "break" => {
+            if has_data {
+                "课间"
+            } else {
+                "暂无数据"
+            }
+        }
+        _ => "未知",
+    }
+}
+
+impl From<&BuildingStateData> for Type {
+    fn from(data: &BuildingStateData) -> Self {
+        if data.classrooms.is_empty() {
+            return Hint::new(
+                HintLevel::Info,
+                format!("未查询到教学楼 {} 的教室信息。", data.building),
+            )
+            .into();
+        }
+
+        let mut title = format!("自习座位 · {}", data.building);
+        if let Some(lesson) = current_lesson_label(data.now_lesson) {
+            title.push_str(&format!(" · {lesson}"));
+        }
+        title.push_str(&format!(" · 共 {} 间", data.classrooms.len()));
+
+        let mut table = Table::new(
+            title,
+            ["教室", "楼层", "当前人数", "座位数", "空余座位", "状态"],
+        )
+        .index(1);
+        for classroom in &data.classrooms {
+            table.push_row([
+                classroom.name.clone(),
+                floor_label(&classroom.floor),
+                format_count(classroom.current_people),
+                classroom.seat_count.to_string(),
+                format_free(classroom.free_seats),
+                status_label(&classroom.status, classroom.current_people.is_some()).to_owned(),
+            ]);
+        }
+        table.into()
     }
 }
 
@@ -211,17 +310,32 @@ mod tests {
     }
 
     #[test]
-    fn formats_campuses_table() {
-        let campuses = vec!["主校区".to_owned(), "同济校区".to_owned()];
-        let text = campuses_table(&campuses).human(&Theme::NoColor, 100);
+    fn campuses_json_is_semantic_and_human_contains_table() {
+        let data = CampusesData {
+            campuses: vec!["主校区".to_owned(), "同济校区".to_owned()],
+        };
+        let output = Output::new(&data, &data).expect("构造输出");
+        assert_eq!(output.data()["campuses"][0], "主校区");
+        let text = output.human().human(&Theme::NoColor, 100);
         assert!(text.contains("可查询校区 · 共 2 个"), "{text}");
         assert!(text.contains("主校区"), "{text}");
         assert!(text.contains("同济校区"), "{text}");
     }
 
     #[test]
-    fn formats_buildings_table() {
-        let text = buildings_table("主校区", &[sample_building()]).human(&Theme::NoColor, 100);
+    fn buildings_json_is_semantic_and_human_contains_table() {
+        let data = BuildingsData {
+            campus: "主校区".to_owned(),
+            buildings: vec![BuildingData::from(&sample_building())],
+        };
+        let output = Output::new(&data, &data).expect("构造输出");
+        assert_eq!(output.data()["campus"], "主校区");
+        assert_eq!(output.data()["buildings"][0]["name"], "示例楼");
+        assert_eq!(output.data()["buildings"][0]["current_people"], 10);
+        assert_eq!(output.data()["buildings"][0]["seat_count"], 100);
+        assert_eq!(output.data()["buildings"][0]["free_seats"], 90);
+
+        let text = output.human().human(&Theme::NoColor, 100);
         assert!(text.contains("自习座位 · 主校区 · 共 1 栋"), "{text}");
         assert!(text.contains("示例楼"), "{text}");
         assert!(text.contains("10"), "{text}");
@@ -230,7 +344,7 @@ mod tests {
     }
 
     #[test]
-    fn formats_building_state_table() {
+    fn building_state_json_is_semantic_and_human_contains_rows() {
         let state = BuildingState {
             now_lesson: 10.0,
             classrooms: vec![
@@ -238,7 +352,25 @@ mod tests {
                 sample_classroom("102", 3, "1"),
             ],
         };
-        let text = building_state_table("示例楼", &state).human(&Theme::NoColor, 120);
+        let data = BuildingStateData {
+            building: "示例楼".to_owned(),
+            now_lesson: state.now_lesson,
+            classrooms: state
+                .classrooms
+                .iter()
+                .map(|classroom| ClassroomData::new(classroom, state.now_lesson))
+                .collect(),
+        };
+        let output = Output::new(&data, &data).expect("构造输出");
+        assert_eq!(output.data()["building"], "示例楼");
+        assert_eq!(output.data()["now_lesson"], 10.0);
+        assert_eq!(output.data()["classrooms"][0]["name"], "101");
+        assert_eq!(output.data()["classrooms"][0]["free_seats"], 32);
+        assert_eq!(output.data()["classrooms"][0]["status"], "free");
+        assert!(output.data()["classrooms"][1]["free_seats"].is_null());
+        assert_eq!(output.data()["classrooms"][1]["status"], "in_class");
+
+        let text = output.human().human(&Theme::NoColor, 120);
         assert!(
             text.contains("自习座位 · 示例楼 · 当前第 10 节 · 共 2 间"),
             "{text}"
@@ -249,7 +381,6 @@ mod tests {
         assert!(text.contains("32"), "{text}");
         assert!(text.contains("有课"), "{text}");
 
-        // 有课时不展示可用空余座位
         let class_row = text
             .lines()
             .find(|line| line.contains("102"))
@@ -259,7 +390,7 @@ mod tests {
     }
 
     #[test]
-    fn formats_break_and_unknown_data() {
+    fn break_and_unknown_data_json_and_human_are_consistent() {
         let state = BuildingState {
             now_lesson: 4.5,
             classrooms: vec![
@@ -267,7 +398,23 @@ mod tests {
                 sample_classroom("102", -1, "0"),
             ],
         };
-        let text = building_state_table("示例楼", &state).human(&Theme::NoColor, 120);
+        let data = BuildingStateData {
+            building: "示例楼".to_owned(),
+            now_lesson: state.now_lesson,
+            classrooms: state
+                .classrooms
+                .iter()
+                .map(|classroom| ClassroomData::new(classroom, state.now_lesson))
+                .collect(),
+        };
+        let output = Output::new(&data, &data).expect("构造输出");
+        assert_eq!(
+            output.data()["classrooms"][1]["current_people"],
+            serde_json::Value::Null
+        );
+        assert!(output.data()["classrooms"][1]["free_seats"].is_null());
+
+        let text = output.human().human(&Theme::NoColor, 120);
         assert!(text.contains("当前课间"), "{text}");
         assert!(text.contains("课间"), "{text}");
         assert!(text.contains("30"), "{text}");
@@ -275,19 +422,32 @@ mod tests {
     }
 
     #[test]
-    fn formats_empty_results_as_hints() {
-        let text = campuses_table(&[]).human(&Theme::NoColor, 80);
+    fn empty_results_keep_arrays_and_show_hints() {
+        let data = CampusesData {
+            campuses: Vec::new(),
+        };
+        let output = Output::new(&data, &data).expect("构造输出");
+        assert_eq!(output.data()["campuses"], serde_json::json!([]));
+        let text = output.human().human(&Theme::NoColor, 80);
         assert!(text.contains("未查询到可用校区"), "{text}");
-        let text = buildings_table("主校区", &[]).human(&Theme::NoColor, 80);
+
+        let data = BuildingsData {
+            campus: "主校区".to_owned(),
+            buildings: Vec::new(),
+        };
+        let output = Output::new(&data, &data).expect("构造输出");
+        assert_eq!(output.data()["buildings"], serde_json::json!([]));
+        let text = output.human().human(&Theme::NoColor, 80);
         assert!(text.contains("主校区 未查询到教学楼"), "{text}");
-        let text = building_state_table(
-            "示例楼",
-            &BuildingState {
-                now_lesson: 1.0,
-                classrooms: Vec::new(),
-            },
-        )
-        .human(&Theme::NoColor, 80);
+
+        let data = BuildingStateData {
+            building: "示例楼".to_owned(),
+            now_lesson: 1.0,
+            classrooms: Vec::new(),
+        };
+        let output = Output::new(&data, &data).expect("构造输出");
+        assert_eq!(output.data()["classrooms"], serde_json::json!([]));
+        let text = output.human().human(&Theme::NoColor, 80);
         assert!(text.contains("未查询到教学楼 示例楼 的教室信息"), "{text}");
     }
 }
