@@ -1,0 +1,13 @@
+[package]
+name = "hust-cli-docgen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+clap_complete = "4"
+clap_mangen = "0.3"
+clapdown = "0.3"
+hust-cli-rs = { path = "../cli" }
