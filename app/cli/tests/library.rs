@@ -117,6 +117,33 @@ async fn fetches_current_and_history_after_cas_login() {
 }
 
 #[tokio::test]
+async fn fetches_empty_history_when_result_is_null() {
+    let server = MockServer::start().await;
+    let base = server.uri();
+    mount_library_login(&server).await;
+    mount_loan_page(&server, "SmartLibraryUserSessionCookie=session-new").await;
+
+    let history_query = history_query(1);
+    Mock::given(method("GET"))
+        .and(path("/api/v1/user/GetHistoryBorrowList"))
+        .and(query_param("query", history_query.as_str()))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(fixture("library/history_empty.json")),
+        )
+        .mount(&server)
+        .await;
+
+    let client = HttpClient::new().expect("构建 HTTP 客户端");
+    let mut jar = CookieJar::new();
+    let mut site = library::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
+
+    let history = library::fetch_history(&mut site, 1)
+        .await
+        .expect("查询空历史借阅");
+    assert!(history.books.is_empty());
+}
+
+#[tokio::test]
 async fn relogs_in_when_loan_request_redirects_to_login() {
     let server = MockServer::start().await;
     let base = server.uri();
