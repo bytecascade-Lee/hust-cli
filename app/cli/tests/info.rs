@@ -49,27 +49,23 @@ fn info_supports_json_output() {
     assert_eq!(value["schema"], 1);
     assert_eq!(value["command"], "info");
     assert_eq!(value["ok"], true);
-    assert_eq!(value["data"]["title"], "构建信息");
+    assert_eq!(value["data"]["version"], env!("CARGO_PKG_VERSION"));
+    assert!(value["data"]["mode"].is_string());
+    assert!(value["data"]["os"].is_string());
+    assert!(value["data"]["arch"].is_string());
+    assert!(value["data"]["target"].is_string());
+    assert!(value["data"]["build_time"].is_string());
+    assert!(value["data"]["commit"]["ref_name"].is_string());
+    assert!(value["data"]["commit"]["hash"].is_string());
+    assert!(value["data"]["commit"]["abbreviated_hash"].is_string());
+    assert!(value["data"]["commit"]["count"].is_number());
+    assert!(value["data"]["commit"]["time"].is_string());
+    assert!(value["data"].get("entries").is_none());
     assert_eq!(value["meta"]["source"], "local");
     assert!(value["meta"]["fetched_at"].is_string());
-    let entries = value["data"]["entries"].as_array().expect("entries 数组");
-    let labels: Vec<_> = entries
-        .iter()
-        .map(|entry| entry["label"].as_str().expect("label 字符串"))
-        .collect();
-    assert_eq!(
-        labels,
-        [
-            "版本",
-            "模式",
-            "操作系统",
-            "架构",
-            "目标三元组",
-            "构建时间",
-            "提交信息",
-            "提交时间"
-        ]
-    );
+    let meta_pos = stdout.find("\"meta\"").expect("meta 字段");
+    let data_pos = stdout.find("\"data\"").expect("data 字段");
+    assert!(meta_pos < data_pos, "meta 应位于 data 之前：{stdout}");
 }
 
 #[test]

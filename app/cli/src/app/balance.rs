@@ -1,19 +1,18 @@
 //! balance 命令处理
 
+mod data;
 pub mod electricity;
 
 use std::path::Path;
-
-use rust_decimal::RoundingStrategy;
 
 use crate::app::session::Session;
 use crate::cli::balance::{BalanceArgs, BalanceCommand};
 use crate::error::AppError;
 use crate::interact::Prompt;
-use crate::output::{Card, Table, Type};
-use crate::providers::hkwxy::{self, NetPlan};
-use crate::providers::one::{self, Balance};
-use crate::providers::sdhq::{self, ElectricityData};
+use crate::output::Output;
+use crate::providers::hkwxy;
+use crate::providers::one;
+use crate::providers::sdhq;
 
 pub fn not_configured_error() -> AppError {
     AppError::config("尚未配置电费房间").with_hint(
@@ -21,78 +20,14 @@ pub fn not_configured_error() -> AppError {
     )
 }
 
-fn electricity_human_value(data: &ElectricityData) -> String {
-    match data.base_price {
-        Some(base_price) => {
-            let remaining = (data.remain_power * base_price)
-                .round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero);
-            format!("￥{remaining}")
-        }
-        None => format!("{} {}", data.remain_power, data.unit),
-    }
-}
-
-fn net_usage_value(usage: &hkwxy::NetUsage) -> String {
-    let mut parts = Vec::new();
-    if let Some(used) = &usage.used {
-        parts.push(format!("已用 {used}"));
-    }
-    match (&usage.remaining, &usage.total) {
-        (Some(remaining), Some(total)) => {
-            parts.push(format!("剩余 {remaining} / 共 {total}"));
-        }
-        (Some(remaining), None) => parts.push(format!("剩余 {remaining}")),
-        (None, Some(total)) => parts.push(format!("共 {total}")),
-        (None, None) => {}
-    }
-    parts.join("，")
-}
-
-fn build_net_card(plan: &NetPlan) -> Card {
-    let mut card = Card::new("余额").subtitle("网费");
-    if let Some(plan_name) = &plan.plan {
-        card.push_entry("套餐", plan_name.clone());
-    }
-    if let Some(balance) = plan.balance {
-        card.push_entry("余额", format!("{balance} 元"));
-    }
-    if let Some(expires_on) = plan.expires_on {
-        card.push_entry("到期时间", expires_on.to_string());
-    }
-    for usage in &plan.usages {
-        let value = net_usage_value(usage);
-        if !value.is_empty() {
-            card.push_entry(usage.name.clone(), value);
-        }
-    }
-    card
-}
-
-fn build_balance_table(balance: &Balance, electricity: Option<&ElectricityData>) -> Table {
-    let mut table = Table::new("余额", ["类型", "余额"])
-        .row(["校园卡".to_owned(), format!("￥{}", balance.school_card)])
-        .row(["网费".to_owned(), format!("￥{}", balance.internet_fees)]);
-    table = match electricity {
-        Some(data) => table.row_with_display(
-            [
-                "电费".to_owned(),
-                format!("{} {}", data.remain_power, data.unit),
-            ],
-            ["电费".to_owned(), electricity_human_value(data)],
-        ),
-        None => table.row(["电费".to_owned(), "未配置".to_owned()]),
-    };
-    table
-}
-
 pub async fn run<P: Prompt>(
     args: BalanceArgs,
     dump_dir: Option<&Path>,
     prompt: &mut P,
-) -> Result<Type, AppError> {
+) -> Result<Output, AppError> {
     let mut session = Session::open(dump_dir)?;
 
-    let output: Type = match args.command {
+    let output = match args.command {
         None => {
             let electricity_config = electricity::load_optional_electricity_config()?;
             let fetched = one::fetch_balance(&session.http, &mut session.cookies).await?;
@@ -103,19 +38,19 @@ pub async fn run<P: Prompt>(
                 }
                 None => None,
             };
-            build_balance_table(&fetched.balance, electricity_data.as_ref()).into()
+            let data = data::BalanceData::new(&fetched.balance, electricity_data.as_ref());
+            Output::new(&data, &data)?
         }
         Some(BalanceCommand::Card) => {
             let fetched = one::fetch_balance(&session.http, &mut session.cookies).await?;
-            Card::new("余额")
-                .subtitle("校园卡")
-                .entry("金额", format!("{} 元", fetched.balance.school_card))
-                .into()
+            let data = data::BalanceCardData::from(&fetched.balance);
+            Output::new(&data, &data)?
         }
         Some(BalanceCommand::Net) => {
             let mut site = hkwxy::site(&session.http, &mut session.cookies);
             let plan = hkwxy::fetch_plan(&mut site).await?;
-            build_net_card(&plan).into()
+            let data = data::NetBalanceData::from(&plan);
+            Output::new(&data, &data)?
         }
         Some(BalanceCommand::Electricity(electricity_args)) => {
             electricity::run(
@@ -140,8 +75,14 @@ mod tests {
     use jiff::civil::DateTime;
     use rust_decimal::Decimal;
 
+    use crate::app::balance::data::{
+        AreasData, BalanceCardData, BalanceData, NetBalanceData, NetUsageData, TrafficData,
+    };
     use crate::common::amount::Amount;
     use crate::output::{Render, Theme};
+    use crate::providers::hkwxy::NetPlan;
+    use crate::providers::one::Balance;
+    use crate::providers::sdhq::ElectricityData;
 
     fn balance() -> Balance {
         Balance {
@@ -161,36 +102,57 @@ mod tests {
     }
 
     #[test]
-    fn electricity_human_value_uses_remaining_cost() {
-        let data = electricity("82.90", Some("0.5800"));
-        assert_eq!(electricity_human_value(&data), "￥48.08");
-    }
+    fn balance_json_is_semantic_and_human_uses_remaining_cost() {
+        let data = BalanceData::new(&balance(), Some(&electricity("82.90", Some("0.5800"))));
+        let output = Output::new(&data, &data).expect("构造输出");
 
-    #[test]
-    fn electricity_human_value_falls_back_to_power_without_price() {
-        let data = electricity("82.90", None);
-        assert_eq!(electricity_human_value(&data), "82.90 度");
-    }
+        assert_eq!(output.data()["school_card"], "88.50");
+        assert_eq!(output.data()["internet_fees"], "20.00");
+        assert_eq!(output.data()["electricity"]["remain_power"], "82.90");
+        assert_eq!(output.data()["electricity"]["unit"], "度");
+        assert_eq!(output.data()["electricity"]["base_price"], "0.5800");
+        assert!(output.data().get("entries").is_none());
 
-    #[test]
-    fn balance_table_shows_remaining_cost_but_keeps_json_energy() {
-        let data = electricity("82.90", Some("0.5800"));
-        let table = build_balance_table(&balance(), Some(&data));
-        let human = table.human(&Theme::NoColor, 120);
+        let human = output.human().human(&Theme::NoColor, 120);
         assert!(human.contains("￥48.08"), "human: {human}");
         assert!(!human.contains("82.90 度"), "human: {human}");
+    }
 
-        let json = table.json();
-        assert_eq!(json["rows"][2][0], "电费");
-        assert_eq!(json["rows"][2][1], "82.90 度");
+    #[test]
+    fn balance_json_keeps_null_electricity_when_not_configured() {
+        let data = BalanceData::new(&balance(), None);
+        let output = Output::new(&data, &data).expect("构造输出");
+
+        assert!(output.data()["electricity"].is_null());
+        let human = output.human().human(&Theme::NoColor, 120);
+        assert!(human.contains("校园卡"), "human: {human}");
+        assert!(human.contains("￥88.50"), "human: {human}");
+        assert!(human.contains("网费"), "human: {human}");
+        assert!(human.contains("￥20.00"), "human: {human}");
+        assert!(human.contains("电费"), "human: {human}");
+        assert!(human.contains("未配置"), "human: {human}");
+        assert!(
+            !human.contains("hust balance electricity"),
+            "human: {human}"
+        );
+    }
+
+    #[test]
+    fn card_json_contains_only_business_fields() {
+        let data = BalanceCardData::from(&balance());
+        let output = Output::new(&data, &data).expect("构造输出");
+
+        assert_eq!(output.data()["school_card"], "88.50");
+        assert!(output.data().get("title").is_none());
+        let human = output.human().human(&Theme::NoColor, 120);
+        assert!(human.contains("88.50 元"), "human: {human}");
     }
 
     fn net_traffic(value: &str) -> hkwxy::Traffic {
         hkwxy::Traffic::parse(value).expect("解析流量")
     }
 
-    #[test]
-    fn net_card_shows_plan_balance_expiry_and_usage() {
+    fn net_usages() -> Vec<NetUsageData> {
         let plan = NetPlan {
             plan: Some("流量计费套餐".to_owned()),
             balance: Some(Amount::from_str("0.01").expect("金额")),
@@ -210,8 +172,33 @@ mod tests {
                 },
             ],
         };
-        let card = build_net_card(&plan);
-        let human = card.human(&Theme::NoColor, 120);
+        NetBalanceData::from(&plan).usages
+    }
+
+    #[test]
+    fn net_json_is_semantic_and_human_shows_plan_usage() {
+        let plan = NetPlan {
+            plan: Some("流量计费套餐".to_owned()),
+            balance: Some(Amount::from_str("0.01").expect("金额")),
+            expires_on: Some(crate::common::time::parse_date("2001-12-31").expect("日期")),
+            usages: Vec::new(),
+        };
+        let mut data = NetBalanceData::from(&plan);
+        data.usages = net_usages();
+        let output = Output::new(&data, &data).expect("构造输出");
+
+        assert_eq!(output.data()["plan"], "流量计费套餐");
+        assert_eq!(output.data()["balance"], "0.01");
+        assert_eq!(output.data()["expires_on"], "2001-12-31");
+        assert_eq!(output.data()["usages"][0]["name"], "免费流量");
+        assert_eq!(output.data()["usages"][0]["used"]["value"], "17.56");
+        assert_eq!(output.data()["usages"][0]["used"]["unit"], "G");
+        assert_eq!(
+            output.data()["usages"][1]["remaining"],
+            serde_json::Value::Null
+        );
+
+        let human = output.human().human(&Theme::NoColor, 120);
         assert!(human.contains("余额 · 网费"), "human: {human}");
         assert!(human.contains("流量计费套餐"), "human: {human}");
         assert!(human.contains("0.01 元"), "human: {human}");
@@ -223,27 +210,21 @@ mod tests {
         );
         assert!(human.contains("不限使用流量"), "human: {human}");
         assert!(human.contains("已用 0.00G"), "human: {human}");
-
-        let json = card.json();
-        let entries = json["entries"].as_array().expect("条目数组");
-        assert!(entries.iter().any(|entry| {
-            entry["label"] == "免费流量" && entry["value"] == "已用 17.56G，剩余 2.44G / 共 20.00G"
-        }));
     }
 
     #[test]
-    fn balance_table_marks_unconfigured_electricity() {
-        let table = build_balance_table(&balance(), None);
-        let human = table.human(&Theme::NoColor, 120);
-        assert!(human.contains("校园卡"), "human: {human}");
-        assert!(human.contains("￥88.50"), "human: {human}");
-        assert!(human.contains("网费"), "human: {human}");
-        assert!(human.contains("￥20.00"), "human: {human}");
-        assert!(human.contains("电费"), "human: {human}");
-        assert!(human.contains("未配置"), "human: {human}");
-        assert!(
-            !human.contains("hust balance electricity"),
-            "human: {human}"
-        );
+    fn traffic_data_displays_value_and_unit() {
+        let traffic = TrafficData::from(&net_traffic("2.44G"));
+        assert_eq!(traffic.to_string(), "2.44G");
+    }
+
+    #[test]
+    fn empty_area_list_keeps_array_while_human_shows_hint() {
+        let data = AreasData { areas: Vec::new() };
+        let output = Output::new(&data, &data).expect("构造输出");
+
+        assert_eq!(output.data()["areas"], serde_json::json!([]));
+        let human = output.human().human(&Theme::NoColor, 120);
+        assert!(human.contains("未查询到可用区域"), "human: {human}");
     }
 }
