@@ -3,6 +3,7 @@
 pub mod exam;
 pub mod free_room;
 pub mod grade;
+pub mod school_course;
 
 use crate::auth::mhub::{CAS_SERVICE_LOGIN_URL, CAS_SERVICE_LOGIN_URL_KXJS, MHUB_BASE_URL};
 use crate::providers::site::{AuthFailurePolicy, SiteAuth, SiteClient, SiteSpec};
