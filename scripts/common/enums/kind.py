@@ -37,6 +37,10 @@ class Kind(Enum):
         self.extensions: Mapping[OS, str] = MappingProxyType(dict(extensions))
         self.oses = frozenset(self.extensions)
 
+    @classmethod
+    def kinds(cls) -> tuple["Kind", ...]:
+        return tuple(kind for kind in cls)
+
     @property
     def local_only(self) -> bool:
         return False
