@@ -2,21 +2,84 @@
 
 use std::path::Path;
 
+use serde::Serialize;
+
 use crate::app::format;
 use crate::app::session::Session;
 use crate::cli::volunteer::VolunteerArgs;
 use crate::error::AppError;
-use crate::output::{Hint, HintLevel, Table, Type};
-use crate::providers::dekt::{self, Transcript, TranscriptActivity};
+use crate::output::{Hint, HintLevel, Output, Table, Type};
+use crate::providers::dekt::{self, Transcript, TranscriptActivity, TranscriptSummary};
 
-pub async fn run(_args: VolunteerArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
+/// 第二课堂汇总
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct TranscriptSummaryData {
+    pub study_hours: Option<f64>,
+    pub volunteer_hours: Option<f64>,
+}
+
+impl From<&TranscriptSummary> for TranscriptSummaryData {
+    fn from(summary: &TranscriptSummary) -> Self {
+        Self {
+            study_hours: summary.study_hours,
+            volunteer_hours: summary.volunteer_hours,
+        }
+    }
+}
+
+/// 第二课堂活动
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct TranscriptActivityData {
+    pub name: String,
+    pub category: Option<String>,
+    pub start_time: Option<String>,
+    pub end_time: Option<String>,
+    pub study_hour: Option<f64>,
+    pub volunteer_hours: Option<f64>,
+}
+
+impl From<&TranscriptActivity> for TranscriptActivityData {
+    fn from(activity: &TranscriptActivity) -> Self {
+        Self {
+            name: activity.name.clone(),
+            category: activity.category.clone(),
+            start_time: activity.start_time.clone(),
+            end_time: activity.end_time.clone(),
+            study_hour: activity.study_hour,
+            volunteer_hours: activity.volunteer_hours,
+        }
+    }
+}
+
+/// 第二课堂成绩单
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct VolunteerTranscriptData {
+    pub summary: TranscriptSummaryData,
+    pub activities: Vec<TranscriptActivityData>,
+}
+
+impl From<&Transcript> for VolunteerTranscriptData {
+    fn from(transcript: &Transcript) -> Self {
+        Self {
+            summary: TranscriptSummaryData::from(&transcript.summary),
+            activities: transcript
+                .activities
+                .iter()
+                .map(TranscriptActivityData::from)
+                .collect(),
+        }
+    }
+}
+
+pub async fn run(_args: VolunteerArgs, dump_dir: Option<&Path>) -> Result<Output, AppError> {
     let mut session = Session::open(dump_dir)?;
     let transcript = {
         let mut site = dekt::site(&session.http, &mut session.cookies);
         dekt::fetch_transcript(&mut site).await?
     };
     session.finish()?;
-    Ok(transcript_table(&transcript))
+    let data = VolunteerTranscriptData::from(&transcript);
+    Output::new(&data, &data)
 }
 
 fn format_hours(value: Option<f64>) -> String {
@@ -47,7 +110,7 @@ fn format_time_range(start: Option<&str>, end: Option<&str>) -> String {
     }
 }
 
-fn activity_row(activity: &TranscriptActivity) -> Vec<String> {
+fn activity_row(activity: &TranscriptActivityData) -> Vec<String> {
     vec![
         format::non_empty_or_dash(Some(activity.name.as_str())),
         format::non_empty_or_dash(activity.category.as_deref()),
@@ -57,29 +120,31 @@ fn activity_row(activity: &TranscriptActivity) -> Vec<String> {
     ]
 }
 
-fn transcript_table(transcript: &Transcript) -> Type {
-    let summary = format!(
-        "志愿时 {} · 学时 {}",
-        format_hours(transcript.summary.volunteer_hours),
-        format_hours(transcript.summary.study_hours),
-    );
-    if transcript.activities.is_empty() {
-        return Hint::new(
-            HintLevel::Info,
-            format!("第二课堂成绩单 · {summary} · 暂无活动记录。"),
-        )
-        .into();
-    }
+impl From<&VolunteerTranscriptData> for Type {
+    fn from(transcript: &VolunteerTranscriptData) -> Self {
+        let summary = format!(
+            "志愿时 {} · 学时 {}",
+            format_hours(transcript.summary.volunteer_hours),
+            format_hours(transcript.summary.study_hours),
+        );
+        if transcript.activities.is_empty() {
+            return Hint::new(
+                HintLevel::Info,
+                format!("第二课堂成绩单 · {summary} · 暂无活动记录。"),
+            )
+            .into();
+        }
 
-    let mut table = Table::new(
-        format!("第二课堂成绩单 · {summary}"),
-        ["活动", "类别", "时间", "学时", "志愿时"],
-    )
-    .index(1);
-    for activity in &transcript.activities {
-        table.push_row(activity_row(activity));
+        let mut table = Table::new(
+            format!("第二课堂成绩单 · {summary}"),
+            ["活动", "类别", "时间", "学时", "志愿时"],
+        )
+        .index(1);
+        for activity in &transcript.activities {
+            table.push_row(activity_row(activity));
+        }
+        table.into()
     }
-    table.into()
 }
 
 #[cfg(test)]
@@ -134,8 +199,22 @@ mod tests {
     }
 
     #[test]
-    fn formats_transcript_table() {
-        let text = transcript_table(&sample_transcript()).human(&Theme::NoColor, 300);
+    fn transcript_json_is_semantic_and_human_contains_table() {
+        let data = VolunteerTranscriptData::from(&sample_transcript());
+        let output = Output::new(&data, &data).expect("构造输出");
+
+        assert_eq!(output.data()["summary"]["study_hours"], 10.5);
+        assert_eq!(output.data()["summary"]["volunteer_hours"], 6.5);
+        assert_eq!(output.data()["activities"][0]["name"], "示例活动甲");
+        assert_eq!(output.data()["activities"][0]["category"], "思想成长");
+        assert_eq!(output.data()["activities"][0]["study_hour"], 4.0);
+        assert_eq!(
+            output.data()["activities"][0]["volunteer_hours"],
+            serde_json::Value::Null
+        );
+        assert!(output.data().get("headers").is_none());
+
+        let text = output.human().human(&Theme::NoColor, 300);
         assert!(
             text.contains("第二课堂成绩单 · 志愿时 6.5 · 学时 10.5"),
             "{text}"
@@ -156,7 +235,7 @@ mod tests {
     }
 
     #[test]
-    fn formats_empty_transcript_as_hint() {
+    fn empty_transcript_keeps_array_and_shows_hint() {
         let transcript = Transcript {
             summary: TranscriptSummary {
                 study_hours: Some(0.0),
@@ -164,7 +243,10 @@ mod tests {
             },
             activities: Vec::new(),
         };
-        let text = transcript_table(&transcript).human(&Theme::NoColor, 120);
+        let data = VolunteerTranscriptData::from(&transcript);
+        let output = Output::new(&data, &data).expect("构造输出");
+        assert_eq!(output.data()["activities"], serde_json::json!([]));
+        let text = output.human().human(&Theme::NoColor, 120);
         assert!(
             text.contains("第二课堂成绩单 · 志愿时 0 · 学时 0 · 暂无活动记录。"),
             "{text}"
@@ -193,7 +275,7 @@ mod tests {
 
     #[test]
     fn formats_missing_activity_fields() {
-        let activity = TranscriptActivity {
+        let activity = TranscriptActivityData {
             name: String::new(),
             category: None,
             start_time: None,
