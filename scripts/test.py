@@ -21,7 +21,7 @@ from datetime import UTC, datetime
 
 from cli import cargo, git, rustc
 from codegen import CodegenError, generate_all
-from common import gate
+from common import support
 from common.constant.paths import CLI_DOC_REFERENCE_PATH, DEVELOP_DATA_DIR, THIRD_PARTY_NOTICES_PATH
 from common.entity.target import Target, UnsupportedTargetError
 from common.enums.action import Action
@@ -96,7 +96,7 @@ def main(*, is_interrupted: Callable[[], bool] = never_interrupted) -> int:
 
     mode = Mode(args.mode)
     target = Target(rustc.resolve_triple(args.target))
-    _ = gate.ensure(target, Action.TEST, host=rustc.host_target())
+    _ = support.is_supported(target, Action.TEST)
 
     info(f"目标三元组: {target.triple!r} | 模式: {mode.value!r}")
 
@@ -138,7 +138,7 @@ if __name__ == "__main__":
             sys.exit(main(is_interrupted=is_interrupted))
         except (
             CodegenError,
-            gate.GateError,
+            support.SupportedError,
             rustc.RustcError,
             cargo.CargoError,
             UnsupportedTargetError,

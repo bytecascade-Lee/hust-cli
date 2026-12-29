@@ -18,7 +18,7 @@ from pathlib import Path
 from build import artifact_manifest, builder, hasher, metadata, packager, signer, version_files
 from cli import cargo, git, rustc, tauri
 from codegen import CodegenError, generate_all
-from common import gate, support
+from common import support
 from common.constant.paths import ASSETS_DIR, LOCAL_RELEASE_DIR
 from common.entity.target import Target, UnsupportedTargetError
 from common.entity.version import Version, VersionError
@@ -79,7 +79,7 @@ def main(*, is_interrupted: Callable[[], bool] = never_interrupted) -> int:
     mode = Mode(args.mode)
 
     action = Action.RELEASE if mode == Mode.CI else Action.BUILD
-    _ = gate.ensure(target, action, host=rustc.host_target())
+    _ = support.is_supported(target, action)
 
     signer.check_env()
 
@@ -130,7 +130,6 @@ if __name__ == "__main__":
             BuildError,
             CodegenError,
             VersionError,
-            gate.GateError,
             git.GitError,
             rustc.RustcError,
             cargo.CargoError,
@@ -143,6 +142,7 @@ if __name__ == "__main__":
             KindOSError,
             ArchTypeError,
             OSTypeError,
+            support.SupportedError,
             UnsupportedTargetError,
         ) as e:
             if not is_interrupted():
