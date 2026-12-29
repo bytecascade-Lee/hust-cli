@@ -37,8 +37,16 @@ use seat::SeatArgs;
 use sport::SportArgs;
 use volunteer::VolunteerArgs;
 
+/// 顶层帮助界面的品牌标识，编译时嵌入二进制
+const LOGO: &str = include_str!("../resources/cli/logo.txt");
+
 #[derive(Debug, Parser)]
-#[command(name = "hust", version, about = "HUST 校园服务命令行工具")]
+#[command(
+    name = "hust",
+    version,
+    about = "HUST 校园服务命令行工具",
+    before_help = LOGO
+)]
 pub struct CLI {
     /// 输出机器可读的 JSON
     #[arg(long, global = true)]
