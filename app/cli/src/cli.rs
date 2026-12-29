@@ -112,6 +112,63 @@ pub enum Command {
     Info,
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::Parser;
+
+    fn parse(args: &[&str]) -> Result<CLI, clap::Error> {
+        CLI::try_parse_from(args)
+    }
+
+    #[test]
+    fn parent_filters_cannot_combine_with_subcommands() {
+        let cases: &[&[&str]] = &[
+            &["hust", "schedule", "--semester", "20011", "today"],
+            &["hust", "schedule", "--date", "2001-12-21", "today"],
+            &["hust", "schedule", "today", "--semester", "20011"],
+            &["hust", "exam", "--semester", "20011", "list"],
+            &["hust", "course", "--semester", "20011", "search", "C++"],
+            &["hust", "free-room", "--building", "D091", "buildings"],
+            &["hust", "sport", "--semester", "1", "semesters"],
+            &["hust", "seat", "--building", "示例楼", "campuses"],
+        ];
+        for args in cases {
+            assert!(parse(args).is_err(), "应当拒绝：{args:?}");
+        }
+    }
+
+    #[test]
+    fn scoped_options_parse_with_subcommands() {
+        let cases: &[&[&str]] = &[
+            &["hust", "schedule", "today", "--date", "2001-12-21"],
+            &[
+                "hust",
+                "schedule",
+                "week",
+                "--semester",
+                "20011",
+                "--week",
+                "1",
+            ],
+            &["hust", "schedule", "semester", "--semester", "20011"],
+            &["hust", "exam", "list"],
+            &["hust", "exam", "--semester", "20011"],
+            &["hust", "course", "--semester", "20011"],
+            &["hust", "course", "search", "C++"],
+            &["hust", "free-room", "buildings"],
+            &["hust", "free-room", "--building", "D091"],
+            &["hust", "sport", "semesters"],
+            &["hust", "sport", "--semester", "1"],
+            &["hust", "seat", "campuses"],
+            &["hust", "seat", "--campus", "主校区"],
+        ];
+        for args in cases {
+            assert!(parse(args).is_ok(), "应当接受：{args:?}");
+        }
+    }
+}
+
 impl Command {
     /// 稳定的命令标识，用于 JSON 信封
     pub fn id(&self) -> &'static str {

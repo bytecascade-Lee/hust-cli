@@ -37,9 +37,9 @@ pub struct LostArgs {
     )]
     pub size: u32,
 
-    /// 查询状态，仅丢失/招领查询生效
-    #[arg(long, global = true, value_enum, default_value_t)]
-    pub status: LostStatusArg,
+    /// 查询状态，仅丢失/招领查询生效；缺省为寻找中/招领中
+    #[arg(long, global = true, value_enum)]
+    pub status: Option<LostStatusArg>,
 
     #[command(subcommand)]
     pub command: Option<LostCommand>,

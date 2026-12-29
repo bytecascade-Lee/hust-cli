@@ -16,27 +16,23 @@ use crate::providers::hubs::schedule::{self, Course, SemesterWeek, Weekday};
 pub async fn run(args: ScheduleArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
     let mut session = Session::open(dump_dir)?;
 
-    let ScheduleArgs {
-        semester,
-        date,
-        command,
-    } = args;
+    let ScheduleArgs { command } = args;
 
     let output = {
         let mut site = hubs::site(&session.http, &mut session.cookies);
         match command {
             None => {
-                let date = date.unwrap_or_else(time::today);
+                let date = time::today();
                 let courses = schedule::fetch_schedule_by_date(&mut site, date).await?;
                 daily_table(&courses, date)
             }
             Some(ScheduleCommand::Today(today)) => {
-                let date = today.date.or(date).unwrap_or_else(time::today);
+                let date = today.date.unwrap_or_else(time::today);
                 let courses = schedule::fetch_schedule_by_date(&mut site, date).await?;
                 daily_table(&courses, date)
             }
             Some(ScheduleCommand::Week(week_args)) => {
-                let mut semester_code = semester;
+                let mut semester_code = week_args.semester;
                 let mut week = week_args.week;
                 if semester_code.is_none() || week.is_none() {
                     let info = schedule::fetch_week_info(&mut site, time::today()).await?;
@@ -54,8 +50,8 @@ pub async fn run(args: ScheduleArgs, dump_dir: Option<&Path>) -> Result<Type, Ap
                     schedule::fetch_schedule_by_week(&mut site, &semester_code, week).await?;
                 weekly_table(&courses, week)
             }
-            Some(ScheduleCommand::Semester) => {
-                let semester_code = match semester {
+            Some(ScheduleCommand::Semester(semester_args)) => {
+                let semester_code = match semester_args.semester {
                     Some(code) => code,
                     None => schedule::fetch_current_semester(&mut site).await?.code,
                 };

@@ -5,6 +5,7 @@ use clap::{Args, Subcommand};
 use crate::common::semester::SemesterCode;
 
 #[derive(Debug, Args)]
+#[command(args_conflicts_with_subcommands = true)]
 pub struct CourseArgs {
     /// 学期代码（例如 20011），缺省使用当前学期
     #[arg(long, value_name = "CODE")]

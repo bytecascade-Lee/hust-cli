@@ -12,9 +12,14 @@ use crate::providers::hkwxy;
 use crate::providers::lost::{self, LostItem, LostKind, LostPage, LostScope, LostStatus};
 
 pub async fn run(args: LostArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
+    if args.status.is_some() && matches!(args.command, Some(LostCommand::Mine)) {
+        return Err(AppError::usage("--status 不能与 mine 一起使用")
+            .with_hint("使用 `hust lost mine` 查询我发布的全部记录"));
+    }
+
     let mut session = Session::open(dump_dir)?;
     let keyword = args.keyword.as_deref().map(str::trim).unwrap_or("");
-    let status = match args.status {
+    let status = match args.status.unwrap_or_default() {
         LostStatusArg::Active => LostStatus::Active,
         LostStatusArg::Closed => LostStatus::Closed,
     };

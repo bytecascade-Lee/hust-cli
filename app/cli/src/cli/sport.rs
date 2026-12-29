@@ -5,6 +5,7 @@ use clap::{Args, Subcommand};
 use crate::providers::petyxy::SemesterId;
 
 #[derive(Debug, Args)]
+#[command(args_conflicts_with_subcommands = true)]
 pub struct SportArgs {
     /// 体测学期编号（可通过 `sport semesters` 查询），缺省使用当前学期
     #[arg(long, value_name = "ID")]

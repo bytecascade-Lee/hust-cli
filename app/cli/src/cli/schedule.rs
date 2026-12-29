@@ -7,26 +7,18 @@ use crate::common::semester::SemesterCode;
 
 #[derive(Debug, Args)]
 pub struct ScheduleArgs {
-    /// 学期代码，缺省使用当前学期
-    #[arg(long, global = true, value_name = "CODE")]
-    pub semester: Option<SemesterCode>,
-
-    /// 查询日期（YYYY-MM-DD，缺省今天）
-    #[arg(long, value_name = "DATE")]
-    pub date: Option<Date>,
-
     #[command(subcommand)]
     pub command: Option<ScheduleCommand>,
 }
 
 #[derive(Debug, Subcommand)]
 pub enum ScheduleCommand {
-    /// 查询指定日期的课表
+    /// 查询指定日期的课表（不指定子命令时的默认行为）
     Today(TodayArgs),
     /// 查询按周课表
     Week(WeekArgs),
     /// 查询整学期课表
-    Semester,
+    Semester(SemesterArgs),
 }
 
 #[derive(Debug, Args)]
@@ -38,9 +30,20 @@ pub struct TodayArgs {
 
 #[derive(Debug, Args)]
 pub struct WeekArgs {
+    /// 学期代码，缺省使用当前学期
+    #[arg(long, value_name = "CODE")]
+    pub semester: Option<SemesterCode>,
+
     /// 周次（缺省当前周）
     #[arg(long, value_name = "WEEK", value_parser = clap::value_parser!(u32).range(1..))]
     pub week: Option<u32>,
+}
+
+#[derive(Debug, Args)]
+pub struct SemesterArgs {
+    /// 学期代码，缺省使用当前学期
+    #[arg(long, value_name = "CODE")]
+    pub semester: Option<SemesterCode>,
 }
 
 impl ScheduleArgs {
@@ -49,7 +52,7 @@ impl ScheduleArgs {
             None => "schedule",
             Some(ScheduleCommand::Today(_)) => "schedule.today",
             Some(ScheduleCommand::Week(_)) => "schedule.week",
-            Some(ScheduleCommand::Semester) => "schedule.semester",
+            Some(ScheduleCommand::Semester(_)) => "schedule.semester",
         }
     }
 }

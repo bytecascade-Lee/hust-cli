@@ -6,6 +6,7 @@ use crate::common::semester::SemesterCode;
 use crate::providers::mhub::exam::ExamType;
 
 #[derive(Debug, Args)]
+#[command(args_conflicts_with_subcommands = true)]
 pub struct ExamArgs {
     /// 学期代码，缺省使用当前学期
     #[arg(long, value_name = "CODE")]

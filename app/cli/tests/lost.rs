@@ -7,6 +7,8 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 mod common;
 
+use common::app_paths::test_home;
+use common::cli::hust;
 use common::cookies::insert_cookie;
 use common::fixtures::fixture;
 use common::sites::mount_hkwxy_login;
@@ -162,4 +164,20 @@ fn lost_help_lists_subcommands_and_options() {
     ] {
         assert!(stdout.contains(expected), "missing {expected}: {stdout}");
     }
+}
+
+#[test]
+fn lost_mine_rejects_status_flag() {
+    let home = test_home();
+    let output = hust(home.path())
+        .args(["lost", "mine", "--status", "closed"])
+        .output()
+        .expect("运行 hust");
+
+    assert_eq!(output.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("--status 不能与 mine 一起使用"),
+        "stderr: {stderr}"
+    );
 }
