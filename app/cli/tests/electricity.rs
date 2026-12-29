@@ -418,4 +418,24 @@ fn electricity_rejects_invalid_arguments() {
         .output()
         .expect("运行 hust");
     assert_eq!(output.status.code(), Some(2));
+
+    let output = hust(home.path())
+        .args(["balance", "electricity", "list", "--building", "000068"])
+        .output()
+        .expect("运行 hust");
+    assert_eq!(output.status.code(), Some(2));
+
+    let output = hust(home.path())
+        .args([
+            "balance",
+            "electricity",
+            "list",
+            "--area",
+            "0005",
+            "--floor",
+            "1",
+        ])
+        .output()
+        .expect("运行 hust");
+    assert_eq!(output.status.code(), Some(2));
 }

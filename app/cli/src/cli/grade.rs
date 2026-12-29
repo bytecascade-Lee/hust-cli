@@ -22,8 +22,12 @@ pub enum GradeCommand {
 
 #[derive(Debug, Args)]
 pub struct SemesterGradeArgs {
-    /// 学年起始年份（例如 2001），缺省为当前学年
-    #[arg(long, value_name = "YEAR")]
+    /// 学年起始年份（例如 2001，范围 1900~2100），缺省为当前学年
+    #[arg(
+        long,
+        value_name = "YEAR",
+        value_parser = clap::value_parser!(u16).range(1900..=2100)
+    )]
     pub year: Option<u16>,
 
     /// 学期（1 或 2），缺省为当前学期
@@ -33,8 +37,12 @@ pub struct SemesterGradeArgs {
 
 #[derive(Debug, Args)]
 pub struct YearGradeArgs {
-    /// 学年起始年份（例如 2001），缺省为当前学年
-    #[arg(long, value_name = "YEAR")]
+    /// 学年起始年份（例如 2001，范围 1900~2100），缺省为当前学年
+    #[arg(
+        long,
+        value_name = "YEAR",
+        value_parser = clap::value_parser!(u16).range(1900..=2100)
+    )]
     pub year: Option<u16>,
 }
 

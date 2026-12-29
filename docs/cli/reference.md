@@ -114,7 +114,7 @@ HUST 校园服务命令行工具
 
 - **`--out <FILE>`**
 
-  将二维码图片写入指定文件（隐含 --save）
+  将二维码图片写入指定文件（等价于同时启用 --save）
 
 - **`--uuid <UUID>`**
 
@@ -158,7 +158,7 @@ HUST 校园服务命令行工具
 
 #### `hust balance electricity config`
 
-配置电费房间
+配置电费房间（缺少参数时在 TTY 中交互补全；非 TTY 或 --json 返回交互不可用错误）
 
 **Usage:** `hust balance electricity config [OPTIONS]`
 
@@ -194,11 +194,11 @@ HUST 校园服务命令行工具
 
 - **`--building <ID>`**
 
-  楼栋 ID
+  楼栋 ID；必须同时提供 --area
 
 - **`--floor <N>`**
 
-  楼层；填写后列出该层房间
+  楼层；填写后列出该层房间，必须同时提供 --area 和 --building
 
 ## `hust bill`
 
@@ -351,7 +351,7 @@ HUST 校园服务命令行工具
 
 - **`--year <YEAR>`**
 
-  学年起始年份（例如 2001），缺省为当前学年
+  学年起始年份（例如 2001，范围 1900~2100），缺省为当前学年
 
 - **`--semester <SEMESTER>`**
 
@@ -369,7 +369,7 @@ HUST 校园服务命令行工具
 
 - **`--year <YEAR>`**
 
-  学年起始年份（例如 2001），缺省为当前学年
+  学年起始年份（例如 2001，范围 1900~2100），缺省为当前学年
 
 ### `hust grade all`
 
@@ -520,13 +520,13 @@ HUST 校园服务命令行工具
 
 - **`--page <PAGE>`**
 
-  页码，从 1 开始
+  页码，从 1 开始（对 mine 同样生效）
 
   Default value: `1`
 
 - **`--size <SIZE>`**
 
-  每页条数
+  每页条数（对 mine 同样生效）
 
   Default value: `12`
 
