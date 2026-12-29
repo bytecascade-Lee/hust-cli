@@ -9,14 +9,14 @@ use super::{
 use crate::cli::balance::electricity::ElectricityConfigArgs;
 use crate::error::AppError;
 use crate::interact::{Choice, Prompt};
-use crate::output::Type;
+use crate::output::Output;
 
 pub(super) async fn configure<S: RoomSource, P: Prompt>(
     source: &mut S,
     args: &ElectricityConfigArgs,
     config_dir: &Path,
     prompt: &mut P,
-) -> Result<Type, AppError> {
+) -> Result<Output, AppError> {
     if !prompt.available() {
         return Err(AppError::interactive("电费配置参数不完整，且当前环境不支持交互选择")
             .with_hint(

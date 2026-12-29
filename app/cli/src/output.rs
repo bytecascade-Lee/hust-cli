@@ -68,10 +68,7 @@ pub struct Output {
 
 impl Output {
     /// 由语义 DTO 构造输出；人类视图通过 `Into<Type>` 提供
-    pub fn new<T: Serialize + ?Sized>(
-        data: &T,
-        human: impl Into<Type>,
-    ) -> Result<Self, AppError> {
+    pub fn new<T: Serialize + ?Sized>(data: &T, human: impl Into<Type>) -> Result<Self, AppError> {
         Ok(Self {
             data: serde_json::to_value(data)
                 .map_err(|error| AppError::other(format!("序列化输出失败：{error}")))?,

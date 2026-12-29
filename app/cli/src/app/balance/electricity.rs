@@ -12,8 +12,13 @@ use crate::config::electricity::ElectricityConfig;
 use crate::config::{self, app_paths};
 use crate::error::AppError;
 use crate::interact::Prompt;
-use crate::output::{Card, Hint, HintLevel, Table, Type};
-use crate::providers::sdhq::{self, Area, Building, ElectricityData, Room, RoomMeterInfo};
+use crate::output::Output;
+use crate::providers::sdhq::{self, Area, Building, Room, RoomMeterInfo};
+
+use super::data::{
+    AreasData, BuildingsData, ElectricityConfigData, ElectricityQueryData, ElectricityReadingData,
+    FloorsData, RoomsData,
+};
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
 
@@ -22,7 +27,7 @@ pub async fn run<P: Prompt>(
     jar: &mut CookieJar,
     args: ElectricityArgs,
     prompt: &mut P,
-) -> Result<Type, AppError> {
+) -> Result<Output, AppError> {
     match args.command {
         None => query(client, jar).await,
         Some(ElectricityCommand::Config(args)) => configure(client, jar, args, prompt).await,
@@ -30,15 +35,15 @@ pub async fn run<P: Prompt>(
     }
 }
 
-async fn query(client: &HttpClient, jar: &mut CookieJar) -> Result<Type, AppError> {
+async fn query(client: &HttpClient, jar: &mut CookieJar) -> Result<Output, AppError> {
     let electricity_config = load_electricity_config()?;
     let mut site = sdhq::site(client, jar);
-    let data = sdhq::get_electricity_balance(&mut site, &electricity_config.meter_id).await?;
-    let mut card = Card::new("电费信息");
-    for (label, value) in electricity_entries(&data, &electricity_config) {
-        card.push_entry(label, value);
-    }
-    Ok(card.into())
+    let reading = sdhq::get_electricity_balance(&mut site, &electricity_config.meter_id).await?;
+    let data = ElectricityQueryData {
+        room: ElectricityConfigData::from(&electricity_config),
+        reading: ElectricityReadingData::from(&reading),
+    };
+    Output::new(&data, &data)
 }
 
 /// 读取电费配置；未配置时返回 `None`
@@ -102,7 +107,7 @@ async fn configure<P: Prompt>(
     jar: &mut CookieJar,
     args: ElectricityConfigArgs,
     prompt: &mut P,
-) -> Result<Type, AppError> {
+) -> Result<Output, AppError> {
     let mut source = LiveSource { client, jar };
     let config_dir = app_paths::config_dir();
     if args.area.is_some() && args.building.is_some() && args.floor.is_some() && args.room.is_some()
@@ -117,7 +122,7 @@ pub(super) async fn configure_explicit<S: RoomSource>(
     source: &mut S,
     args: &ElectricityConfigArgs,
     config_dir: &Path,
-) -> Result<Type, AppError> {
+) -> Result<Output, AppError> {
     let (Some(area_id), Some(building_id), Some(floor), Some(room_id)) =
         (&args.area, &args.building, args.floor, &args.room)
     else {
@@ -166,7 +171,7 @@ pub(super) async fn save_binding<S: RoomSource>(
     source: &mut S,
     binding: Binding,
     config_dir: &Path,
-) -> Result<Type, AppError> {
+) -> Result<Output, AppError> {
     let meter_info = source.meter_info(&binding.room.id).await?;
     if meter_info.meter_id.is_empty() {
         return Err(AppError::upstream("该房间未查询到电表信息"));
@@ -194,27 +199,8 @@ pub(super) async fn save_binding<S: RoomSource>(
     app_config.balance.electricity = Some(electricity.clone());
     config::save_config(config_dir, &app_config)?;
 
-    let card = Card::new("电费配置")
-        .subtitle("已保存")
-        .entry(
-            "区域",
-            format!("{} · {}", electricity.area_name, electricity.area_id),
-        )
-        .entry(
-            "楼栋",
-            format!(
-                "{} · {}",
-                electricity.building_name, electricity.building_id
-            ),
-        )
-        .entry("楼层", format!("{}F", electricity.floor))
-        .entry(
-            "房间",
-            format!("{} · {}", electricity.room_name, electricity.room_id),
-        )
-        .entry("地址", electricity.room_addr.clone())
-        .entry("电表", electricity.meter_id.clone());
-    Ok(card.into())
+    let data = ElectricityConfigData::from(&electricity);
+    Output::new(&data, &data)
 }
 
 pub(super) fn area_not_found(area_id: &str) -> AppError {
@@ -243,20 +229,14 @@ async fn list(
     client: &HttpClient,
     jar: &mut CookieJar,
     args: ElectricityListArgs,
-) -> Result<Type, AppError> {
+) -> Result<Output, AppError> {
     let Some(area_id) = args.area else {
         let areas = {
             let mut site = sdhq::site(client, jar);
             sdhq::get_areas(&mut site).await?
         };
-        if areas.is_empty() {
-            return Ok(Hint::new(HintLevel::Info, "未查询到可用区域。").into());
-        }
-        let mut table = Table::new("可用区域", ["ID", "名称"]).index(1);
-        for area in areas {
-            table.push_row([area.id, area.name]);
-        }
-        return Ok(table.into());
+        let data = AreasData::from(areas.as_slice());
+        return Output::new(&data, &data);
     };
 
     let Some(building_id) = args.building else {
@@ -264,24 +244,8 @@ async fn list(
             let mut site = sdhq::site(client, jar);
             sdhq::get_buildings(&mut site, &area_id).await?
         };
-        if buildings.is_empty() {
-            return Ok(
-                Hint::new(HintLevel::Info, format!("区域 {area_id} 下没有可用楼栋。")).into(),
-            );
-        }
-        let mut table = Table::new(
-            format!("楼栋列表 · 区域 {area_id}"),
-            ["ID", "名称", "楼层数"],
-        )
-        .index(1);
-        for building in buildings {
-            table.push_row([
-                building.id,
-                building.name,
-                format!("{} 层", building.stories),
-            ]);
-        }
-        return Ok(table.into());
+        let data = BuildingsData::new(&area_id, &buildings);
+        return Output::new(&data, &data);
     };
 
     let Some(floor) = args.floor else {
@@ -294,33 +258,20 @@ async fn list(
                 "运行 hust balance electricity list --area {area_id} 查看可用楼栋"
             ))
         })?;
-        let mut table = Table::new(format!("楼层列表 · 楼栋 {building_id}"), ["楼层"]).index(1);
-        for floor in 1..=stories {
-            table.push_row([format!("{floor}F")]);
-        }
-        return Ok(table.into());
+        let data = FloorsData {
+            area_id,
+            building_id,
+            floors: (1..=stories).collect(),
+        };
+        return Output::new(&data, &data);
     };
 
     let rooms = {
         let mut site = sdhq::site(client, jar);
         sdhq::get_rooms(&mut site, &building_id, floor).await?
     };
-    if rooms.is_empty() {
-        return Ok(Hint::new(
-            HintLevel::Info,
-            format!("楼栋 {building_id} {floor}F 没有可用房间。"),
-        )
-        .into());
-    }
-    let mut table = Table::new(
-        format!("房间列表 · 楼栋 {building_id} {floor}F"),
-        ["ID", "名称"],
-    )
-    .index(1);
-    for room in rooms {
-        table.push_row([room.id, room.name]);
-    }
-    Ok(table.into())
+    let data = RoomsData::new(&area_id, &building_id, floor, &rooms);
+    Output::new(&data, &data)
 }
 
 fn building_stories(buildings: &[Building], building_id: &str) -> Option<u32> {
@@ -328,26 +279,4 @@ fn building_stories(buildings: &[Building], building_id: &str) -> Option<u32> {
         .iter()
         .find(|building| building.id == building_id)
         .map(|building| building.stories)
-}
-
-pub fn electricity_entries(
-    data: &ElectricityData,
-    config: &ElectricityConfig,
-) -> Vec<(String, String)> {
-    let mut entries = vec![
-        ("电费房间".to_owned(), config.room_addr.clone()),
-        (
-            "剩余电量".to_owned(),
-            format!("{} {}", data.remain_power, data.unit),
-        ),
-        ("电表状态".to_owned(), data.state.clone()),
-        (
-            "抄表时间".to_owned(),
-            format!("{} {}", data.read_time.date(), data.read_time.time()),
-        ),
-    ];
-    if let Some(base_price) = data.base_price {
-        entries.push(("基础电价".to_owned(), format!("{base_price} 元/度")));
-    }
-    entries
 }
