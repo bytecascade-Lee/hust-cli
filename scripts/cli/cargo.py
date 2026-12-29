@@ -58,6 +58,23 @@ def lock() -> None:
     _ = CLI_TOOL.run(["update", "--workspace", "--offline"])
 
 
+def metadata(target: Target) -> str:
+    """
+    导出指定目标平台的依赖元数据：
+    `cargo metadata --format-version 1 --offline --locked --filter-platform <triple>`
+    """
+    args = [
+        "metadata",
+        "--format-version",
+        "1",
+        "--offline",
+        "--locked",
+        "--filter-platform",
+        target.triple,
+    ]
+    return CLI_TOOL.text(args)
+
+
 def fetch() -> None:
     """下载 CLI 与 docgen 的 Cargo 依赖：各执行一次 `cargo fetch --locked`"""
     for tool in TOOLS:

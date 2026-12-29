@@ -6,3 +6,7 @@
 
 - [MIT](LICENSE-MIT)
 - [Apache-2.0](LICENSE-APACHE-2.0)
+
+## 第三方许可证
+
+项目依赖的第三方开源组件及其许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
