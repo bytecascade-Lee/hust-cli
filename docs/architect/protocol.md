@@ -489,9 +489,31 @@ Referer: https://hkwxy.hust.edu.cn/tp_up/v2?m=up
 - `hust lost` 默认查询丢失启事；`hust lost missing` 显式查询丢失启事；`hust lost found` 查询招领启事；`hust lost mine` 查询本人发布记录。
 - 全局选项：`--keyword <关键字>`、`--page <N>`（默认 1）、`--size <N>`（默认 12）、`--status active|closed`（仅丢失/招领查询生效）。
 
-## 15. 调试观测与夹具
+## 15. dekt 第二课堂成绩单（`dekt.hust.edu.cn`）
 
-### 15.1 响应落盘
+### 15.1 会话与登录
+
+- 前端入口：`https://dekt.hust.edu.cn/`；未登录时跳转 `https://dekt.hust.edu.cn/2ke-backend/cas/login`，再跳转 CAS：`https://pass.hust.edu.cn/cas/login?service=https%3A%2F%2Fdekt.hust.edu.cn%2F2ke-backend%2Fcas%2Flogin`。
+- CAS 回调 `/2ke-backend/cas/login?ticket=...` 成功后，后端重定向到前端页面并在查询参数中携带 `token`；后续接口通过 `Authorization: <token>` 鉴权（不是 `Bearer` 前缀）。
+- 登录令牌以私有 Cookie `__hust_cli_dekt_token` 存入会话 Cookie 容器，请求时由站点客户端读取并设置 `Authorization` 请求头。
+
+### 15.2 成绩单接口
+
+```http
+GET https://dekt.hust.edu.cn/2ke-backend/student_activity/my_transcript
+Accept: application/json, text/plain, */*
+Authorization: <token>
+```
+
+- 成功响应：`{"code":0,"msg":"OK","data":{...},"timestamp":...}`；`code != 0` 按上游业务错误处理。
+- 会话失效时 HTTP 状态仍可能为 200，响应体为 `{"code":401,"msg":"会话非法，请重新登录",...}`；据此触发清除旧令牌、重新 CAS 登录并重试一次。
+- `data.student` 不使用；`data.summary` 取 `studyHours`（学时）与 `volunteerHours`（志愿时）展示在标题。
+- 活动记录来自 `data.regularActivityRecords` 与 `data.volunteerActivityRecords`，合并展示：`activityName`（活动）、`activityType`（类别）、`activityStartTime`/`activityEndTime`（时间）、`studyHour`（学时）、`volunteerHours`（志愿时）。
+- `hust transcript`（别名 `dekt`）查询第二课堂成绩单。
+
+## 16. 调试观测与夹具
+
+### 16.1 响应落盘
 
 全局选项：
 
@@ -507,9 +529,9 @@ HUST_CLI_DUMP_DIR=<DIR> hust <command>
 
 `Set-Cookie`、`Cookie`、`Authorization` 等敏感响应头不会写入元数据；查询参数中的 ticket/code 也不会落盘。落盘失败只记录警告，不影响命令执行。
 
-### 15.2 测试夹具
+### 16.2 测试夹具
 
-- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`hkwxy/`、`inqseat/`、`ecard/`、`petyxy/`、`register/`、`library/`、`lost/` 分组。
+- 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`hkwxy/`、`inqseat/`、`ecard/`、`dekt/`、`petyxy/`、`register/`、`library/`、`lost/` 分组。
 - 集成测试通过 `tests/common/fixtures.rs::fixture("路径")` 读取，不在测试代码中硬编码大段响应。
 - 夹具必须脱敏：不要包含真实 Cookie、票据、学号、姓名、房间号等个人信息。
 - 新增协议或接口改版时：先用 `--dump-dir` 采集 → 人工脱敏 → 放入 `resources/tests/` → 更新本文档与 wiremock 测试。
