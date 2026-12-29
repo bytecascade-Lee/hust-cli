@@ -1,5 +1,5 @@
 name: Setup Node.js
-description: 安装 pnpm 与 Node.js，并安装项目工具依赖（tauri-cli）
+description: 安装 Node.js 与 pnpm 运行时，不安装任何项目依赖
 
 runs:
     using: composite
@@ -14,8 +14,4 @@ runs:
             with:
                 node-version: 26
                 cache: pnpm
-                cache-dependency-path: pnpm-lock.yaml
-
-        -   name: Install tool dependencies
-            shell: bash
-            run: pnpm install --frozen-lockfile
+                cache-dependency-path: '**/pnpm-lock.yaml'
