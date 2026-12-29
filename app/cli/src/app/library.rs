@@ -3,27 +3,92 @@
 use std::path::Path;
 
 use jiff::civil::Date;
+use serde::Serialize;
 
 use crate::app::format;
 use crate::app::session::Session;
 use crate::cli::library::{LibraryArgs, LibraryCommand};
+use crate::common::time::optional_civil_date;
 use crate::error::AppError;
-use crate::output::{Hint, HintLevel, Table, Type};
+use crate::output::{Hint, HintLevel, Output, Table, Type};
 use crate::providers::library::{self, BorrowHistory, BorrowedBook, CurrentBorrowing};
 
-pub async fn run(args: LibraryArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
+/// 单条借阅记录
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BorrowedBookData {
+    pub title: String,
+    pub call_no: Option<String>,
+    pub location: Option<String>,
+    #[serde(with = "optional_civil_date")]
+    pub borrow_date: Option<Date>,
+    #[serde(with = "optional_civil_date")]
+    pub due_date: Option<Date>,
+    #[serde(with = "optional_civil_date")]
+    pub return_date: Option<Date>,
+    pub renew_count: u32,
+}
+
+impl From<&BorrowedBook> for BorrowedBookData {
+    fn from(book: &BorrowedBook) -> Self {
+        Self {
+            title: book.title.clone(),
+            call_no: book.call_no.clone(),
+            location: book.location.clone(),
+            borrow_date: book.borrow_date,
+            due_date: book.due_date,
+            return_date: book.return_date,
+            renew_count: book.renew_count,
+        }
+    }
+}
+
+/// 当前借阅
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CurrentBorrowingData {
+    pub borrow_limit: Option<u32>,
+    pub books: Vec<BorrowedBookData>,
+}
+
+impl From<&CurrentBorrowing> for CurrentBorrowingData {
+    fn from(current: &CurrentBorrowing) -> Self {
+        Self {
+            borrow_limit: current.borrow_limit,
+            books: current.books.iter().map(BorrowedBookData::from).collect(),
+        }
+    }
+}
+
+/// 历史借阅
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BorrowHistoryData {
+    pub page: u32,
+    pub books: Vec<BorrowedBookData>,
+}
+
+impl BorrowHistoryData {
+    pub fn new(history: &BorrowHistory, page: u32) -> Self {
+        Self {
+            page,
+            books: history.books.iter().map(BorrowedBookData::from).collect(),
+        }
+    }
+}
+
+pub async fn run(args: LibraryArgs, dump_dir: Option<&Path>) -> Result<Output, AppError> {
     let mut session = Session::open(dump_dir)?;
 
     let output = {
         let mut site = library::site(&session.http, &mut session.cookies);
         match args.command {
             Some(LibraryCommand::History(history)) => {
-                let history_data = library::fetch_history(&mut site, history.page).await?;
-                history_table(&history_data, history.page)
+                let data = library::fetch_history(&mut site, history.page).await?;
+                let data = BorrowHistoryData::new(&data, history.page);
+                Output::new(&data, &data)?
             }
             Some(LibraryCommand::Current) | None => {
                 let current = library::fetch_current(&mut site).await?;
-                current_table(&current)
+                let data = CurrentBorrowingData::from(&current);
+                Output::new(&data, &data)?
             }
         }
     };
@@ -36,7 +101,7 @@ fn date_text(date: Option<Date>) -> String {
     date.map_or_else(|| "-".to_owned(), |date| date.to_string())
 }
 
-fn current_row(book: &BorrowedBook) -> [String; 6] {
+fn current_row(book: &BorrowedBookData) -> [String; 6] {
     [
         book.title.clone(),
         format::text_or_dash(book.call_no.as_deref()),
@@ -47,7 +112,7 @@ fn current_row(book: &BorrowedBook) -> [String; 6] {
     ]
 }
 
-fn history_row(book: &BorrowedBook) -> [String; 7] {
+fn history_row(book: &BorrowedBookData) -> [String; 7] {
     [
         book.title.clone(),
         format::text_or_dash(book.call_no.as_deref()),
@@ -59,65 +124,73 @@ fn history_row(book: &BorrowedBook) -> [String; 7] {
     ]
 }
 
-fn current_table(current: &CurrentBorrowing) -> Type {
-    if current.books.is_empty() {
-        return Hint::new(HintLevel::Info, "当前没有借阅中的图书。").into();
-    }
+impl From<&CurrentBorrowingData> for Type {
+    fn from(current: &CurrentBorrowingData) -> Self {
+        if current.books.is_empty() {
+            return Hint::new(HintLevel::Info, "当前没有借阅中的图书。").into();
+        }
 
-    let title = match current.borrow_limit {
-        Some(limit) => format!("当前借阅 · {} 册 / 上限 {} 册", current.books.len(), limit),
-        None => format!("当前借阅 · {} 册", current.books.len()),
-    };
-    let mut table = Table::new(
-        title,
-        [
-            "题名",
-            "索书号",
-            "馆藏地",
-            "借出日期",
-            "应还日期",
-            "续借次数",
-        ],
-    )
-    .index(1);
-    for book in &current.books {
-        table.push_row(current_row(book));
+        let title = match current.borrow_limit {
+            Some(limit) => format!("当前借阅 · {} 册 / 上限 {} 册", current.books.len(), limit),
+            None => format!("当前借阅 · {} 册", current.books.len()),
+        };
+        let mut table = Table::new(
+            title,
+            [
+                "题名",
+                "索书号",
+                "馆藏地",
+                "借出日期",
+                "应还日期",
+                "续借次数",
+            ],
+        )
+        .index(1);
+        for book in &current.books {
+            table.push_row(current_row(book));
+        }
+        table.into()
     }
-    table.into()
 }
 
-fn history_table(history: &BorrowHistory, page: u32) -> Type {
-    if history.books.is_empty() {
-        let message = if page > 1 {
-            format!("第 {page} 页未查询到历史借阅记录。")
-        } else {
-            "未查询到历史借阅记录。".to_owned()
-        };
-        return Hint::new(HintLevel::Info, message).into();
-    }
+impl From<&BorrowHistoryData> for Type {
+    fn from(history: &BorrowHistoryData) -> Self {
+        if history.books.is_empty() {
+            let message = if history.page > 1 {
+                format!("第 {} 页未查询到历史借阅记录。", history.page)
+            } else {
+                "未查询到历史借阅记录。".to_owned()
+            };
+            return Hint::new(HintLevel::Info, message).into();
+        }
 
-    let title = if page > 1 {
-        format!("历史借阅 · 第 {page} 页 · 共 {} 条", history.books.len())
-    } else {
-        format!("历史借阅 · 共 {} 条", history.books.len())
-    };
-    let mut table = Table::new(
-        title,
-        [
-            "题名",
-            "索书号",
-            "馆藏地",
-            "借出日期",
-            "应还日期",
-            "归还日期",
-            "续借次数",
-        ],
-    )
-    .index(1);
-    for book in &history.books {
-        table.push_row(history_row(book));
+        let title = if history.page > 1 {
+            format!(
+                "历史借阅 · 第 {} 页 · 共 {} 条",
+                history.page,
+                history.books.len()
+            )
+        } else {
+            format!("历史借阅 · 共 {} 条", history.books.len())
+        };
+        let mut table = Table::new(
+            title,
+            [
+                "题名",
+                "索书号",
+                "馆藏地",
+                "借出日期",
+                "应还日期",
+                "归还日期",
+                "续借次数",
+            ],
+        )
+        .index(1);
+        for book in &history.books {
+            table.push_row(history_row(book));
+        }
+        table.into()
     }
-    table.into()
 }
 
 #[cfg(test)]
@@ -139,12 +212,24 @@ mod tests {
     }
 
     #[test]
-    fn formats_current_table() {
+    fn current_json_is_semantic_and_human_formats_table() {
         let current = CurrentBorrowing {
             books: vec![sample_book()],
             borrow_limit: Some(20),
         };
-        let text = current_table(&current).human(&Theme::NoColor, 140);
+        let data = CurrentBorrowingData::from(&current);
+        let output = Output::new(&data, &data).expect("构造输出");
+
+        assert_eq!(output.data()["borrow_limit"], 20);
+        assert_eq!(output.data()["books"][0]["title"], "示例图书");
+        assert_eq!(output.data()["books"][0]["borrow_date"], "2001-12-27");
+        assert_eq!(
+            output.data()["books"][0]["return_date"],
+            serde_json::Value::Null
+        );
+        assert!(output.data().get("headers").is_none());
+
+        let text = output.human().human(&Theme::NoColor, 140);
         assert!(text.contains("当前借阅 · 1 册 / 上限 20 册"), "{text}");
         assert!(text.contains("示例图书"), "{text}");
         assert!(text.contains("2001-12-27"), "{text}");
@@ -152,27 +237,41 @@ mod tests {
     }
 
     #[test]
-    fn formats_history_table() {
+    fn history_json_keeps_page_and_dates() {
         let history = BorrowHistory {
             books: vec![sample_book()],
         };
-        let text = history_table(&history, 2).human(&Theme::NoColor, 140);
+        let data = BorrowHistoryData::new(&history, 2);
+        let output = Output::new(&data, &data).expect("构造输出");
+
+        assert_eq!(output.data()["page"], 2);
+        assert_eq!(output.data()["books"][0]["call_no"], "TP1 1");
+        assert_eq!(output.data()["books"][0]["due_date"], "2002-03-02");
+        assert!(output.data().get("rows").is_none());
+
+        let text = output.human().human(&Theme::NoColor, 140);
         assert!(text.contains("历史借阅 · 第 2 页 · 共 1 条"), "{text}");
         assert!(text.contains("归还日期"), "{text}");
         assert!(text.contains("-"), "{text}");
     }
 
     #[test]
-    fn formats_empty_lists_as_hints() {
+    fn empty_lists_keep_arrays_and_show_hints() {
         let empty_current = CurrentBorrowing {
             books: Vec::new(),
             borrow_limit: None,
         };
-        let current = current_table(&empty_current).human(&Theme::NoColor, 80);
-        assert!(current.contains("当前没有借阅中的图书"), "{current}");
+        let current_data = CurrentBorrowingData::from(&empty_current);
+        let current = Output::new(&current_data, &current_data).expect("构造输出");
+        assert_eq!(current.data()["books"], serde_json::json!([]));
+        let text = current.human().human(&Theme::NoColor, 80);
+        assert!(text.contains("当前没有借阅中的图书"), "{text}");
 
         let empty_history = BorrowHistory { books: Vec::new() };
-        let history = history_table(&empty_history, 2).human(&Theme::NoColor, 80);
-        assert!(history.contains("第 2 页未查询到历史借阅记录"), "{history}");
+        let history_data = BorrowHistoryData::new(&empty_history, 2);
+        let history = Output::new(&history_data, &history_data).expect("构造输出");
+        assert_eq!(history.data()["books"], serde_json::json!([]));
+        let text = history.human().human(&Theme::NoColor, 80);
+        assert!(text.contains("第 2 页未查询到历史借阅记录"), "{text}");
     }
 }

@@ -58,7 +58,7 @@ pub async fn run(cli: CLI) -> Result<Output, AppError> {
         Command::Sport(args) => sport::run(args, dump).await.map(Output::from),
         Command::Phone(args) => phone::run(args, dump).await.map(Output::from),
         Command::Register(args) => register::run(args, dump).await.map(Output::from),
-        Command::Library(args) => library::run(args, dump).await.map(Output::from),
+        Command::Library(args) => library::run(args, dump).await,
         Command::Lost(args) => lost::run(args, dump).await.map(Output::from),
         Command::Volunteer(args) => volunteer::run(args, dump).await.map(Output::from),
         Command::Info => info::run(),
