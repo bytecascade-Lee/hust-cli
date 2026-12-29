@@ -26,7 +26,7 @@ REQUIREMENTS: tuple[Expectation[Tool], ...] = (
     _require(node.TOOL, "22.0.0"),
     _require(pnpm.TOOL, "11.0.0"),
     _require(rustc.TOOL, "1.85.0"),
-    _require(cargo.TOOL, "1.85.0"),
+    _require(cargo.CLI_TOOL, "1.85.0"),
 )
 
 
