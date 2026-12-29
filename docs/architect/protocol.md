@@ -459,6 +459,7 @@ Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
   ```
 
 - 响应为 JSON，`code == 200` 表示成功；`result.borrowBookList` 为借阅记录，当前借阅还包含 `borrowLimitCount`、`hasBorrowCount`。
+- 无数据时 `result` 可能为 `null`（例如历史借阅为空且 `count` 为 `0`），应按空列表处理，而不是视为响应错误。
 - 单条记录字段：`title`、`callNo`、`libraryLocation`、`borrowTime`、`shouldReturnTime`、`returnTime`、`renewCount`；日期可能为 `null` 或空字符串。
 - `hust library`（别名 `lib`）默认查询当前借阅；`hust library current` 显式查询当前借阅；`hust library history [--page N]` 查询指定页的历史借阅。
 - `?type=appointment`、`?type=outdate`、`?type=arrears` 对应的预约、超期、欠款接口尚未实现，相关 TODO 留待后续。

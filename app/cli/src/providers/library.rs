@@ -223,7 +223,7 @@ struct LibraryResponse<T> {
     result: Option<T>,
 }
 
-fn check_response<T>(response: LibraryResponse<T>, context: &str) -> Result<T, AppError> {
+fn check_response<T>(response: LibraryResponse<T>, context: &str) -> Result<Option<T>, AppError> {
     if response.code != 200 {
         let message = response
             .info
@@ -234,15 +234,18 @@ fn check_response<T>(response: LibraryResponse<T>, context: &str) -> Result<T, A
             response.code
         )));
     }
-    response
-        .result
-        .ok_or_else(|| AppError::upstream(format!("图书馆{context}接口缺少 result 字段")))
+    Ok(response.result)
 }
 
 fn parse_current_response(
     response: LibraryResponse<RawCurrentResult>,
 ) -> Result<CurrentBorrowing, AppError> {
-    let result = check_response(response, "当前借阅")?;
+    let Some(result) = check_response(response, "当前借阅")? else {
+        return Ok(CurrentBorrowing {
+            books: Vec::new(),
+            borrow_limit: None,
+        });
+    };
     let books = parse_books(result.borrow_book_list)?;
     Ok(CurrentBorrowing {
         books,
@@ -253,7 +256,9 @@ fn parse_current_response(
 fn parse_history_response(
     response: LibraryResponse<RawHistoryResult>,
 ) -> Result<BorrowHistory, AppError> {
-    let result = check_response(response, "历史借阅")?;
+    let Some(result) = check_response(response, "历史借阅")? else {
+        return Ok(BorrowHistory { books: Vec::new() });
+    };
     let books = parse_books(result.borrow_book_list)?;
     Ok(BorrowHistory { books })
 }
@@ -330,6 +335,25 @@ mod tests {
             Some("2001-12-27")
         );
         assert_eq!(current.books[0].return_date, None);
+    }
+
+    #[test]
+    fn parses_empty_history_when_result_is_null() {
+        let raw: LibraryResponse<RawHistoryResult> = serde_json::from_str(
+            r#"{"status":200,"code":200,"info":"ok","result":null,"count":0,"page":1,"logInfo":null}"#,
+        )
+        .expect("解析空历史借阅");
+        let history = parse_history_response(raw).expect("空历史借阅不应报错");
+        assert!(history.books.is_empty());
+    }
+
+    #[test]
+    fn parses_empty_current_when_result_is_null() {
+        let raw: LibraryResponse<RawCurrentResult> =
+            serde_json::from_str(r#"{"code":200,"result":null}"#).expect("解析空当前借阅");
+        let current = parse_current_response(raw).expect("空当前借阅不应报错");
+        assert!(current.books.is_empty());
+        assert_eq!(current.borrow_limit, None);
     }
 
     #[test]
