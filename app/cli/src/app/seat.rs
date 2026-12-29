@@ -7,7 +7,7 @@ use serde::Serialize;
 use crate::cli::seat::{SeatArgs, SeatCommand};
 use crate::error::AppError;
 use crate::output::{Hint, HintLevel, Output, Table, Type};
-use crate::providers::inqseat::{self, Building, BuildingState, Classroom, ClassroomStatus};
+use crate::providers::inqseat::{self, Building, Classroom, ClassroomStatus};
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
 
@@ -286,6 +286,7 @@ impl From<&BuildingStateData> for Type {
 mod tests {
     use super::*;
     use crate::output::{Render, Theme};
+    use crate::providers::inqseat::BuildingState;
 
     fn sample_building() -> Building {
         Building {

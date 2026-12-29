@@ -76,24 +76,12 @@ impl Output {
         })
     }
 
-    /// 兼容尚未迁移的命令：暂以展示模型的 JSON 作为数据
-    pub fn from_human(human: Type) -> Self {
-        let data = human.json();
-        Self { data, human }
-    }
-
     pub fn data(&self) -> &Value {
         &self.data
     }
 
     pub fn human(&self) -> &Type {
         &self.human
-    }
-}
-
-impl From<Type> for Output {
-    fn from(human: Type) -> Self {
-        Self::from_human(human)
     }
 }
 
