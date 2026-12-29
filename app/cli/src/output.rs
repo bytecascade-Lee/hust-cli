@@ -11,6 +11,7 @@ pub use hint::{Hint, HintLevel};
 pub use table::Table;
 pub use theme::Theme;
 
+use serde::Serialize;
 use serde_json::{Value, json};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
@@ -56,6 +57,49 @@ impl From<Hint> for Type {
     }
 }
 
+/// 统一输出结果
+///
+/// `data` 是命令的语义 JSON，`human` 是人类可读呈现；两者由同一份 DTO 生成。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Output {
+    data: Value,
+    human: Type,
+}
+
+impl Output {
+    /// 由语义 DTO 构造输出；人类视图通过 `Into<Type>` 提供
+    pub fn new<T: Serialize + ?Sized>(
+        data: &T,
+        human: impl Into<Type>,
+    ) -> Result<Self, AppError> {
+        Ok(Self {
+            data: serde_json::to_value(data)
+                .map_err(|error| AppError::other(format!("序列化输出失败：{error}")))?,
+            human: human.into(),
+        })
+    }
+
+    /// 兼容尚未迁移的命令：暂以展示模型的 JSON 作为数据
+    pub fn from_human(human: Type) -> Self {
+        let data = human.json();
+        Self { data, human }
+    }
+
+    pub fn data(&self) -> &Value {
+        &self.data
+    }
+
+    pub fn human(&self) -> &Type {
+        &self.human
+    }
+}
+
+impl From<Type> for Output {
+    fn from(human: Type) -> Self {
+        Self::from_human(human)
+    }
+}
+
 /// 输出渲染接口
 ///
 /// 使用具体类型调用，不引入动态分发，也不使用 RPIT。
@@ -82,26 +126,48 @@ impl Render for Type {
     }
 }
 
+/// 成功 JSON 信封；字段顺序固定为 schema / command / ok / meta / data
+#[derive(Serialize)]
+struct SuccessEnvelope<'a> {
+    schema: u8,
+    command: &'a str,
+    ok: bool,
+    meta: EnvelopeMeta,
+    data: &'a Value,
+}
+
+#[derive(Serialize)]
+struct EnvelopeMeta {
+    fetched_at: String,
+    source: String,
+}
+
 /// 输出成功结果到标准输出
-pub fn success(result: &Type, format: Format, command: &str, source: &str, no_color: bool) {
+pub fn success(result: &Output, format: Format, command: &str, source: &str, no_color: bool) {
     match format {
         Format::Human => {
             let theme = Theme::for_stdout(no_color);
             let width = terminal_width();
-            println!("{}", result.human(&theme, width));
+            println!("{}", result.human().human(&theme, width));
         }
         Format::Json => {
-            let envelope = json!({
-                "schema": 1,
-                "command": command,
-                "ok": true,
-                "data": result.json(),
-                "meta": {
-                    "fetched_at": time::now_iso8601(),
-                    "source": source,
+            let envelope = SuccessEnvelope {
+                schema: 1,
+                command,
+                ok: true,
+                meta: EnvelopeMeta {
+                    fetched_at: time::now_iso8601(),
+                    source: source.to_owned(),
                 },
-            });
-            print_json(&envelope);
+                data: result.data(),
+            };
+            match serde_json::to_string_pretty(&envelope) {
+                Ok(text) => println!("{text}"),
+                Err(error) => {
+                    let message = format!("序列化输出失败：{error}");
+                    eprintln!("  {} {message}", Theme::NoColor.error(icons::ICON_ERROR));
+                }
+            }
         }
     }
 }
@@ -139,16 +205,6 @@ pub fn error(err: &AppError, format: Format, command: Option<&str>, no_color: bo
             });
             let text = serde_json::to_string_pretty(&envelope).unwrap_or_else(|_| "{}".to_owned());
             eprintln!("{text}");
-        }
-    }
-}
-
-fn print_json(value: &Value) {
-    match serde_json::to_string_pretty(value) {
-        Ok(text) => println!("{text}"),
-        Err(error) => {
-            let message = format!("序列化输出失败：{error}");
-            eprintln!("  {} {message}", Theme::NoColor.error(icons::ICON_ERROR));
         }
     }
 }
