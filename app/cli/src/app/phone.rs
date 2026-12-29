@@ -2,14 +2,49 @@
 
 use std::path::Path;
 
+use serde::Serialize;
+
 use crate::app::session::Session;
 use crate::cli::phone::PhoneArgs;
 use crate::error::AppError;
-use crate::output::{Hint, HintLevel, Table, Type};
+use crate::output::{Hint, HintLevel, Output, Table, Type};
 use crate::providers::hkwxy;
 use crate::providers::phone::{self, PhoneEntry};
 
-pub async fn run(args: PhoneArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
+/// 电话条目
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PhoneEntryData {
+    pub unit_name: String,
+    pub telephone: String,
+}
+
+impl From<&PhoneEntry> for PhoneEntryData {
+    fn from(entry: &PhoneEntry) -> Self {
+        Self {
+            unit_name: entry.unit_name.clone(),
+            telephone: entry.telephone.clone(),
+        }
+    }
+}
+
+/// 电话列表
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PhoneListData {
+    pub keyword: Option<String>,
+    pub entries: Vec<PhoneEntryData>,
+}
+
+impl PhoneListData {
+    pub fn new(entries: &[PhoneEntry], keyword: &str) -> Self {
+        let keyword = keyword.trim();
+        Self {
+            keyword: (!keyword.is_empty()).then(|| keyword.to_owned()),
+            entries: entries.iter().map(PhoneEntryData::from).collect(),
+        }
+    }
+}
+
+pub async fn run(args: PhoneArgs, dump_dir: Option<&Path>) -> Result<Output, AppError> {
     let mut session = Session::open(dump_dir)?;
     let keyword = args.keyword.as_deref().map(str::trim).unwrap_or("");
 
@@ -19,29 +54,30 @@ pub async fn run(args: PhoneArgs, dump_dir: Option<&Path>) -> Result<Type, AppEr
     };
 
     session.finish()?;
-    Ok(phone_table(&entries, keyword))
+    let data = PhoneListData::new(&entries, keyword);
+    Output::new(&data, &data)
 }
 
-fn phone_table(entries: &[PhoneEntry], keyword: &str) -> Type {
-    if entries.is_empty() {
-        let message = if keyword.is_empty() {
-            "未查询到电话信息。".to_owned()
-        } else {
-            format!("未查询到与「{keyword}」匹配的电话。")
-        };
-        return Hint::new(HintLevel::Info, message).into();
-    }
+impl From<&PhoneListData> for Type {
+    fn from(data: &PhoneListData) -> Self {
+        if data.entries.is_empty() {
+            let message = match data.keyword.as_deref() {
+                Some(keyword) => format!("未查询到与「{keyword}」匹配的电话。"),
+                None => "未查询到电话信息。".to_owned(),
+            };
+            return Hint::new(HintLevel::Info, message).into();
+        }
 
-    let title = if keyword.is_empty() {
-        format!("全校电话 · 共 {} 条", entries.len())
-    } else {
-        format!("全校电话 · {keyword} · 共 {} 条", entries.len())
-    };
-    let mut table = Table::new(title, ["单位名称", "电话"]).index(1);
-    for entry in entries {
-        table.push_row([entry.unit_name.clone(), entry.telephone.clone()]);
+        let title = match data.keyword.as_deref() {
+            Some(keyword) => format!("全校电话 · {keyword} · 共 {} 条", data.entries.len()),
+            None => format!("全校电话 · 共 {} 条", data.entries.len()),
+        };
+        let mut table = Table::new(title, ["单位名称", "电话"]).index(1);
+        for entry in &data.entries {
+            table.push_row([entry.unit_name.clone(), entry.telephone.clone()]);
+        }
+        table.into()
     }
-    table.into()
 }
 
 #[cfg(test)]
@@ -57,8 +93,16 @@ mod tests {
     }
 
     #[test]
-    fn formats_phone_table_with_keyword_count() {
-        let text = phone_table(&sample_entries(), "示例").human(&Theme::NoColor, 100);
+    fn phone_json_is_semantic_and_human_contains_table() {
+        let data = PhoneListData::new(&sample_entries(), "示例");
+        let output = Output::new(&data, &data).expect("构造输出");
+
+        assert_eq!(output.data()["keyword"], "示例");
+        assert_eq!(output.data()["entries"][0]["unit_name"], "示例单位");
+        assert_eq!(output.data()["entries"][0]["telephone"], "0000-0000");
+        assert!(output.data().get("rows").is_none());
+
+        let text = output.human().human(&Theme::NoColor, 100);
         assert!(text.contains("全校电话 · 示例 · 共 1 条"), "{text}");
         assert!(text.contains("单位名称"), "{text}");
         assert!(text.contains("示例单位"), "{text}");
@@ -66,8 +110,13 @@ mod tests {
     }
 
     #[test]
-    fn formats_empty_phone_as_hint() {
-        let text = phone_table(&[], "不存在").human(&Theme::NoColor, 80);
+    fn empty_phone_keeps_empty_array_and_shows_hint() {
+        let data = PhoneListData::new(&[], "不存在");
+        let output = Output::new(&data, &data).expect("构造输出");
+
+        assert_eq!(output.data()["keyword"], "不存在");
+        assert_eq!(output.data()["entries"], serde_json::json!([]));
+        let text = output.human().human(&Theme::NoColor, 80);
         assert!(text.contains("未查询到与「不存在」匹配的电话"), "{text}");
     }
 }
