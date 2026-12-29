@@ -76,4 +76,4 @@ diff *args:
 
 # 清理 Rust 构建产物
 clean:
-    cargo clean
+    cargo clean --manifest-path app/Cargo.toml

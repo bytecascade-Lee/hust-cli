@@ -10,7 +10,7 @@
 desktop.ini
 
 ### Rust ###
-/target
+/app/target/
 
 ### Python / uv ###
 /.venv/

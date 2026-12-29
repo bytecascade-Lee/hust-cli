@@ -28,9 +28,9 @@ runs:
         -   name: Cache Rust build
             uses: Swatinem/rust-cache@v2
             with:
-                workspaces: .
+                workspaces: app
                 key: ${{ inputs.target }}
 
         -   name: Fetch Rust dependencies
             shell: bash
-            run: cargo fetch --locked
+            run: cargo fetch --locked --manifest-path app/Cargo.toml
