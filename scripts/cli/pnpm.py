@@ -18,10 +18,6 @@ TOOL = Tool(
     PnpmError,
     cwd=PROJECT_BASE_DIR,
     timeout=Timeout.NORMAL,
+    capture=True,
     hint="请安装 pnpm 并加入 PATH：https://pnpm.io/installation",
 )
-
-
-def install() -> None:
-    """按 lockfile 安装项目工具依赖（tauri-cli）"""
-    _ = TOOL.run(["install", "--frozen-lockfile"], timeout=Timeout.EXTENDED, capture=False)

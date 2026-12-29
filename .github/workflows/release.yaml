@@ -70,7 +70,7 @@ jobs:
                 uses: ./.github/actions/setup
                 with:
                     uv: true
-                    node: true
+                    tauri: true
                     rust: true
                     target: ${{ matrix.target }}
 

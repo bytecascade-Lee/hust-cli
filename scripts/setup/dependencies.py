@@ -9,7 +9,7 @@ import hashlib
 import shutil
 from pathlib import Path
 
-from cli import cargo, pnpm, uv
+from cli import cargo, pnpm, tauri, uv
 from common.constant.paths import (
     NODE_MODULES_DIR,
     SITECUSTOMIZE_TEMPLATE_PATH,
@@ -29,7 +29,7 @@ def problems() -> list[str]:
     result: list[str] = []
     if not NODE_MODULES_DIR.is_dir() or not TAURI_BIN_DIR.is_dir():
         result.append(
-            f"Node 工具依赖未安装: {relative_path(NODE_MODULES_DIR)} 不存在；执行 `uv run ./scripts/setup.py`"
+            f"Tauri 工具依赖未安装: {relative_path(NODE_MODULES_DIR)} 不存在；执行 `uv run ./scripts/setup.py`"
         )
     if not VENV_DIR.is_dir():
         result.append(f"Python 虚拟环境未创建: {relative_path(VENV_DIR)} 不存在；执行 `uv run ./scripts/setup.py`")
@@ -43,20 +43,20 @@ def problems() -> list[str]:
 
 
 def apply() -> None:
-    """Node -> Cargo -> Python -> 重建导入钩子；顺序固定，钩子必须落在虚拟环境建好之后"""
-    _install_node()
+    """Tauri -> Cargo -> Python -> 重建导入钩子；顺序固定，钩子必须落在虚拟环境建好之后"""
+    _install_tauri()
     _fetch_backend()
     _sync_python()
     _install_hook()
 
 
-def _install_node() -> None:
-    """按 lockfile 安装 pnpm 工具依赖"""
-    info("安装 Node 工具依赖: pnpm install --frozen-lockfile")
+def _install_tauri() -> None:
+    """在 web/tauri 按 lockfile 安装 tauri-cli 依赖"""
+    info("安装 Tauri 工具依赖: pnpm install --frozen-lockfile（cwd=web/tauri）")
     try:
-        pnpm.install()
+        tauri.install()
     except pnpm.PnpmError as error:
-        raise EnvError(f"Node 工具依赖安装失败: {error}") from error
+        raise EnvError(f"Tauri 工具依赖安装失败: {error}") from error
 
 
 def _fetch_backend() -> None:
