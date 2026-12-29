@@ -28,5 +28,5 @@ def generate() -> None:
 
     info(f"生成 CLI 文档：markdown={relative_path(CLI_DOC_REFERENCE_PATH)!r}")
     info(f"生成 CLI 打包资产：completions={relative_path(CLI_COMPLETIONS_DIR)!r}，man={relative_path(CLI_MAN_DIR)!r}")
-    cargo.run_docgen(CLI_DOC_REFERENCE_PATH, CLI_COMPLETIONS_DIR, CLI_MAN_DIR)
+    cargo.docgen(CLI_DOC_REFERENCE_PATH, CLI_COMPLETIONS_DIR, CLI_MAN_DIR)
     success(f"已生成 CLI 文档与打包资产：{relative_path(CLI_GENERATED_DIR)!r}")

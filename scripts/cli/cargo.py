@@ -96,7 +96,10 @@ def test(target: Target) -> int:
 
 
 def lint(target: Target) -> None:
-    """依次 lint cli 与 docgen：各执行一次 `cargo clippy --locked --target <triple> --all-targets -- -D warnings`"""
+    """
+    依次 lint cli 与 docgen 各执行一次
+    `cargo clippy --locked --target <triple> --all-targets -- -D warnings`
+    """
     args = [
         "clippy",
         "--locked",
@@ -151,7 +154,7 @@ def clippy_fix(target: Target) -> None:
         _clippy(tool, args)
 
 
-def run_docgen(markdown: Path, completions: Path, man: Path) -> None:
+def docgen(markdown: Path, completions: Path, man: Path) -> None:
     """在 docgen 目录以 dev profile 运行文档生成器，输出路径必须为绝对路径"""
     _ = DOCGEN_TOOL.run(
         [
