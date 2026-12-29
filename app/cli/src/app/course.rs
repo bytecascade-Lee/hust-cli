@@ -2,19 +2,128 @@
 
 use std::path::Path;
 
-use rust_decimal::Decimal;
+use serde::Serialize;
 
 use crate::app::format;
 use crate::app::session::Session;
 use crate::cli::course::{CourseArgs, CourseCommand};
 use crate::error::AppError;
-use crate::output::{Hint, HintLevel, Table, Type};
+use crate::output::{Hint, HintLevel, Output, Table, Type};
 use crate::providers::mhub;
 use crate::providers::mhub::school_course::{self, CourseSchedule, SchoolCourse};
 use crate::providers::smartcourse;
-use crate::providers::smartcourse::course::{self, CourseList};
+use crate::providers::smartcourse::course::{self, Course, CourseList, CourseSemester};
 
-pub async fn run(args: CourseArgs, dump_dir: Option<&Path>) -> Result<Type, AppError> {
+/// 学期
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CourseSemesterData {
+    pub section_id: String,
+    pub code: String,
+    pub name: String,
+}
+
+impl From<&CourseSemester> for CourseSemesterData {
+    fn from(semester: &CourseSemester) -> Self {
+        Self {
+            section_id: semester.section_id.clone(),
+            code: semester.code.to_string(),
+            name: semester.name.clone(),
+        }
+    }
+}
+
+/// 我学的课
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct StudyCourseData {
+    pub name: String,
+    pub credits: Option<String>,
+    pub hours: Option<u32>,
+}
+
+impl From<&Course> for StudyCourseData {
+    fn from(course: &Course) -> Self {
+        Self {
+            name: course.name.clone(),
+            credits: course.credits.map(|credits| credits.to_string()),
+            hours: course.hours,
+        }
+    }
+}
+
+/// 我学的课列表
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct StudyCoursesData {
+    pub semester: CourseSemesterData,
+    pub courses: Vec<StudyCourseData>,
+}
+
+impl From<&CourseList> for StudyCoursesData {
+    fn from(list: &CourseList) -> Self {
+        Self {
+            semester: CourseSemesterData::from(&list.semester),
+            courses: list.courses.iter().map(StudyCourseData::from).collect(),
+        }
+    }
+}
+
+/// 课程上课安排
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CourseScheduleData {
+    pub teacher: Option<String>,
+    pub weekday: Option<String>,
+    pub classroom: Option<String>,
+    pub start_week: Option<u32>,
+    pub end_week: Option<u32>,
+    pub start_period: Option<u32>,
+    pub end_period: Option<u32>,
+}
+
+impl From<&CourseSchedule> for CourseScheduleData {
+    fn from(schedule: &CourseSchedule) -> Self {
+        Self {
+            teacher: schedule.teacher.clone(),
+            weekday: schedule.weekday.clone(),
+            classroom: schedule.classroom.clone(),
+            start_week: schedule.start_week,
+            end_week: schedule.end_week,
+            start_period: schedule.start_period,
+            end_period: schedule.end_period,
+        }
+    }
+}
+
+/// 全校课程
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SchoolCourseData {
+    pub name: String,
+    pub code: String,
+    pub class_name: String,
+    pub schedules: Vec<CourseScheduleData>,
+}
+
+impl From<&SchoolCourse> for SchoolCourseData {
+    fn from(course: &SchoolCourse) -> Self {
+        Self {
+            name: course.name.clone(),
+            code: course.code.clone(),
+            class_name: course.class_name.clone(),
+            schedules: course
+                .schedules
+                .iter()
+                .map(CourseScheduleData::from)
+                .collect(),
+        }
+    }
+}
+
+/// 全校课程列表
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SchoolCoursesData {
+    pub keyword: String,
+    pub courses: Vec<SchoolCourseData>,
+}
+
+pub async fn run(args: CourseArgs, dump_dir: Option<&Path>) -> Result<Output, AppError> {
     let CourseArgs { semester, command } = args;
     let mut session = Session::open(dump_dir)?;
 
@@ -22,12 +131,17 @@ pub async fn run(args: CourseArgs, dump_dir: Option<&Path>) -> Result<Type, AppE
         Some(CourseCommand::Search(search)) => {
             let mut site = mhub::site(&session.http, &mut session.cookies);
             let courses = school_course::query_courses(&mut site, &search.keyword).await?;
-            school_courses_table(&courses, &search.keyword)
+            let data = SchoolCoursesData {
+                keyword: search.keyword,
+                courses: courses.iter().map(SchoolCourseData::from).collect(),
+            };
+            Output::new(&data, &data)?
         }
         None => {
             let mut site = smartcourse::site(&session.http, &mut session.cookies);
             let list = course::fetch_study_courses(&mut site, semester.as_ref()).await?;
-            courses_table(&list)
+            let data = StudyCoursesData::from(&list);
+            Output::new(&data, &data)?
         }
     };
 
@@ -35,37 +149,42 @@ pub async fn run(args: CourseArgs, dump_dir: Option<&Path>) -> Result<Type, AppE
     Ok(output)
 }
 
-fn format_decimal(value: Option<Decimal>) -> String {
-    value.map_or_else(|| "-".to_owned(), |value| value.to_string())
+fn format_decimal(value: Option<&str>) -> String {
+    value.map_or_else(|| "-".to_owned(), str::to_owned)
 }
 
 fn format_hours(value: Option<u32>) -> String {
     value.map_or_else(|| "-".to_owned(), |value| value.to_string())
 }
 
-fn courses_table(list: &CourseList) -> Type {
-    let CourseList { semester, courses } = list;
-    if courses.is_empty() {
-        return Hint::new(
-            HintLevel::Info,
-            format!("{} 未查询到我学的课。", semester.name),
-        )
-        .into();
-    }
+impl From<&StudyCoursesData> for Type {
+    fn from(data: &StudyCoursesData) -> Self {
+        if data.courses.is_empty() {
+            return Hint::new(
+                HintLevel::Info,
+                format!("{} 未查询到我学的课。", data.semester.name),
+            )
+            .into();
+        }
 
-    let mut table = Table::new(
-        format!("我学的课 · {} · 共 {} 门", semester.name, courses.len()),
-        ["课程", "学分", "课时"],
-    )
-    .index(1);
-    for course in courses {
-        table.push_row([
-            course.name.clone(),
-            format_decimal(course.credits),
-            format_hours(course.hours),
-        ]);
+        let mut table = Table::new(
+            format!(
+                "我学的课 · {} · 共 {} 门",
+                data.semester.name,
+                data.courses.len()
+            ),
+            ["课程", "学分", "课时"],
+        )
+        .index(1);
+        for course in &data.courses {
+            table.push_row([
+                course.name.clone(),
+                format_decimal(course.credits.as_deref()),
+                format_hours(course.hours),
+            ]);
+        }
+        table.into()
     }
-    table.into()
 }
 
 fn format_span(start: Option<u32>, end: Option<u32>, unit: &str) -> Option<String> {
@@ -78,7 +197,7 @@ fn format_span(start: Option<u32>, end: Option<u32>, unit: &str) -> Option<Strin
     }
 }
 
-fn format_schedule(schedule: &CourseSchedule) -> String {
+fn format_schedule(schedule: &CourseScheduleData) -> String {
     let mut parts = Vec::new();
     if let Some(weekday) = schedule
         .weekday
@@ -109,7 +228,7 @@ fn format_schedule(schedule: &CourseSchedule) -> String {
     }
 }
 
-fn format_schedules(schedules: &[CourseSchedule]) -> String {
+fn format_schedules(schedules: &[CourseScheduleData]) -> String {
     let rendered: Vec<String> = schedules
         .iter()
         .map(format_schedule)
@@ -122,7 +241,7 @@ fn format_schedules(schedules: &[CourseSchedule]) -> String {
     }
 }
 
-fn format_teachers(schedules: &[CourseSchedule]) -> String {
+fn format_teachers(schedules: &[CourseScheduleData]) -> String {
     let mut teachers: Vec<&str> = Vec::new();
     for schedule in schedules {
         if let Some(teacher) = schedule
@@ -142,30 +261,32 @@ fn format_teachers(schedules: &[CourseSchedule]) -> String {
     }
 }
 
-fn school_courses_table(courses: &[SchoolCourse], keyword: &str) -> Type {
-    if courses.is_empty() {
-        return Hint::new(
-            HintLevel::Info,
-            format!("未查询到与 `{keyword}` 相关的课程。"),
-        )
-        .into();
-    }
+impl From<&SchoolCoursesData> for Type {
+    fn from(data: &SchoolCoursesData) -> Self {
+        if data.courses.is_empty() {
+            return Hint::new(
+                HintLevel::Info,
+                format!("未查询到与 `{}` 相关的课程。", data.keyword),
+            )
+            .into();
+        }
 
-    let mut table = Table::new(
-        format!("全校课程 · {keyword} · 共 {} 条", courses.len()),
-        ["课程", "课号", "课堂", "教师", "安排"],
-    )
-    .index(1);
-    for course in courses {
-        table.push_row([
-            course.name.clone(),
-            format::non_empty_or_dash(Some(course.code.as_str())),
-            format::non_empty_or_dash(Some(course.class_name.as_str())),
-            format_teachers(&course.schedules),
-            format_schedules(&course.schedules),
-        ]);
+        let mut table = Table::new(
+            format!("全校课程 · {} · 共 {} 条", data.keyword, data.courses.len()),
+            ["课程", "课号", "课堂", "教师", "安排"],
+        )
+        .index(1);
+        for course in &data.courses {
+            table.push_row([
+                course.name.clone(),
+                format::non_empty_or_dash(Some(course.code.as_str())),
+                format::non_empty_or_dash(Some(course.class_name.as_str())),
+                format_teachers(&course.schedules),
+                format_schedules(&course.schedules),
+            ]);
+        }
+        table.into()
     }
-    table.into()
 }
 
 #[cfg(test)]
@@ -173,6 +294,7 @@ mod tests {
     use super::*;
     use crate::output::{Render, Theme};
     use crate::providers::smartcourse::course::{Course, CourseSemester};
+    use rust_decimal::Decimal;
 
     fn sample_semester() -> CourseSemester {
         CourseSemester {
@@ -219,7 +341,7 @@ mod tests {
     }
 
     #[test]
-    fn formats_courses_table() {
+    fn study_courses_json_is_semantic_and_human_contains_table() {
         let list = CourseList {
             semester: sample_semester(),
             courses: vec![
@@ -227,24 +349,36 @@ mod tests {
                 sample_course("示例课程乙", Some(Decimal::new(25, 1)), Some(40)),
             ],
         };
-        let text = courses_table(&list).human(&Theme::NoColor, 100);
+        let data = StudyCoursesData::from(&list);
+        let output = Output::new(&data, &data).expect("构造输出");
+
+        assert_eq!(output.data()["semester"]["code"], "20011");
+        assert_eq!(output.data()["semester"]["name"], "2001-2002第一学期");
+        assert_eq!(output.data()["courses"][0]["name"], "示例课程甲");
+        assert_eq!(output.data()["courses"][0]["credits"], "3");
+        assert_eq!(output.data()["courses"][0]["hours"], 48);
+        assert_eq!(output.data()["courses"][1]["credits"], "2.5");
+
+        let text = output.human().human(&Theme::NoColor, 100);
         assert!(
             text.contains("我学的课 · 2001-2002第一学期 · 共 2 门"),
             "{text}"
         );
         assert!(text.contains("示例课程甲"), "{text}");
-        assert!(text.contains("3"), "{text}");
         assert!(text.contains("48"), "{text}");
         assert!(text.contains("2.5"), "{text}");
     }
 
     #[test]
-    fn formats_empty_courses_as_hint() {
+    fn empty_study_courses_keep_array_and_show_hint() {
         let list = CourseList {
             semester: sample_semester(),
             courses: Vec::new(),
         };
-        let text = courses_table(&list).human(&Theme::NoColor, 100);
+        let data = StudyCoursesData::from(&list);
+        let output = Output::new(&data, &data).expect("构造输出");
+        assert_eq!(output.data()["courses"], serde_json::json!([]));
+        let text = output.human().human(&Theme::NoColor, 100);
         assert!(
             text.contains("2001-2002第一学期 未查询到我学的课。"),
             "{text}"
@@ -252,14 +386,27 @@ mod tests {
     }
 
     #[test]
-    fn formats_school_courses_table() {
-        let text =
-            school_courses_table(&[sample_school_course()], "C++").human(&Theme::NoColor, 300);
+    fn school_courses_json_is_semantic_and_human_contains_schedules() {
+        let data = SchoolCoursesData {
+            keyword: "C++".to_owned(),
+            courses: vec![SchoolCourseData::from(&sample_school_course())],
+        };
+        let output = Output::new(&data, &data).expect("构造输出");
+
+        assert_eq!(output.data()["keyword"], "C++");
+        assert_eq!(output.data()["courses"][0]["name"], "C++程序设计（本）");
+        assert_eq!(output.data()["courses"][0]["code"], "DEMO001");
+        assert_eq!(
+            output.data()["courses"][0]["schedules"][0]["weekday"],
+            "星期三"
+        );
+        assert_eq!(output.data()["courses"][0]["schedules"][0]["start_week"], 3);
+
+        let text = output.human().human(&Theme::NoColor, 300);
         assert!(text.contains("全校课程 · C++ · 共 1 条"), "{text}");
         assert!(text.contains("C++程序设计（本）"), "{text}");
         assert!(text.contains("DEMO001"), "{text}");
         assert!(text.contains("示例课堂1：张三"), "{text}");
-        assert!(text.contains("张三"), "{text}");
         assert!(
             text.contains("星期三 第7-8节 第3-12周 示例楼A101"),
             "{text}"
@@ -271,14 +418,20 @@ mod tests {
     }
 
     #[test]
-    fn formats_empty_school_courses_as_hint() {
-        let text = school_courses_table(&[], "不存在").human(&Theme::NoColor, 100);
+    fn empty_school_courses_keep_array_and_show_hint() {
+        let data = SchoolCoursesData {
+            keyword: "不存在".to_owned(),
+            courses: Vec::new(),
+        };
+        let output = Output::new(&data, &data).expect("构造输出");
+        assert_eq!(output.data()["courses"], serde_json::json!([]));
+        let text = output.human().human(&Theme::NoColor, 100);
         assert!(text.contains("未查询到与 `不存在` 相关的课程。"), "{text}");
     }
 
     #[test]
     fn formats_schedule_edges() {
-        let schedule = CourseSchedule {
+        let schedule = CourseScheduleData {
             teacher: None,
             weekday: None,
             classroom: None,
@@ -289,7 +442,7 @@ mod tests {
         };
         assert_eq!(format_schedule(&schedule), "第2节 第4周");
 
-        let empty = CourseSchedule {
+        let empty = CourseScheduleData {
             teacher: None,
             weekday: None,
             classroom: None,
