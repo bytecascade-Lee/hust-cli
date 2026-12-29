@@ -15,8 +15,12 @@ class UnsupportedActionError(Exception):
 class Action(StrEnum):
     """支持动作"""
 
+    DEV = "dev"
+    CHECK = "check"
+    TEST = "test"
     BUILD = "build"
     RELEASE = "release"
-    TEST = "test"
-    CHECK = "check"
-    DEV = "dev"
+
+    @classmethod
+    def actions(cls) -> tuple["Action", ...]:
+        return tuple(action for action in cls)

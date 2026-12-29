@@ -18,7 +18,7 @@ import sys
 from collections.abc import Callable
 
 from cli import basedpyright, cargo, ruff, rustc
-from common import gate
+from common import support
 from common.constant.paths import SCRIPTS_DIR
 from common.entity.target import Target, UnsupportedTargetError
 from common.enums.action import Action
@@ -57,7 +57,7 @@ def main(*, is_interrupted: Callable[[], bool] = never_interrupted) -> int:
     target = Target(rustc.resolve_triple(args.target))
     info(f"当前目标三元组为 {target.triple!r}")
 
-    _ = gate.ensure(target, Action.CHECK, host=rustc.host_target())
+    _ = support.is_supported(target, Action.CHECK)
 
     info("检查 Rust 格式")
     cargo.check_format()
@@ -96,7 +96,7 @@ if __name__ == "__main__":
         try:
             sys.exit(main(is_interrupted=is_interrupted))
         except (
-            gate.GateError,
+            support.SupportedError,
             LintError,
             basedpyright.BasedpyrightError,
             cargo.CargoError,
