@@ -57,7 +57,7 @@ pub struct QrArgs {
     #[arg(long)]
     pub save: bool,
 
-    /// 将二维码图片写入指定文件（隐含 --save）
+    /// 将二维码图片写入指定文件（等价于同时启用 --save）
     #[arg(long, value_name = "FILE")]
     pub out: Option<PathBuf>,
 

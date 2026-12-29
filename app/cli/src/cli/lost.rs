@@ -17,7 +17,7 @@ pub struct LostArgs {
     #[arg(long, global = true, value_name = "KEYWORD")]
     pub keyword: Option<String>,
 
-    /// 页码，从 1 开始
+    /// 页码，从 1 开始（对 mine 同样生效）
     #[arg(
         long,
         global = true,
@@ -27,7 +27,7 @@ pub struct LostArgs {
     )]
     pub page: u32,
 
-    /// 每页条数
+    /// 每页条数（对 mine 同样生效）
     #[arg(
         long,
         global = true,

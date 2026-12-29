@@ -244,17 +244,6 @@ async fn list(
     jar: &mut CookieJar,
     args: ElectricityListArgs,
 ) -> Result<Type, AppError> {
-    if args.building.is_some() && args.area.is_none() {
-        return Err(AppError::usage("使用 --building 时必须同时提供 --area")
-            .with_hint("运行 hust balance electricity list 查看可用区域"));
-    }
-    if args.floor.is_some() && (args.area.is_none() || args.building.is_none()) {
-        return Err(
-            AppError::usage("使用 --floor 时必须同时提供 --area 和 --building")
-                .with_hint("运行 hust balance electricity list --area ID 查看可用楼栋"),
-        );
-    }
-
     let Some(area_id) = args.area else {
         let areas = {
             let mut site = sdhq::site(client, jar);

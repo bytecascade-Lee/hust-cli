@@ -242,4 +242,12 @@ fn grade_rejects_invalid_arguments() {
         .output()
         .expect("运行 hust");
     assert_eq!(output.status.code(), Some(2));
+
+    for year in ["1899", "2101"] {
+        let output = hust(home.path())
+            .args(["grade", "year", "--year", year])
+            .output()
+            .expect("运行 hust");
+        assert_eq!(output.status.code(), Some(2), "year: {year}");
+    }
 }
