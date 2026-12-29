@@ -14,11 +14,11 @@ use crate::cli::auth::{LoginArgs, QrArgs};
 use crate::common::time;
 use crate::config::app_paths;
 use crate::error::AppError;
-use crate::output::{Hint, HintLevel, Type};
+use crate::output::Output;
 use crate::state::cookies::CookieJar;
 use crate::state::http::HttpClient;
 use crate::util::qr;
-use data::{QrSaveData, SessionInfoData};
+use data::{LogoutData, QrSaveData, SessionInfoData, SessionUserData};
 
 const QR_LOGIN_TTL_SECONDS: Duration = Duration::from_secs(180);
 
@@ -33,7 +33,11 @@ fn default_qr_path(uuid: &Uuid) -> PathBuf {
     app_paths::temp_dir().join(format!("hust-qr-{short}.png"))
 }
 
-pub async fn login(args: LoginArgs, dump_dir: Option<&Path>, json: bool) -> Result<Type, AppError> {
+pub async fn login(
+    args: LoginArgs,
+    dump_dir: Option<&Path>,
+    json: bool,
+) -> Result<Output, AppError> {
     if !crate::console::caps().stderr_tty {
         return Err(
             AppError::interactive("无法在终端显示二维码：stderr 不是终端").with_hint(
@@ -52,16 +56,18 @@ pub async fn login(args: LoginArgs, dump_dir: Option<&Path>, json: bool) -> Resu
     eprintln!("正在等待扫码（最多 3 分钟）...");
 
     let data = wait_for_login(&uuid, &credential_store, dump_dir, json).await?;
-    Ok(data.into_card("登录成功", "已登录").into())
+    let human = data.into_card("登录成功", "已登录");
+    Output::new(&data, human)
 }
 
-pub async fn qr(args: QrArgs, dump_dir: Option<&Path>, json: bool) -> Result<Type, AppError> {
+pub async fn qr(args: QrArgs, dump_dir: Option<&Path>, json: bool) -> Result<Output, AppError> {
     if let Some(uuid) = args.uuid {
         let credential_store = open_store();
 
         eprintln!("正在等待扫码（UUID：{uuid}）...");
         let data = wait_for_login(&uuid, &credential_store, dump_dir, json).await?;
-        return Ok(data.into_card("登录成功", "已登录").into());
+        let human = data.into_card("登录成功", "已登录");
+        return Output::new(&data, human);
     }
 
     if args.save || args.out.is_some() {
@@ -73,10 +79,10 @@ pub async fn qr(args: QrArgs, dump_dir: Option<&Path>, json: bool) -> Result<Typ
         let absolute = std::path::absolute(&path).unwrap_or(path);
         let data = QrSaveData {
             uuid,
-            path: absolute,
+            path: absolute.display().to_string(),
             expired_at: qr_expired_at()?,
         };
-        return Ok(data.into_card().into());
+        return Output::new(&data, &data);
     }
 
     Err(AppError::usage("需要指定 --save/--out 或 --uuid")
@@ -130,11 +136,11 @@ async fn wait_for_login(
     );
     Ok(SessionInfoData {
         expired_at: saved.expired_at(),
-        user_info,
+        user: user_info.as_ref().map(SessionUserData::from),
     })
 }
 
-pub async fn status(dump_dir: Option<&Path>) -> Result<Type, AppError> {
+pub async fn status(dump_dir: Option<&Path>) -> Result<Output, AppError> {
     let saved = app_session::require(&open_store())?;
 
     let client = HttpClient::with_dump_dir(dump_dir)?;
@@ -148,14 +154,15 @@ pub async fn status(dump_dir: Option<&Path>) -> Result<Type, AppError> {
     tracing::debug!("CAS 会话校验通过");
     let data = SessionInfoData {
         expired_at: saved.expired_at(),
-        user_info: saved.user_info,
+        user: saved.user_info.as_ref().map(SessionUserData::from),
     };
-    Ok(data.into_card("会话信息", "已登录").into())
+    Output::new(&data, &data)
 }
 
-pub async fn logout() -> Result<Type, AppError> {
+pub async fn logout() -> Result<Output, AppError> {
     let credential_store = open_store();
     session::clear(&credential_store).map_err(store::to_app_error)?;
     tracing::info!("已清除本地会话");
-    Ok(Hint::new(HintLevel::Success, "已退出登录。").into())
+    let data = LogoutData { logged_out: true };
+    Output::new(&data, &data)
 }
