@@ -17,7 +17,7 @@ use crate::common::time::now_iso8601;
 use crate::config::mode;
 
 /// 项目根目录标记文件
-const ROOT_MARKER: &str = "Cargo.toml";
+const ROOT_MARKER: &str = "pyproject.toml";
 
 /// 用户目录下的应用数据根目录名
 const USER_ROOT_NAME: &str = ".hust-cli";
@@ -105,7 +105,7 @@ fn detect_binary_path() -> PathBuf {
 
 /// 根据运行形态确定项目/软件根目录
 ///
-/// 开发态向上查找包含 `Cargo.toml` 的目录；发布态取可执行文件所在目录。
+/// 开发态向上查找包含 `pyproject.toml` 的目录；发布态取可执行文件所在目录。
 fn detect_root_dir(form: AppForm, binary_path: &Path) -> PathBuf {
     let exe_dir = binary_path
         .parent()
@@ -118,7 +118,7 @@ fn detect_root_dir(form: AppForm, binary_path: &Path) -> PathBuf {
             .filter(|dir| !dir.as_os_str().is_empty())
             .find(|dir| dir.join(ROOT_MARKER).is_file())
             .map(Path::to_path_buf)
-            .expect("无法找到项目根目录：未找到 Cargo.toml"),
+            .expect("无法找到项目根目录：未找到 pyproject.toml"),
         AppForm::Production => exe_dir.to_path_buf(),
     }
 }
@@ -352,12 +352,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn detect_develop_root_by_cargo_toml() {
+    fn detect_develop_root_by_pyproject_toml() {
         let root = test_subdir("detect_develop_root").join("project");
         let exe = root.join("target").join("debug").join("hust.exe");
         std::fs::create_dir_all(exe.parent().expect("exe 父目录")).expect("创建 exe 目录");
-        std::fs::write(root.join("Cargo.toml"), "[package]\nname = \"test\"\n")
-            .expect("写入 Cargo.toml");
+        std::fs::write(root.join("pyproject.toml"), "[project]\nname = \"test\"\n")
+            .expect("写入 pyproject.toml");
 
         assert_eq!(detect_root_dir(AppForm::Develop, &exe), root);
     }

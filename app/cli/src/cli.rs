@@ -38,7 +38,7 @@ use sport::SportArgs;
 use volunteer::VolunteerArgs;
 
 /// 顶层帮助界面的品牌标识，编译时嵌入二进制
-const LOGO: &str = include_str!("../resources/cli/logo.txt");
+const LOGO: &str = include_str!("../../../resources/cli/logo.txt");
 
 #[derive(Debug, Parser)]
 #[command(

@@ -2,7 +2,7 @@
 //!
 //! 集成测试无法拿到库内 `#[cfg(test)]` 的测试目录，因此这里复制同一套规则：
 //! 每次分配项目 `data/tests/test-<uuid[..8]>`，并写入 `test.json`。
-//! 修改库内 `src/config/app_paths.rs` 的测试目录或 `test.json` 结构时需同步本文件。
+//! 修改库内 `app/cli/src/config/app_paths.rs` 的测试目录或 `test.json` 结构时需同步本文件。
 
 use std::env;
 use std::path::{Path, PathBuf};
@@ -13,7 +13,7 @@ use serde::Serialize;
 use uuid::Uuid;
 
 /// 项目根目录标记文件
-const ROOT_MARKER: &str = "Cargo.toml";
+const ROOT_MARKER: &str = "pyproject.toml";
 
 /// 测试目录名中保留的 UUID 字符数
 const TEST_RUN_ID_SHORT_LEN: usize = 8;
@@ -47,7 +47,7 @@ pub fn test_home() -> TestHome {
     TestHome { path: test_dir }
 }
 
-/// 从当前测试进程可执行文件向上查找含 `Cargo.toml` 的项目根目录
+/// 从当前测试进程可执行文件向上查找含 `pyproject.toml` 的项目根目录
 fn detect_root_dir() -> PathBuf {
     let exe = env::current_exe().expect("无法获取当前可执行文件路径");
     let exe_dir = exe
@@ -59,7 +59,7 @@ fn detect_root_dir() -> PathBuf {
         .filter(|dir| !dir.as_os_str().is_empty())
         .find(|dir| dir.join(ROOT_MARKER).is_file())
         .map(Path::to_path_buf)
-        .expect("无法找到项目根目录：未找到 Cargo.toml")
+        .expect("无法找到项目根目录：未找到 pyproject.toml")
 }
 
 /// 测试运行元数据的自述文件（`test.json`）
