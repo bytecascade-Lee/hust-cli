@@ -19,17 +19,26 @@ const COMPLETION_SHELLS: [Shell; 4] = [Shell::Bash, Shell::Zsh, Shell::Fish, She
     about = "生成 hust CLI 的文档、补全与 man page"
 )]
 struct Args {
-    /// 输出的 Markdown 命令参考路径
-    #[arg(long, value_name = "FILE")]
+    /// 输出的 Markdown 命令参考路径（必须为绝对路径）
+    #[arg(long, value_name = "FILE", value_parser = parse_absolute_path)]
     markdown: PathBuf,
 
-    /// 输出 shell 补全脚本的目录
-    #[arg(long, value_name = "DIR")]
+    /// 输出 shell 补全脚本的目录（必须为绝对路径）
+    #[arg(long, value_name = "DIR", value_parser = parse_absolute_path)]
     completions: PathBuf,
 
-    /// 输出 man page 的目录
-    #[arg(long, value_name = "DIR")]
+    /// 输出 man page 的目录（必须为绝对路径）
+    #[arg(long, value_name = "DIR", value_parser = parse_absolute_path)]
     man: PathBuf,
+}
+
+fn parse_absolute_path(value: &str) -> Result<PathBuf, String> {
+    let path = PathBuf::from(value);
+    if path.is_absolute() {
+        Ok(path)
+    } else {
+        Err(format!("路径必须为绝对路径：{value}"))
+    }
 }
 
 fn main() -> ExitCode {
@@ -106,6 +115,42 @@ fn write_if_changed(path: &Path, data: &[u8]) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn absolute_paths_are_accepted() {
+        let base = std::env::temp_dir();
+        let args = Args::try_parse_from([
+            "hust-cli-docgen",
+            "--markdown",
+            base.join("reference.md").to_str().expect("UTF-8 路径"),
+            "--completions",
+            base.join("completions").to_str().expect("UTF-8 路径"),
+            "--man",
+            base.join("man").to_str().expect("UTF-8 路径"),
+        ])
+        .expect("绝对路径应被接受");
+
+        assert_eq!(args.markdown, base.join("reference.md"));
+        assert_eq!(args.completions, base.join("completions"));
+        assert_eq!(args.man, base.join("man"));
+    }
+
+    #[test]
+    fn relative_paths_are_rejected() {
+        let base = std::env::temp_dir();
+        let error = Args::try_parse_from([
+            "hust-cli-docgen",
+            "--markdown",
+            "docs/cli/reference.md",
+            "--completions",
+            base.join("completions").to_str().expect("UTF-8 路径"),
+            "--man",
+            base.join("man").to_str().expect("UTF-8 路径"),
+        ])
+        .expect_err("相对路径应被拒绝");
+
+        assert!(error.to_string().contains("绝对路径"), "{error}");
+    }
 
     #[test]
     fn markdown_contains_commands_without_logo() {
