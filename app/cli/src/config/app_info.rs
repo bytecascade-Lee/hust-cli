@@ -39,6 +39,7 @@ pub struct AppInfo {
 #[cfg(mode = "dev")]
 fn raw() -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
         .join("resources")
         .join("gen")
         .join("build")
@@ -56,7 +57,7 @@ fn raw() -> String {
 fn raw() -> &'static str {
     include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/resources/gen/build/build_info.json"
+        "/../../resources/gen/build/build_info.json"
     ))
 }
 

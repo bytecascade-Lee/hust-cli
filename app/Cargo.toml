@@ -1,0 +1,21 @@
+[workspace]
+members = ["cli"]
+default-members = ["cli"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0-dev"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[profile.dev]
+codegen-units = 256
+debug = 1
+lto = false
+opt-level = 0
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

@@ -8,11 +8,13 @@ cargo 命令封装
 from collections.abc import Sequence
 
 from cli.tool import Timeout, Tool
-from common.constant.paths import PROJECT_BASE_DIR
+from common.constant.paths import CARGO_TOML_PATH, PROJECT_BASE_DIR
 from common.entity.target import Target
 
 CLIPPY_ALL_TARGETS = "--all-targets"
 CLIPPY_DENY = "warnings"
+MAIN_PACKAGE = "hust-cli-rs"
+MAIN_BIN = "hust"
 
 
 class CargoError(Exception):
@@ -30,43 +32,77 @@ TOOL = Tool(
 )
 
 
+def _args(command: str, *args: str) -> list[str]:
+    """构造带 workspace manifest 路径的 cargo 参数"""
+    return [command, "--manifest-path", str(CARGO_TOML_PATH), *args]
+
+
 def lock() -> None:
     """刷新工作区成员在 Cargo.lock 里的版本：`cargo update --workspace --offline`"""
-    args = ["update", "--workspace", "--offline"]
-    _ = TOOL.run(args)
+    _ = TOOL.run(_args("update", "--workspace", "--offline"))
 
 
 def fetch() -> None:
     """下载 Cargo 依赖：`cargo fetch --locked`"""
-    args = ["fetch", "--locked"]
-    _ = TOOL.run(args, timeout=Timeout.NETWORK)
+    _ = TOOL.run(_args("fetch", "--locked"), timeout=Timeout.NETWORK)
 
 
 def build(target: Target) -> None:
-    """构建 release 二进制：`cargo build --release --locked --target <triple>`"""
-    args = ["build", "--release", "--locked", "--target", target.triple]
+    """构建 release 二进制：`cargo build --release --locked --package hust-cli-rs --bin hust`"""
+    args = _args(
+        "build",
+        "--release",
+        "--locked",
+        "--package",
+        MAIN_PACKAGE,
+        "--bin",
+        MAIN_BIN,
+        "--target",
+        target.triple,
+    )
     _ = TOOL.run(args, timeout=Timeout.EXTENDED)
 
 
 def run(target: Target, extra: Sequence[str] = ()) -> int:
     """以开发态运行二进制，其余参数原样透传给 `cargo run`，返回进程退出码"""
-    args = ["run", "--locked", "--target", target.triple, "--", *extra]
+    args = _args(
+        "run",
+        "--locked",
+        "--package",
+        MAIN_PACKAGE,
+        "--bin",
+        MAIN_BIN,
+        "--target",
+        target.triple,
+        "--",
+        *extra,
+    )
     return TOOL.run(args, timeout=Timeout.UNRESTRICTED, allow=range(1, 256)).returncode
 
 
 def test(target: Target) -> int:
-    """运行测试：`cargo test --locked --target <triple>`，返回退出码"""
-    args = ["test", "--locked", "--target", target.triple]
+    """运行 workspace 测试：`cargo test --locked --workspace --target <triple>`，返回退出码"""
+    args = _args("test", "--locked", "--workspace", "--target", target.triple)
     return TOOL.run(args, timeout=Timeout.EXTENDED).returncode
 
 
 def lint(target: Target) -> None:
     """
-    执行 lint：`cargo clippy --locked --target <triple> --all-targets -- -D warnings`
+    执行 workspace lint：`cargo clippy --locked --workspace --all-targets -- -D warnings`
 
     :raise CargoError: clippy 组件缺失时给出安装提示
     """
-    args = ["clippy", "--locked", "--target", target.triple, CLIPPY_ALL_TARGETS, "--", "-D", CLIPPY_DENY]
+    args = _args(
+        "clippy",
+        "--locked",
+        "--workspace",
+        "--target",
+        target.triple,
+        CLIPPY_ALL_TARGETS,
+        "--",
+        "-D",
+        CLIPPY_DENY,
+    )
     try:
         _ = TOOL.run(args, timeout=Timeout.EXTENDED)
     except CargoError as error:
@@ -79,9 +115,18 @@ def fix(target: Target) -> None:
     """
     应用编译器提供的安全自动修复：
 
-    `cargo fix --locked --target <triple> --all-targets --allow-dirty --allow-staged`
+    `cargo fix --locked --workspace --target <triple> --all-targets --allow-dirty --allow-staged`
     """
-    args = ["fix", "--locked", "--target", target.triple, CLIPPY_ALL_TARGETS, "--allow-dirty", "--allow-staged"]
+    args = _args(
+        "fix",
+        "--locked",
+        "--workspace",
+        "--target",
+        target.triple,
+        CLIPPY_ALL_TARGETS,
+        "--allow-dirty",
+        "--allow-staged",
+    )
     _ = TOOL.run(args, timeout=Timeout.EXTENDED)
 
 
@@ -89,12 +134,13 @@ def clippy_fix(target: Target) -> None:
     """
     应用 clippy 提供的安全自动修复：
 
-    `cargo clippy --fix --locked --target <triple> --all-targets --allow-dirty --allow-staged -- -D warnings`
+    `cargo clippy --fix --locked --workspace --all-targets --allow-dirty --allow-staged -- -D warnings`
     """
-    args = [
+    args = _args(
         "clippy",
         "--fix",
         "--locked",
+        "--workspace",
         "--target",
         target.triple,
         CLIPPY_ALL_TARGETS,
@@ -103,7 +149,7 @@ def clippy_fix(target: Target) -> None:
         "--",
         "-D",
         CLIPPY_DENY,
-    ]
+    )
     try:
         _ = TOOL.run(args, timeout=Timeout.EXTENDED)
     except CargoError as error:
@@ -113,10 +159,10 @@ def clippy_fix(target: Target) -> None:
 
 
 def format() -> None:
-    """格式化：`cargo fmt`"""
-    _ = TOOL.run(["fmt"])
+    """格式化：`cargo fmt --all`"""
+    _ = TOOL.run(_args("fmt", "--all"))
 
 
 def check_format() -> None:
-    """检查格式：`cargo fmt --check`"""
-    _ = TOOL.run(["fmt", "--check"])
+    """检查格式：`cargo fmt --all --check`"""
+    _ = TOOL.run(_args("fmt", "--all", "--check"))

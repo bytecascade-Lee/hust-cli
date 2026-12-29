@@ -78,7 +78,7 @@ just test x86_64-pc-windows-msvc
 
 ## 测试与夹具
 
-- 离线响应夹具位于 `resources/tests/`，使用方式见该目录的 `README.md` 与 `tests/common/fixtures.rs`。
+- 离线响应夹具位于 `resources/tests/`，使用方式见该目录的 `README.md` 与 `app/cli/tests/common/fixtures.rs`。
 - 测试不得访问真实校园网络，不得依赖真实账号。
 - 运行测试会在 `data/tests/test-<uuid[..8]>/` 下生成测试数据，该目录被忽略且不会自动删除。
 - 新增夹具必须脱敏：不得包含真实 Cookie、TGC、JSESSIONID、accessToken、学号、姓名、手机号、房间号、银行卡号或其他个人信息。
