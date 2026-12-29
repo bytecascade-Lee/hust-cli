@@ -532,6 +532,6 @@ HUST_CLI_DUMP_DIR=<DIR> hust <command>
 ### 16.2 测试夹具
 
 - 夹具位于 `resources/tests/`，按 `common/`、`cas/`、`one/`、`mhub/`、`hubs/`、`sdhq/`、`smartcourse/`、`hkwxy/`、`inqseat/`、`ecard/`、`dekt/`、`petyxy/`、`register/`、`library/`、`lost/` 分组。
-- 集成测试通过 `tests/common/fixtures.rs::fixture("路径")` 读取，不在测试代码中硬编码大段响应。
+- 集成测试通过 `app/cli/tests/common/fixtures.rs::fixture("路径")` 读取，不在测试代码中硬编码大段响应。
 - 夹具必须脱敏：不要包含真实 Cookie、票据、学号、姓名、房间号等个人信息。
 - 新增协议或接口改版时：先用 `--dump-dir` 采集 → 人工脱敏 → 放入 `resources/tests/` → 更新本文档与 wiremock 测试。

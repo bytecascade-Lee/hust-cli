@@ -546,7 +546,7 @@ Dependabot 等自动化 PR 同样遵守本规范：
 | `data/` | 运行期数据、测试记录、日志与本地凭据 |
 | `release/` | 本地发布产物与 CI 日志归档 |
 | `assets/` | CI 构建产物汇总目录 |
-| `target/` | Rust 构建产物 |
+| `app/target/` | Rust 构建产物 |
 | `resources/gen/` | 构建信息等生成物 |
 | `docs/changes/`、`docs/diff/` | 提交信息与 diff 导出的中间产物 |
 | `.venv/`、`node_modules/` | 本地依赖目录 |
