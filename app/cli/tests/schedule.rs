@@ -272,8 +272,24 @@ fn schedule_help_lists_subcommands_and_flags() {
 
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
-    for expected in ["today", "week", "semester", "--semester", "--date"] {
+    for expected in ["today", "week", "semester"] {
         assert!(stdout.contains(expected), "缺少 {expected}：{stdout}");
+    }
+
+    for (subcommand, flags) in [
+        ("today", &["--date"][..]),
+        ("week", &["--semester", "--week"][..]),
+        ("semester", &["--semester"][..]),
+    ] {
+        let output = hust(home.path())
+            .args(["schedule", subcommand, "--help"])
+            .output()
+            .expect("运行 hust");
+        assert!(output.status.success(), "子命令 {subcommand} 帮助失败");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        for flag in flags {
+            assert!(stdout.contains(flag), "{subcommand} 缺少 {flag}：{stdout}");
+        }
     }
 }
 
@@ -281,7 +297,7 @@ fn schedule_help_lists_subcommands_and_flags() {
 fn schedule_rejects_invalid_date_and_week() {
     let home = test_home();
     let output = hust(home.path())
-        .args(["schedule", "--date", "2001/12/21"])
+        .args(["schedule", "today", "--date", "2001/12/21"])
         .output()
         .expect("运行 hust");
     assert_eq!(output.status.code(), Some(2));

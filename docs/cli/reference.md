@@ -228,7 +228,8 @@ HUST 校园服务命令行工具
 
 查询考试安排
 
-**Usage:** `hust exam [OPTIONS] [COMMAND]`
+**Usage:** `hust exam [OPTIONS]
+       exam <COMMAND>`
 
 ### Options
 
@@ -261,7 +262,8 @@ HUST 校园服务命令行工具
 
 查询空闲教室
 
-**Usage:** `hust free-room [OPTIONS] [COMMAND]`
+**Usage:** `hust free-room [OPTIONS]
+       free-room <COMMAND>`
 
 ### Options
 
@@ -291,21 +293,11 @@ HUST 校园服务命令行工具
 
 查询课程表
 
-**Usage:** `hust schedule [OPTIONS] [COMMAND]`
-
-### Options
-
-- **`--semester <CODE>`**
-
-  学期代码，缺省使用当前学期
-
-- **`--date <DATE>`**
-
-  查询日期（YYYY-MM-DD，缺省今天）
+**Usage:** `hust schedule [COMMAND]`
 
 ### `hust schedule today`
 
-查询指定日期的课表
+查询指定日期的课表（不指定子命令时的默认行为）
 
 **Usage:** `hust schedule today [OPTIONS]`
 
@@ -323,6 +315,10 @@ HUST 校园服务命令行工具
 
 #### Options
 
+- **`--semester <CODE>`**
+
+  学期代码，缺省使用当前学期
+
 - **`--week <WEEK>`**
 
   周次（缺省当前周）
@@ -331,7 +327,13 @@ HUST 校园服务命令行工具
 
 查询整学期课表
 
-**Usage:** `hust schedule semester`
+**Usage:** `hust schedule semester [OPTIONS]`
+
+#### Options
+
+- **`--semester <CODE>`**
+
+  学期代码，缺省使用当前学期
 
 ## `hust grade`
 
@@ -397,7 +399,8 @@ HUST 校园服务命令行工具
 
 查询智慧课程平台我学的课
 
-**Usage:** `hust course [OPTIONS] [COMMAND]`
+**Usage:** `hust course [OPTIONS]
+       course <COMMAND>`
 
 ### Options
 
@@ -421,7 +424,8 @@ HUST 校园服务命令行工具
 
 查询自习座位占用情况
 
-**Usage:** `hust seat [OPTIONS] [COMMAND]`
+**Usage:** `hust seat [OPTIONS]
+       seat <COMMAND>`
 
 ### Options
 
@@ -443,7 +447,8 @@ HUST 校园服务命令行工具
 
 查询学校体育体测成绩
 
-**Usage:** `hust sport [OPTIONS] [COMMAND]`
+**Usage:** `hust sport [OPTIONS]
+       sport <COMMAND>`
 
 ### Options
 
@@ -527,9 +532,7 @@ HUST 校园服务命令行工具
 
 - **`--status <STATUS>`**
 
-  查询状态，仅丢失/招领查询生效
-
-  Default value: `active`
+  查询状态，仅丢失/招领查询生效；缺省为寻找中/招领中
 
   Possible values:
 
