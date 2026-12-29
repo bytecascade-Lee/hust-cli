@@ -6,7 +6,7 @@
 
 文件名与包内布局是对外契约：
     hust-<version>-<os>-<arch>.zip
-    根层级: hust（Windows 上为 hust.exe）、README.md、LICENSE（存在时）
+    根层级: hust（Windows 上为 hust.exe）、README.md、LICENSE（存在时）、THIRD_PARTY_NOTICES.md
 """
 
 import zipfile
@@ -18,6 +18,7 @@ from common.constant.paths import (
     LICENSE_MIT_PATH,
     README_PATH,
     TARGET_DIR,
+    THIRD_PARTY_NOTICES_PATH,
 )
 from common.entity.target import Target
 from common.entity.version import Version
@@ -52,12 +53,15 @@ def _produce_archive(version: Version, target: Target, kind: Kind) -> Path:
         (README_PATH, "README.md"),
         (LICENSE_MIT_PATH, "LICENSE-MIT"),
         (LICENSE_APACHE_2_0_PATH, "LICENSE-APACHE-2.0"),
+        (THIRD_PARTY_NOTICES_PATH, "THIRD_PARTY_NOTICES.md"),
     ):
         if path.is_file():
             members.append((path, name))
 
     if not exe.is_file():
         raise PackageError(f"打包缺少二进制 {exe_name!r}：{str(exe)!r} 不存在")
+    if not THIRD_PARTY_NOTICES_PATH.is_file():
+        raise PackageError(f"打包缺少第三方许可证清单 {THIRD_PARTY_NOTICES_PATH.name!r}")
 
     dest = release_dir / asset_name(version, target, kind)
     dest.unlink(missing_ok=True)
