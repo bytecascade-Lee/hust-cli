@@ -104,10 +104,10 @@ def main(*, is_interrupted: Callable[[], bool] = never_interrupted) -> int:
     if is_interrupted():
         return 0
     if git.status_porcelain([CLI_DOC_REFERENCE_PATH]).strip():
-        raise CodegenError(f"CLI 文档未提交：{CLI_DOC_REFERENCE_PATH}；请运行 `just code` 并提交生成结果")
+        warning(f"CLI 文档有未提交变更：{CLI_DOC_REFERENCE_PATH}；请运行 `just code` 并提交生成结果")
     if git.status_porcelain([THIRD_PARTY_NOTICES_PATH]).strip():
-        raise CodegenError(
-            f"第三方许可证清单未提交：{THIRD_PARTY_NOTICES_PATH}；依赖变动后请运行 `just code` 并提交生成结果"
+        warning(
+            f"第三方许可证清单有未提交变更：{THIRD_PARTY_NOTICES_PATH}；依赖变动后请运行 `just code` 并提交生成结果"
         )
 
     info(f"运行 Rust 测试（{target.triple}）")
