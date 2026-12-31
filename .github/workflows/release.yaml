@@ -70,8 +70,8 @@ jobs:
                 uses: ./.github/actions/setup
                 with:
                     uv: true
-                    tauri: true
                     rust: true
+                    tauri: true
                     target: ${{ matrix.target }}
 
             -   name: Build and package
@@ -106,7 +106,6 @@ jobs:
                 uses: ./.github/actions/setup
                 with:
                     uv: true
-                    node: true
                     cnb: true
 
             -   name: Download artifacts
