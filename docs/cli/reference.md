@@ -46,6 +46,7 @@
     - [`hust lost mine`](#hust-lost-mine)
   - [`hust volunteer`](#hust-volunteer)
     - [`hust volunteer grade`](#hust-volunteer-grade)
+  - [`hust homepage`](#hust-homepage)
   - [`hust info`](#hust-info)
 
 # hust 命令参考
@@ -601,6 +602,25 @@ HUST 校园服务命令行工具
 查询第二课堂成绩单
 
 **Usage:** `hust volunteer grade`
+
+## `hust homepage`
+
+在默认浏览器中打开主页
+
+**Usage:** `hust homepage [OPTIONS]`
+
+### Options
+
+- **`--repo <REPO>`**
+
+  指定仓库
+
+  Default value: `github`
+
+  Possible values:
+
+  - `github`: GitHub 仓库
+  - `cnb`: CNB 仓库
 
 ## `hust info`
 
