@@ -224,7 +224,7 @@
 | 197 | time-core | 0.1.9 | [MIT](#mit) | Copyright (c) Jacob Pratt et al. |
 | 198 | tinystr | 0.8.5 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
 | 199 | tinyvec | 1.13.3 | [MIT](#mit) | Copyright (c) 2019 Daniel "Lokathor" Gee. |
-| 200 | tokio | 1.54.2 | [MIT](#mit) | Copyright (c) Tokio Contributors |
+| 200 | tokio | 1.55.1 | [MIT](#mit) | Copyright (c) Tokio Contributors |
 | 201 | tokio-rustls | 0.26.6 | [MIT](#mit) | Copyright 2017 quininer kel; Copyright (c) 2017 quininer kel |
 | 202 | tokio-util | 0.7.20 | [MIT](#mit) | Copyright (c) Tokio Contributors |
 | 203 | tower | 0.5.3 | [MIT](#mit) | Copyright (c) 2019 Tower Contributors |
@@ -243,7 +243,7 @@
 | 216 | utf8_iter | 1.1.0 | [MIT](#mit) | Copyright Mozilla Foundation |
 | 217 | utf8parse | 0.2.2 | [MIT](#mit) | Copyright (c) 2016 Joe Wilm |
 | 218 | utf_types | 1.0.0 | [MIT](#mit) | Copyright Mozilla Foundation |
-| 219 | uuid | 1.29.3 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers; Copyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon |
+| 219 | uuid | 1.30.0 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers; Copyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon |
 | 220 | want | 0.3.2 | [MIT](#mit) | Copyright (c) 2018-2019 Sean McArthur |
 | 221 | web_atoms | 0.3.0 | [MIT](#mit) | Copyright (c) 2014 The html5ever Project Developers |
 | 222 | webpki-roots | 1.0.12 | [CDLA-Permissive-2.0](#cdla-permissive-20) | （未声明） |
