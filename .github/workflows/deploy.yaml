@@ -1,0 +1,78 @@
+name: Deploy Site
+
+on:
+    workflow_dispatch:
+    # 启用自动部署时取消注释；仅监听 develop 与精确路径，不使用 tag，也不监听 PR。
+    # push:
+    #     branches:
+    #         - develop
+    #     paths:
+    #         - 'web/site/**'
+    #         - 'scripts/deploy.py'
+    #         - 'scripts/deploy/**'
+    #         - 'scripts/cli/pnpm.py'
+    #         - 'scripts/cli/tool.py'
+    #         - 'scripts/common/constant/paths.py'
+    #         - 'scripts/common/logger.py'
+    #         - 'scripts/util/sigint.py'
+    #         - '.github/workflows/deploy.yaml'
+    #         - '.github/actions/setup/action.yaml'
+    #         - '.github/actions/setup/node/action.yaml'
+    #         - '.github/actions/setup/site/action.yaml'
+    #         - 'pyproject.toml'
+    #         - 'uv.lock'
+
+permissions:
+    contents: read
+    pages: write
+    id-token: write
+
+env:
+    PYTHONIOENCODING: utf-8
+    PYTHONPATH: ${{ github.workspace }}/scripts
+    FORCE_COLOR: 1
+
+concurrency:
+    group: pages
+    cancel-in-progress: false
+
+jobs:
+    build:
+        name: Build
+        if: github.repository == 'bytecascade-Lee/hust-cli' && github.ref == 'refs/heads/develop'
+        runs-on: ubuntu-latest
+        steps:
+            -   name: Check out repository
+                uses: actions/checkout@v7
+
+            -   name: Set up toolchains
+                uses: ./.github/actions/setup
+                with:
+                    uv: true
+                    site: true
+
+            -   name: Configure Pages
+                uses: actions/configure-pages@v6
+
+            -   name: Build site
+                env:
+                    BASE_PATH: /${{ github.event.repository.name }}
+                run: uv run --frozen ./scripts/deploy.py
+
+            -   name: Upload Pages artifact
+                uses: actions/upload-pages-artifact@v5
+                with:
+                    path: web/site/build
+
+    deploy:
+        name: Deploy
+        needs: build
+        if: github.ref == 'refs/heads/develop'
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            -   name: Deploy to GitHub Pages
+                id: deployment
+                uses: actions/deploy-pages@v5
