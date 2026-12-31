@@ -39,7 +39,10 @@ hust homework
 
 # 课程查询
 hust course
+hust course --progress
 hust course search C++
+hust course outline 1
+hust course outline 1 --tasks --concurrency 4
 
 # 第二课堂成绩单
 hust volunteer grade

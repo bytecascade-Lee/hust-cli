@@ -8,7 +8,7 @@
 - `mhub/`：mhub.hust.edu.cn 学期、考试、成绩响应
 - `hubs/`：hubs.hust.edu.cn 课表响应
 - `sdhq/`：sdhq.hust.edu.cn 电费 WebService 响应
-- `smartcourse/`：smartcourse.hust.edu.cn 作业列表与我学的课 HTML 页面
+- `smartcourse/`：smartcourse.hust.edu.cn 作业列表、我学的课、学习进度、章节目录与任务点 HTML/JSON 响应
 - `hkwxy/`：hkwxy.hust.edu.cn 校园网套餐与流量使用情况 HTML 页面、全校电话 JSON 响应
 - `inqseat/`：inqseat.mhub.hust.edu.cn 自习座位查询的校区、教学楼与教室状态响应
 - `ecard/`：ecard.m.hust.edu.cn 校园卡消费与充值账单响应

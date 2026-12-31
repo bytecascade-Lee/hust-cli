@@ -30,6 +30,7 @@
   - [`hust homework`](#hust-homework)
   - [`hust course`](#hust-course)
     - [`hust course search`](#hust-course-search)
+    - [`hust course outline`](#hust-course-outline)
   - [`hust seat`](#hust-seat)
     - [`hust seat campuses`](#hust-seat-campuses)
   - [`hust sport`](#hust-sport)
@@ -408,6 +409,10 @@ HUST 校园服务命令行工具
 
   学期代码（例如 20011），缺省使用当前学期
 
+- **`--progress`**
+
+  同时查询每门课程的学习进度（每门课额外请求一次）
+
 ### `hust course search`
 
 按课程名称关键字查询全校课程
@@ -419,6 +424,34 @@ HUST 校园服务命令行工具
 - **`<KEYWORD>`**
 
   课程名称关键字（例如 C++）
+
+### `hust course outline`
+
+查询课程章节目录与任务点
+
+**Usage:** `hust course outline [OPTIONS] <INDEX>`
+
+#### Arguments
+
+- **`<INDEX>`**
+
+  课程序号（`hust course` 列表中的序号，从 1 开始）
+
+#### Options
+
+- **`--semester <SEMESTER>`**
+
+  学期代码（例如 20011），缺省使用当前学期
+
+- **`--tasks`**
+
+  抓取章节目录下所有任务点（视频、文档、测验等）；请求量较大，默认不启用
+
+- **`--concurrency <N>`**
+
+  抓取任务点时的并发数（需与 --tasks 一起使用）
+
+  Default value: `4`
 
 ## `hust seat`
 
