@@ -261,7 +261,61 @@ GET https://smartcourse.hust.edu.cn/mooc-smartcourse/mooc-ans/mooc2/work/all-tas
 
    - `sectionId` 与 `semesterNum` 必须成对匹配；`sectionId=0` 且 `semesterNum` 为空表示全部学期。
    - 返回 HTML 片段，每条课程为 `li.w_couritem`：`cname` 属性或 `h3` 为课程名，`dd.myxueke_dd` 中 `学分：` 与 `课时：` 分别为学分和课时。
+   - 每条课程还带课程标识属性：`cid`（课程 ID）、`classid`（教学班 ID）、`personId`/`personid`（cpi）、`kcenc`（课程访问口令）；查询章节目录与进度时需要这些字段。
    - 会话失效时返回 302（跳转 `/mh-smartcourse/?loginType=4...`）或登录页 HTML，需清除旧 smartcourse 会话 Cookie 后重新 CAS 登录并重试一次。
+
+### 7.4 学习进度
+
+```http
+GET https://smartcourse.hust.edu.cn/fyportal-smartcourse/fyportal/wfw/courselist/getstudyprogress
+  ?personId=<cpi>&classId=<classid>&courseId=<cid>&ckenc=<kcenc>
+X-Requested-With: XMLHttpRequest
+Referer: https://smartcourse.hust.edu.cn/fyportal-smartcourse/wfw/courselist/course3
+```
+
+- 请求参数 `ckenc` 取自课程列表 `li.w_couritem` 的 `kcenc` 属性（属性 `ckenc` 不用于此接口）。
+- 返回 JSON：`{"status":true,"jobcount":8,"finishjobcount":6,"rwdscore":75}`。`rwdscore` 为学习进度百分比（0–100），`jobcount` 为任务点总数，`finishjobcount` 为已完成任务点数；`status` 为 `false` 视为失败。
+- 每门课程一次请求，页面列表本身不含这三项；2026-12-31 实测。
+- 只读命令 `hust course --progress` 默认不开启，开启后并发 4 查询。
+
+### 7.5 章节目录与任务点
+
+章节目录树：
+
+```http
+GET https://smartcourse.hust.edu.cn/mooc-ans/mycourse/studentstudycourselist
+  ?courseId=<cid>&chapterId=0&clazzid=<classid>&cpi=<cpi>&mooc2=1
+```
+
+- 返回 HTML 片段；外层为 `ul > li`，每个节点是 `div.posCatalog_select`：
+  - 章 / 节节点：`id="<数字>"`，标题取 `span.posCatalog_title` 的 `title` 属性或文本，编号取 `em.posCatalog_sbar`；
+  - 知识点叶子节点：`id="cur<knowledgeId>"`，标题取 `span.posCatalog_name`，去掉 `cur` 前缀即 `knowledgeid`；
+  - 子节点在兄弟元素 `div.posCatalog_level > ul > li` 中递归。
+- 叶子节点的未完成任务点数取 `input.jobUnfinishCount` 的 `value`；缺失时取 `span.orangeNew` 的文本（实测 `0` 表示已完成）；二者都没有时不推断完成状态。
+- 课程暂无线上内容时返回空 `ul`（不视为错误）；2026-12-31 实测。
+
+知识点卡片列表：
+
+```http
+GET https://smartcourse.hust.edu.cn/mooc-ans/mycourse/studentstudyAjax
+  ?courseId=<cid>&clazzid=<classid>&chapterId=<knowledgeid>&cpi=<cpi>
+  &verificationcode=&mooc2=1&toComputer=false&microTopicId=0&editorPreview=0
+  &isPreviewVideo=false&videoWidth=0&videoHeight=0&targetVideoJobId=&cardIndex=0&ut=s
+```
+
+- 卡片数量取 `input#cardcount` 的 `value`；无该字段时按 `ul.prev_ul li` 数量，仍无则按 1。
+- 随后对每张卡片（`num` 从 0 开始）请求：
+
+```http
+GET https://smartcourse.hust.edu.cn/mooc-ans/knowledge/cards
+  ?clazzid=<classid>&courseid=<cid>&knowledgeid=<knowledgeid>&num=<卡片序号>&ut=s
+  &cpi=<cpi>&v=2025-0424-1038-4&mooc2=1&isMicroCourse=false&editorPreview=0&crossId=
+```
+
+- 页面中先出现 `mArg = "";`，再出现 `mArg = {...};`；解析时取最后一个后跟 `{` 的 `mArg` 赋值，按括号配平（跳过字符串内的括号）截取 JSON。
+- `attachments[]` 为主要数据：`type`（`video`、`document`、`workid` 等）、`jobid`、`objectId`/`objectid`、`isPassed`、`attDuration`（秒）、`playTime`（毫秒），以及 `property.{module,name,title,workid,size,objectid}`。视频 `module=insertvideo`、文档 `module=insertdoc`、测验为 `workid`/`work`。
+- 并发请求时偶发缺少 `mArg`，需重试（当前实现最多 3 次、间隔递增）。
+- 请求量较大：每个知识点 `1 + 卡片数` 次请求；`hust course outline --tasks` 默认不启用，启用后并发数受 `--concurrency`（1–16，默认 4）限制。
 
 ## 8. inqseat 自习座位（`http://inqseat.mhub.hust.edu.cn`）
 
