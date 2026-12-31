@@ -6,9 +6,4 @@ runs:
     steps:
         -   name: Install CNB CLI
             shell: bash
-            run: |
-                if ! command -v npm >/dev/null 2>&1; then
-                    echo "::error::安装 CNB CLI 需要 npm，请在 setup 中同时开启 node"
-                    exit 1
-                fi
-                npm install -g @cnbcool/cnb-cli@1.16.18
+            run: npm install -g @cnbcool/cnb-cli@1.16.18

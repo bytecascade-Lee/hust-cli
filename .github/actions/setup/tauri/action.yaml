@@ -1,5 +1,5 @@
 name: Setup Tauri CLI
-description: 在 web/tauri 下按 lockfile 安装 tauri-cli 依赖（需先准备 Node.js 与 pnpm）
+description: 在 web/tauri 下按 lockfile 安装 tauri-cli 依赖
 
 runs:
     using: composite
