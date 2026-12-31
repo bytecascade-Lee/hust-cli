@@ -8,6 +8,7 @@ pub mod exam;
 mod format;
 pub mod free_room;
 pub mod grade;
+pub mod homepage;
 pub mod homework;
 pub mod info;
 pub mod library;
@@ -60,6 +61,7 @@ pub async fn run(cli: CLI) -> Result<Output, AppError> {
         Command::Library(args) => library::run(args, dump).await,
         Command::Lost(args) => lost::run(args, dump).await,
         Command::Volunteer(args) => volunteer::run(args, dump).await,
+        Command::Homepage(args) => homepage::run(args),
         Command::Info => info::run(),
     }
 }

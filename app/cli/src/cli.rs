@@ -7,6 +7,7 @@ pub mod course;
 pub mod exam;
 pub mod free_room;
 pub mod grade;
+pub mod homepage;
 pub mod homework;
 pub mod library;
 pub mod lost;
@@ -27,6 +28,7 @@ use course::CourseArgs;
 use exam::ExamArgs;
 use free_room::FreeRoomArgs;
 use grade::GradeArgs;
+use homepage::HomepageArgs;
 use homework::HomeworkArgs;
 use library::LibraryArgs;
 use lost::LostArgs;
@@ -120,6 +122,8 @@ pub enum Command {
     Lost(LostArgs),
     /// 查询第二课堂成绩单与志愿时长
     Volunteer(VolunteerArgs),
+    /// 在默认浏览器中打开主页
+    Homepage(HomepageArgs),
     /// 显示版本与构建信息
     Info,
 }
@@ -144,6 +148,7 @@ impl Command {
             Command::Library(args) => args.id(),
             Command::Lost(args) => args.id(),
             Command::Volunteer(args) => args.id(),
+            Command::Homepage(_) => "homepage",
             Command::Info => "info",
         }
     }
@@ -167,6 +172,7 @@ impl Command {
             | Command::Library(_)
             | Command::Lost(_)
             | Command::Volunteer(_) => "live",
+            Command::Homepage(_) => "local",
             Command::Info => "local",
         }
     }
@@ -196,6 +202,37 @@ mod tests {
         ];
         for args in cases {
             assert!(parse(args).is_err(), "应当拒绝：{args:?}");
+        }
+    }
+
+    #[test]
+    fn homepage_defaults_to_github_and_accepts_repo() {
+        let CLI {
+            command: Command::Homepage(args),
+            ..
+        } = parse(&["hust", "homepage"]).expect("解析默认主页命令")
+        else {
+            panic!("应当解析为 homepage 命令");
+        };
+        assert_eq!(args.repo, homepage::Repo::Github);
+        assert_eq!(
+            args.repo.url(),
+            "https://github.com/bytecascade-Lee/hust-cli"
+        );
+
+        for (repo, url) in [
+            ("github", "https://github.com/bytecascade-Lee/hust-cli"),
+            ("cnb", "https://cnb.cool/ordinary-glory/hust-cli"),
+        ] {
+            let CLI {
+                command: Command::Homepage(args),
+                ..
+            } = parse(&["hust", "homepage", "--repo", repo]).expect("解析主页仓库参数")
+            else {
+                panic!("应当解析为 homepage 命令");
+            };
+            assert_eq!(args.repo.name(), repo);
+            assert_eq!(args.repo.url(), url);
         }
     }
 
