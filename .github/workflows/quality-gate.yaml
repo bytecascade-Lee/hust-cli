@@ -75,6 +75,7 @@ jobs:
                 with:
                     uv: true
                     rust: true
+                    site: true
                     target: ${{ matrix.target }}
 
             -   name: Run lint

@@ -6,6 +6,7 @@ Lint 入口
 
 顺序执行：
     Rust 格式检查 -> Rust lint -> 脚本入口 -> 脚本格式检查 -> 脚本 lint -> 脚本类型
+    -> 站点格式检查 -> 站点 lint -> 站点类型
 
 用法:
     uv run ./scripts/lint.py -t x86_64-pc-windows-msvc
@@ -17,7 +18,7 @@ import re
 import sys
 from collections.abc import Callable
 
-from cli import basedpyright, cargo, ruff, rustc
+from cli import basedpyright, cargo, pnpm, ruff, rustc
 from common import support
 from common.constant.paths import SCRIPTS_DIR
 from common.entity.target import Target, UnsupportedTargetError
@@ -86,8 +87,23 @@ def main(*, is_interrupted: Callable[[], bool] = never_interrupted) -> int:
 
     info("检查脚本类型")
     basedpyright.typecheck()
+    if is_interrupted():
+        return 0
 
-    success("Rust 与脚本 lint 通过")
+    info("检查站点格式")
+    pnpm.check_format()
+    if is_interrupted():
+        return 0
+
+    info("检查站点 lint")
+    pnpm.lint()
+    if is_interrupted():
+        return 0
+
+    info("检查站点类型")
+    pnpm.typecheck()
+
+    success("Rust、脚本与站点 lint 通过")
     return 0
 
 
@@ -100,6 +116,7 @@ if __name__ == "__main__":
             LintError,
             basedpyright.BasedpyrightError,
             cargo.CargoError,
+            pnpm.PnpmError,
             ruff.RuffError,
             rustc.RustcError,
             UnsupportedTargetError,
