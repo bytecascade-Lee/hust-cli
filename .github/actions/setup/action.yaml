@@ -5,20 +5,17 @@ inputs:
     uv:
         description: 安装 uv 并同步 Python 依赖
         default: 'false'
-    node:
-        description: 只安装 Node.js 与 pnpm 运行时，不安装项目依赖（供 cnb 等使用）
-        default: 'false'
-    tauri:
-        description: 安装 Node.js、pnpm 并安装 web/tauri 的 tauri-cli 依赖
+    rust:
+        description: 安装 Rust 工具链、恢复构建缓存并预取依赖
         default: 'false'
     site:
         description: 安装 Node.js、pnpm 并安装 web/site 的站点依赖
         default: 'false'
-    rust:
-        description: 安装 Rust 工具链（含 rustfmt 与 clippy）、恢复构建缓存并预取依赖
+    tauri:
+        description: 安装 Node.js、pnpm 并安装 web/tauri 的 tauri-cli 依赖
         default: 'false'
     cnb:
-        description: 安装 CNB CLI，要求同时开启 node
+        description: 安装 Node.js、pnpm 并安装 CNB CLI
         default: 'false'
     target:
         description: rust 开启时必填，目标三元组
@@ -31,23 +28,23 @@ runs:
             if: inputs.uv == 'true'
             uses: ./.github/actions/setup/uv
 
-        -   name: Set up Node.js
-            if: inputs.node == 'true' || inputs.tauri == 'true' || inputs.site == 'true'
-            uses: ./.github/actions/setup/node
-
-        -   name: Set up Tauri CLI
-            if: inputs.tauri == 'true'
-            uses: ./.github/actions/setup/tauri
-
-        -   name: Set up Site
-            if: inputs.site == 'true'
-            uses: ./.github/actions/setup/site
-
         -   name: Set up Rust
             if: inputs.rust == 'true'
             uses: ./.github/actions/setup/rust
             with:
                 target: ${{ inputs.target }}
+
+        -   name: Set up Node.js
+            if: inputs.site == 'true' || inputs.tauri == 'true' || inputs.cnb == 'true'
+            uses: ./.github/actions/setup/node
+
+        -   name: Set up Site
+            if: inputs.site == 'true'
+            uses: ./.github/actions/setup/site
+
+        -   name: Set up Tauri CLI
+            if: inputs.tauri == 'true'
+            uses: ./.github/actions/setup/tauri
 
         -   name: Set up CNB CLI
             if: inputs.cnb == 'true'

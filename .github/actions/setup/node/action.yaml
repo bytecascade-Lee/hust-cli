@@ -1,5 +1,5 @@
 name: Setup Node.js
-description: 安装 Node.js 与 pnpm 运行时，不安装任何项目依赖
+description: 安装 Node.js 与 pnpm 运行时
 
 runs:
     using: composite
