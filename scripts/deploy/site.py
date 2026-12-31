@@ -42,8 +42,7 @@ def _validate_build_output() -> None:
     if not SITE_BUILD_DIR.is_dir():
         raise DeployError(f"站点构建目录不存在: {SITE_BUILD_DIR!r}")
 
-    missing = [name for name in _REQUIRED_OUTPUT_FILES if
-        not (SITE_BUILD_DIR / name).is_file()]
+    missing = [name for name in _REQUIRED_OUTPUT_FILES if not (SITE_BUILD_DIR / name).is_file()]
     if missing:
         names = join_repr(missing)
         raise DeployError(f"站点构建产物缺少文件: {names}")

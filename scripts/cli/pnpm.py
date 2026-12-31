@@ -22,5 +22,6 @@ TOOL = Tool(
     hint="请安装 pnpm 并加入 PATH：https://pnpm.io/installation",
 )
 
+
 def build(*, env: dict[str, str]) -> None:
     _ = TOOL.run(["run", "build"], env=env)
