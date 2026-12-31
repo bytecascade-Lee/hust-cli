@@ -80,9 +80,61 @@ async fn fetches_study_courses_for_current_semester() {
     assert_eq!(list.courses[0].name, "示例课程甲");
     assert_eq!(list.courses[0].credits, Some(3.into()));
     assert_eq!(list.courses[0].hours, Some(48));
+    assert_eq!(list.courses[0].course_id, "demo-cid-1");
+    assert_eq!(list.courses[0].class_id.as_deref(), Some("demo-class-1"));
+    assert_eq!(list.courses[0].person_id.as_deref(), Some("demo-person"));
+    assert_eq!(list.courses[0].kc_enc.as_deref(), Some("demo-kc-1"));
     assert_eq!(list.courses[1].name, "示例课程乙");
     assert_eq!(list.courses[1].hours, Some(40));
+    assert_eq!(list.courses[1].course_id, "demo-cid-2");
     assert!(smartcourse_auth::has_session_cookie(&jar, &base));
+}
+
+#[tokio::test]
+async fn fetches_study_progress_for_course() {
+    let server = MockServer::start().await;
+    let base = server.uri();
+    let courses =
+        course::parse_courses(&fixture("smartcourse/study_course.html")).expect("解析课程列表");
+    let course = courses[0].clone();
+
+    Mock::given(method("GET"))
+        .and(path(
+            "/fyportal-smartcourse/fyportal/wfw/courselist/getstudyprogress",
+        ))
+        .and(query_param("personId", "demo-person"))
+        .and(query_param("classId", "demo-class-1"))
+        .and(query_param("courseId", "demo-cid-1"))
+        .and(query_param("ckenc", "demo-kc-1"))
+        .and(header("x-requested-with", "XMLHttpRequest"))
+        .and(header(
+            "referer",
+            format!("{base}/fyportal-smartcourse/wfw/courselist/course3").as_str(),
+        ))
+        .and(header_regex("cookie", "fanyamoocs=session-new"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(fixture("smartcourse/study_progress.json")),
+        )
+        .mount(&server)
+        .await;
+
+    let client = HttpClient::new().expect("构建 HTTP 客户端");
+    let mut jar = CookieJar::new();
+    insert_cookie(
+        &mut jar,
+        &base,
+        "/",
+        smartcourse_auth::SMARTCOURSE_SESSION_COOKIE,
+        "session-new",
+    );
+    let mut site = smartcourse::site_with(&client, &mut jar, &base, &format!("{base}/cas/login"));
+
+    let progress = course::fetch_study_progress(&mut site, &course)
+        .await
+        .expect("查询学习进度");
+    assert_eq!(progress.percent, 75);
+    assert_eq!(progress.job_count, 8);
+    assert_eq!(progress.finish_job_count, 6);
 }
 
 #[tokio::test]
