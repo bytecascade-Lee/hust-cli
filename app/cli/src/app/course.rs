@@ -309,6 +309,10 @@ mod tests {
             name: name.to_owned(),
             credits,
             hours,
+            course_id: "demo-cid".to_owned(),
+            class_id: Some("demo-class".to_owned()),
+            person_id: Some("demo-person".to_owned()),
+            kc_enc: Some("demo-kc".to_owned()),
         }
     }
 

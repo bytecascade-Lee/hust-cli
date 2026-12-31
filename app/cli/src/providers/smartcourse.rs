@@ -1,6 +1,7 @@
 //! smartcourse.hust.edu.cn 作业列表（服务端渲染 HTML 页面）
 
 pub mod course;
+pub mod outline;
 
 use scraper::Html;
 use serde::Serialize;

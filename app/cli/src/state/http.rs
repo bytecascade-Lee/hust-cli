@@ -35,6 +35,7 @@ impl HttpResponse {
     }
 }
 
+#[derive(Clone)]
 pub struct HttpClient {
     inner: reqwest::Client,
     dump: Option<Arc<ResponseDumper>>,
