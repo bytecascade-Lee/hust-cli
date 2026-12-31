@@ -6,7 +6,7 @@ pnpm 命令封装
 """
 
 from cli.tool import Timeout, Tool
-from common.constant.paths import PROJECT_BASE_DIR
+from common.constant.paths import SITE_DIR
 
 
 class PnpmError(Exception):
@@ -16,8 +16,12 @@ class PnpmError(Exception):
 TOOL = Tool(
     "pnpm",
     PnpmError,
-    cwd=PROJECT_BASE_DIR,
+    cwd=SITE_DIR,
     timeout=Timeout.NORMAL,
     capture=True,
     hint="请安装 pnpm 并加入 PATH：https://pnpm.io/installation",
 )
+
+
+def build(*, env: dict[str, str]) -> None:
+    _ = TOOL.run(["run", "build"], env=env)

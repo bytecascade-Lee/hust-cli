@@ -1,0 +1,10 @@
+name: Setup Site
+description: 在 web/site 下按 lockfile 安装站点依赖（需先准备 Node.js 与 pnpm）
+
+runs:
+    using: composite
+    steps:
+        -   name: Install site dependencies
+            shell: bash
+            working-directory: web/site
+            run: pnpm install --frozen-lockfile

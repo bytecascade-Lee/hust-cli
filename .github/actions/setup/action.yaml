@@ -1,8 +1,6 @@
 name: Setup
 description: 按开关准备项目所需的工具链，未开启的工具不做任何准备
 
-# 开关一律取 'true' / 'false' 字符串：composite 的 input 只有字符串，
-# 且非空字符串在表达式里恒为真，所以判定必须写成 inputs.<开关> == 'true'。
 inputs:
     uv:
         description: 安装 uv 并同步 Python 依赖
@@ -12,6 +10,9 @@ inputs:
         default: 'false'
     tauri:
         description: 安装 Node.js、pnpm 并安装 web/tauri 的 tauri-cli 依赖
+        default: 'false'
+    site:
+        description: 安装 Node.js、pnpm 并安装 web/site 的站点依赖
         default: 'false'
     rust:
         description: 安装 Rust 工具链（含 rustfmt 与 clippy）、恢复构建缓存并预取依赖
@@ -30,15 +31,17 @@ runs:
             if: inputs.uv == 'true'
             uses: ./.github/actions/setup/uv
 
-        # Node.js 与 pnpm 运行时统一在这里准备；后续新增 web 依赖安装 action 时，
-        # 把 inputs.web == 'true' 加入这一条件即可，不要在子 action 里重复安装 Node。
         -   name: Set up Node.js
-            if: inputs.node == 'true' || inputs.tauri == 'true'
+            if: inputs.node == 'true' || inputs.tauri == 'true' || inputs.site == 'true'
             uses: ./.github/actions/setup/node
 
         -   name: Set up Tauri CLI
             if: inputs.tauri == 'true'
             uses: ./.github/actions/setup/tauri
+
+        -   name: Set up Site
+            if: inputs.site == 'true'
+            uses: ./.github/actions/setup/site
 
         -   name: Set up Rust
             if: inputs.rust == 'true'

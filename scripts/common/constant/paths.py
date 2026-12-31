@@ -50,18 +50,23 @@ CARGO_LOCK_PATH = RUST_DIR / "Cargo.lock"
 
 # Web 与 Tauri 工具依赖
 WEB_DIR = PROJECT_BASE_DIR / "web"
+SITE_DIR = WEB_DIR / "site"
 TAURI_DIR = WEB_DIR / "tauri"
+SITE_BUILD_DIR = SITE_DIR / "build"
+SITE_NODE_MODULES_DIR = SITE_DIR / "node_modules"
 
 # 版本号所在文件
 PYPROJECT_PATH = PROJECT_BASE_DIR / "pyproject.toml"
 UV_LOCK_PATH = PROJECT_BASE_DIR / "uv.lock"
-PACKAGE_JSON_PATH = TAURI_DIR / "package.json"
+SITE_PACKAGE_PATH = SITE_DIR / "package.json"
+TAURI_PACKAGE_PATH = TAURI_DIR / "package.json"
 PNPM_LOCK_PATH = TAURI_DIR / "pnpm-lock.yaml"
 
 # 含版本号字段、由脚本按正则改写的文件
 VERSION_FILES = (
     PYPROJECT_PATH,
-    PACKAGE_JSON_PATH,
+    SITE_PACKAGE_PATH,
+    TAURI_PACKAGE_PATH,
     CARGO_TOML_PATH,
 )
 

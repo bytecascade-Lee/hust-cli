@@ -3,6 +3,7 @@ set windows-shell := ["pwsh", "-NoLogo", "-NoProfile", "-Command"]
 # 变量
 uv := "uv"
 scripts_dir := "scripts"
+site_dir := "web/site"
 
 # 列出所有可用命令
 default:
@@ -71,6 +72,12 @@ msg *args:
 # 导出 git 变更到 docs/diff
 diff *args:
     {{ uv }} run python {{ scripts_dir }}/tool/export_git_diff.py {{ args }}
+
+# Web 站点
+
+# Web 站点操作，用法: just site dev / build / preview / check / install
+site *args:
+    pnpm --dir {{ site_dir }} {{ args }}
 
 # 清理
 
