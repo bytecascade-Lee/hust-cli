@@ -1,9 +1,21 @@
 version: 2
 
 updates:
-    # cargo
+    # cargo：工作区共享 app/Cargo.lock，只能从工作区根目录监控
     -   package-ecosystem: "cargo"
-        directory: "/"
+        directory: "/app"
+        schedule:
+            interval: "weekly"
+            day: "wednesday"
+        open-pull-requests-limit: 5
+        groups:
+            patch-and-minor:
+                patterns: [ "*" ]
+                update-types: [ "minor", "patch" ]
+
+    # 站点依赖
+    -   package-ecosystem: "npm"
+        directory: "/web/site"
         schedule:
             interval: "weekly"
             day: "wednesday"
