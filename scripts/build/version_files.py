@@ -11,7 +11,8 @@ from pathlib import Path
 from cli import cargo, git, uv
 from common.constant.paths import (
     CARGO_TOML_PATH,
-    PACKAGE_JSON_PATH,
+    SITE_PACKAGE_PATH,
+    TAURI_PACKAGE_PATH,
     PROJECT_BASE_DIR,
     PYPROJECT_PATH,
     VERSION_TRACKED_FILES,
@@ -27,7 +28,8 @@ class VersionFileError(Exception):
 # 各版本文件的版本号字段改写规则
 _REWRITE_RULES = (
     (PYPROJECT_PATH, re.compile(r'^(version\s*=\s*")([^"]*)(")', re.MULTILINE)),
-    (PACKAGE_JSON_PATH, re.compile(r'^(\s*"version"\s*:\s*")([^"]*)(")', re.MULTILINE)),
+    (TAURI_PACKAGE_PATH, re.compile(r'^(\s*"version"\s*:\s*")([^"]*)(")', re.MULTILINE)),
+    (SITE_PACKAGE_PATH, re.compile(r'^(\s*"version"\s*:\s*")([^"]*)(")', re.MULTILINE)),
     (CARGO_TOML_PATH, re.compile(r'^(version\s*=\s*")([^"]*)(")', re.MULTILINE)),
 )
 
