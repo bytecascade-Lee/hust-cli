@@ -8,6 +8,7 @@
 ### OS ###
 .DS_Store
 desktop.ini
+Thumbs.db
 
 ### Rust ###
 /app/target/
@@ -19,9 +20,13 @@ desktop.ini
 *.pyo
 .ruff_cache/
 
-### Node / pnpm ###
+### Node / pnpm / Vite ###
 **/node_modules/
 **/.pnpm-store/
+**/.svelte-kit
+**/build
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
 
 ### Logs & Temp ###
 **/*.log
