@@ -23,5 +23,31 @@ TOOL = Tool(
 )
 
 
+def install() -> None:
+    """按 lockfile 安装站点依赖"""
+    _ = TOOL.run(["install", "--frozen-lockfile"], timeout=Timeout.EXTENDED, capture=False)
+
+
 def build(*, env: dict[str, str]) -> None:
+    """在站点目录执行构建"""
     _ = TOOL.run(["run", "build"], env=env)
+
+
+def lint() -> None:
+    """运行 ESLint（`package.json` 的 lint 脚本），输出直接进控制台"""
+    _ = TOOL.run(["lint"], capture=False)
+
+
+def typecheck() -> None:
+    """运行 svelte-check 类型检查（`package.json` 的 check 脚本），输出直接进控制台"""
+    _ = TOOL.run(["check"], capture=False)
+
+
+def format() -> None:
+    """格式化站点：`pnpm format`"""
+    _ = TOOL.run(["format"], capture=False)
+
+
+def check_format() -> None:
+    """检查站点格式：`pnpm format:check`"""
+    _ = TOOL.run(["format:check"], capture=False)
