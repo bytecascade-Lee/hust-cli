@@ -77,7 +77,7 @@ diff *args:
 
 # Web 站点操作，用法: just site dev / build / preview / check / install
 site *args:
-    pnpm --dir {{ site_dir }} {{ args }}
+    {{ uv }} run python {{ scripts_dir }}/site.py {{ args }}
 
 # 清理
 

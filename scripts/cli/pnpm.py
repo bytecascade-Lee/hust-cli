@@ -5,6 +5,8 @@
 pnpm 命令封装
 """
 
+from collections.abc import Sequence
+
 from cli.tool import Timeout, Tool
 from common.constant.paths import SITE_DIR
 
@@ -21,6 +23,11 @@ TOOL = Tool(
     capture=True,
     hint="请安装 pnpm 并加入 PATH：https://pnpm.io/installation",
 )
+
+
+def passthrough(args: Sequence[str]) -> None:
+    """在 web/site 原样透传参数给 pnpm，输出直接进控制台"""
+    _ = TOOL.run(args, timeout=Timeout.UNRESTRICTED, capture=False)
 
 
 def install() -> None:

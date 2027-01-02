@@ -7,8 +7,10 @@ on:
     #         - develop
     #     paths:
     #         - 'web/site/**'
+    #         - 'scripts/site.py'
     #         - 'scripts/deploy.py'
-    #         - 'scripts/deploy/**'
+    #         - 'scripts/site/**'
+    #         - 'resources/licenses/maple-mono-ofl.txt'
     #         - 'scripts/cli/pnpm.py'
     #         - 'scripts/cli/tool.py'
     #         - 'scripts/common/constant/paths.py'
@@ -43,6 +45,12 @@ jobs:
         steps:
             -   name: Check out repository
                 uses: actions/checkout@v7
+
+            -   name: Cache site fonts
+                uses: actions/cache@v4
+                with:
+                    path: resources/fonts
+                    key: site-fonts-${{ hashFiles('scripts/site/fonts.py') }}
 
             -   name: Set up toolchains
                 uses: ./.github/actions/setup

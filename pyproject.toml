@@ -13,6 +13,8 @@ dependencies = []
 [dependency-groups]
 dev = [
     "basedpyright>=1.40",
+    "brotli>=1.1",
+    "fonttools>=4.60",
     "ruff>=0.17",
     "semver>=3.2",
 ]
@@ -29,11 +31,11 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM"]
 ignore = ["UP037", "COM812", "ISC001"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["build", "cli", "codegen", "common", "deploy", "prepare", "release", "setup", "util"]
+known-first-party = ["build", "cli", "codegen", "common", "deploy", "prepare", "release", "scripts", "setup", "site", "util"]
 
 [tool.basedpyright]
 include = ["scripts"]
-extraPaths = ["scripts"]
+extraPaths = ["scripts", "."]
 venvPath = "."
 venv = ".venv"
 pythonVersion = "3.15"
