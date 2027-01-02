@@ -15,7 +15,8 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from build import artifact_manifest, builder, hasher, metadata, packager, signer, version_files
+from build import artifact_manifest, builder, metadata, packager, signer, version_files
+from util import hasher
 from cli import cargo, git, rustc, tauri
 from codegen import CodegenError, generate_all
 from common import support

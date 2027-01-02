@@ -21,7 +21,7 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
-from build import hasher
+from util import hasher
 from common.constant.paths import (
     RESOURCES_FONTS_DIR,
     RESOURCES_LICENSES_DIR,
