@@ -7,7 +7,7 @@
 
 import shutil
 
-from build.hasher import digest
+from util.hasher import digest
 from cli import cargo, pnpm, tauri, uv
 from common.constant.paths import (
     SITE_NODE_MODULES_DIR,
