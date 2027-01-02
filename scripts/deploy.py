@@ -15,9 +15,9 @@ from collections.abc import Callable
 
 from cli.pnpm import PnpmError
 from common.logger import error, info
-from site.deploy import DeployError, build_site
-from site.fonts import FontError, build_fonts
 from util.sigint import graceful_sigint, never_interrupted
+from website.deploy import DeployError, build_site
+from website.fonts import FontError, build_fonts
 
 
 def main(*, is_interrupted: Callable[[], bool] = never_interrupted) -> int:

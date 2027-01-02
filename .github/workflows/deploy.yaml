@@ -9,7 +9,7 @@ on:
     #         - 'web/site/**'
     #         - 'scripts/site.py'
     #         - 'scripts/deploy.py'
-    #         - 'scripts/site/**'
+    #         - 'scripts/website/**'
     #         - 'resources/licenses/maple-mono-ofl.txt'
     #         - 'scripts/cli/pnpm.py'
     #         - 'scripts/cli/tool.py'
@@ -50,7 +50,7 @@ jobs:
                 uses: actions/cache@v4
                 with:
                     path: resources/fonts
-                    key: site-fonts-${{ hashFiles('scripts/site/fonts.py') }}
+                    key: site-fonts-${{ hashFiles('scripts/website/fonts.py') }}
 
             -   name: Set up toolchains
                 uses: ./.github/actions/setup

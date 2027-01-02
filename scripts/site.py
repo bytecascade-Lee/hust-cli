@@ -18,8 +18,8 @@ from collections.abc import Callable, Sequence
 from cli import pnpm
 from cli.pnpm import PnpmError
 from common.logger import error, info
-from site.fonts import FontError, build_fonts
 from util.sigint import graceful_sigint, never_interrupted
+from website.fonts import FontError, build_fonts
 
 _FONT_COMMANDS = frozenset({"dev", "build"})
 

@@ -31,7 +31,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM"]
 ignore = ["UP037", "COM812", "ISC001"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["build", "cli", "codegen", "common", "deploy", "prepare", "release", "scripts", "setup", "site", "util"]
+known-first-party = ["build", "cli", "codegen", "common", "deploy", "prepare", "release", "setup", "util", "website"]
 
 [tool.basedpyright]
 include = ["scripts"]
