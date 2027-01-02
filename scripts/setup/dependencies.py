@@ -11,6 +11,7 @@ from build.hasher import digest
 from cli import cargo, pnpm, tauri, uv
 from common.constant.paths import (
     SITE_NODE_MODULES_DIR,
+    SITECUSTOMIZE_HOOK_PATH,
     SITECUSTOMIZE_TEMPLATE_PATH,
     TAURI_BIN_DIR,
     TAURI_NODE_MODULES_DIR,
@@ -20,8 +21,6 @@ from common.logger import info
 from util.fs import relative_path
 
 from .errors import EnvError
-
-HOOK_PATH = VENV_DIR / "sitecustomize.py"
 
 
 def problems() -> list[str]:
@@ -37,13 +36,13 @@ def problems() -> list[str]:
         )
     if not VENV_DIR.is_dir():
         result.append(f"Python 虚拟环境未创建: {relative_path(VENV_DIR)} 不存在; 执行 `just setup` 初始化")
-    if not HOOK_PATH.is_file():
-        result.append(f"脚本导入钩子缺失: {relative_path(HOOK_PATH)}; 执行 `just setup` 重新复制")
-    elif digest(HOOK_PATH) != digest(SITECUSTOMIZE_TEMPLATE_PATH):
-        result.append(f"脚本导入钩子与模板不一致: {relative_path(HOOK_PATH)}; 执行 `just setup` 覆盖")
+    if not SITECUSTOMIZE_HOOK_PATH.is_file():
+        result.append(f"脚本导入钩子缺失: {relative_path(SITECUSTOMIZE_HOOK_PATH)}; 执行 `just setup` 重新复制")
+    elif digest(SITECUSTOMIZE_HOOK_PATH) != digest(SITECUSTOMIZE_TEMPLATE_PATH):
+        result.append(f"脚本导入钩子与模板不一致: {relative_path(SITECUSTOMIZE_HOOK_PATH)}; 执行 `just setup` 覆盖")
     if not result:
         info(
-            f"依赖与导入钩子就位: {relative_path(TAURI_NODE_MODULES_DIR)}、{relative_path(VENV_DIR)}",
+            f"依赖与导入钩子就位: {relative_path(TAURI_NODE_MODULES_DIR)}、{relative_path(SITECUSTOMIZE_HOOK_PATH)}",
         )
     return result
 
@@ -98,10 +97,10 @@ def _install_hook() -> None:
     if not VENV_DIR.is_dir():
         raise EnvError(f"虚拟环境目录 {relative_path(VENV_DIR)} 不存在，uv sync 未成功")
     try:
-        if HOOK_PATH.is_file() and digest(HOOK_PATH) == digest(SITECUSTOMIZE_TEMPLATE_PATH):
-            info(f"脚本导入钩子已是最新: {relative_path(HOOK_PATH)}")
+        if SITECUSTOMIZE_HOOK_PATH.is_file() and digest(SITECUSTOMIZE_HOOK_PATH) == digest(SITECUSTOMIZE_TEMPLATE_PATH):
+            info(f"脚本导入钩子已是最新: {relative_path(SITECUSTOMIZE_HOOK_PATH)}")
             return
-        shutil.copyfile(SITECUSTOMIZE_TEMPLATE_PATH, HOOK_PATH)
+        shutil.copyfile(SITECUSTOMIZE_TEMPLATE_PATH, SITECUSTOMIZE_HOOK_PATH)
     except OSError as error:
         raise EnvError(f"复制脚本导入钩子失败: {error}") from error
-    info(f"已更新脚本导入钩子: {relative_path(HOOK_PATH)}")
+    info(f"已更新脚本导入钩子: {relative_path(SITECUSTOMIZE_HOOK_PATH)}")

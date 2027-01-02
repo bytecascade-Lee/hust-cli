@@ -4,7 +4,7 @@
 """
 仓库路径常量
 """
-
+import sysconfig
 from pathlib import Path
 
 CURRENT = Path(__file__).resolve()
@@ -83,6 +83,7 @@ VERSION_TRACKED_FILES = VERSION_FILES + VERSION_LOCK_FILES
 
 # 虚拟环境与脚本导入钩子
 VENV_DIR = PROJECT_BASE_DIR / ".venv"
+SITECUSTOMIZE_HOOK_PATH = Path(sysconfig.get_path("purelib")).absolute() / "sitecustomize.py"
 SITECUSTOMIZE_TEMPLATE_PATH = SCRIPTS_DIR / "setup" / "template" / "sitecustomize.py"
 
 # 构建与发布产物
