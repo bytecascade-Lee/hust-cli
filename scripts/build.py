@@ -16,7 +16,6 @@ from collections.abc import Callable
 from pathlib import Path
 
 from build import artifact_manifest, builder, metadata, packager, signer, version_files
-from util import hasher
 from cli import cargo, git, rustc, tauri
 from codegen import CodegenError, generate_all
 from common import support
@@ -29,6 +28,7 @@ from common.enums.kind import Kind, KindOSError
 from common.enums.mode import Mode
 from common.enums.os import OSTypeError
 from common.logger import error, info
+from util import hasher
 from util.sigint import graceful_sigint, never_interrupted
 
 
