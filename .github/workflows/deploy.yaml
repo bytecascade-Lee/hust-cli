@@ -50,7 +50,7 @@ jobs:
                 uses: actions/cache@v4
                 with:
                     path: resources/fonts
-                    key: site-fonts-${{ hashFiles('scripts/website/fonts.py') }}
+                    key: site-fonts-34a1cd03048c3a6f9e388e0ee34fdbb4c29fb466d33cf9864e90c71775ee3265
 
             -   name: Set up toolchains
                 uses: ./.github/actions/setup
