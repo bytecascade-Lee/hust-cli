@@ -43,11 +43,11 @@ def _check_entry_points() -> None:
         and _ENTRY_POINT_RE.search(path.read_text(encoding="UTF-8"))
     )
     if stray:
-        raise LintError(f"包内出现 __main__：{join_repr(stray)}；包只提供函数，需要手动触发就在根上建入口")
+        raise LintError(f"包内出现 __main__: {join_repr(stray)}；包只提供函数，需要手动触发就在根上建入口")
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Lint 入口：Rust 格式 / lint，以及脚本检查")
+    parser = argparse.ArgumentParser(description="Lint 入口: Rust 格式 / lint，以及脚本检查")
     _ = parser.add_argument("-t", "--target", required=True, metavar="TRIPLE", help="完整 Rust 目标三元组")
     return parser.parse_args()
 
@@ -70,6 +70,19 @@ def main(*, is_interrupted: Callable[[], bool] = never_interrupted) -> int:
     if is_interrupted():
         return 0
 
+    info("检查站点格式")
+    pnpm.check_format()
+    if is_interrupted():
+        return 0
+
+    info("检查站点 lint")
+    pnpm.lint()
+    if is_interrupted():
+        return 0
+
+    info("检查站点类型")
+    pnpm.typecheck()
+
     info("检查脚本入口")
     _check_entry_points()
     if is_interrupted():
@@ -90,20 +103,7 @@ def main(*, is_interrupted: Callable[[], bool] = never_interrupted) -> int:
     if is_interrupted():
         return 0
 
-    info("检查站点格式")
-    pnpm.check_format()
-    if is_interrupted():
-        return 0
-
-    info("检查站点 lint")
-    pnpm.lint()
-    if is_interrupted():
-        return 0
-
-    info("检查站点类型")
-    pnpm.typecheck()
-
-    success("Rust、脚本与站点 lint 通过")
+    success("Rust、Python scripts 与 web site 的 lint 通过")
     return 0
 
 
