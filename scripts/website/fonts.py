@@ -21,7 +21,6 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
-from util import hasher
 from common.constant.paths import (
     RESOURCES_FONTS_DIR,
     RESOURCES_LICENSES_DIR,
@@ -29,6 +28,7 @@ from common.constant.paths import (
     SITE_FONT_OUTPUT_DIR,
 )
 from common.logger import info, success, warning
+from util import hasher
 from util.fs import relative_path, write_if_changed
 
 logging.getLogger("fontTools").setLevel(logging.ERROR)

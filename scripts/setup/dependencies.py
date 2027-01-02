@@ -7,7 +7,6 @@
 
 import shutil
 
-from util.hasher import digest
 from cli import cargo, pnpm, tauri, uv
 from common.constant.paths import (
     SITE_NODE_MODULES_DIR,
@@ -19,6 +18,7 @@ from common.constant.paths import (
 )
 from common.logger import info
 from util.fs import relative_path
+from util.hasher import digest
 
 from .errors import EnvError
 
