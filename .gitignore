@@ -40,6 +40,10 @@ vite.config.ts.timestamp-*
 /assets/
 /release/
 /resources/gen/
+/resources/fonts/
+
+### Site generated fonts ###
+/web/site/static/fonts/
 
 ### Generated files ###
 /docs/changes/

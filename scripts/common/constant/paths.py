@@ -33,6 +33,9 @@ DOCS_DIR = PROJECT_BASE_DIR / "docs"
 RELEASE_DIR = PROJECT_BASE_DIR / "release"
 DEVELOP_DATA_DIR = PROJECT_BASE_DIR / "data"
 ASSETS_DIR = PROJECT_BASE_DIR / "assets"
+RESOURCES_DIR = PROJECT_BASE_DIR / "resources"
+RESOURCES_FONTS_DIR = RESOURCES_DIR / "fonts"
+RESOURCES_LICENSES_DIR = RESOURCES_DIR / "licenses"
 
 # 仓库根文档
 README_PATH = PROJECT_BASE_DIR / "README.md"
@@ -55,6 +58,8 @@ SITE_DIR = WEB_DIR / "site"
 TAURI_DIR = WEB_DIR / "tauri"
 SITE_BUILD_DIR = SITE_DIR / "build"
 SITE_NODE_MODULES_DIR = SITE_DIR / "node_modules"
+SITE_STATIC_DIR = SITE_DIR / "static"
+SITE_FONT_OUTPUT_DIR = SITE_STATIC_DIR / "fonts"
 TAURI_NODE_MODULES_DIR = TAURI_DIR / "node_modules"
 TAURI_BIN_DIR = TAURI_NODE_MODULES_DIR / ".bin"
 
@@ -93,7 +98,7 @@ LOCAL_RELEASE_DIR = RELEASE_DIR / "Local"
 CI_CD_RELEASE_DIR = RELEASE_DIR / "CI-CD"
 
 # 构建元数据生成物
-BUILD_INFO_PATH = PROJECT_BASE_DIR / "resources" / "gen" / "build" / "build_info.json"
+BUILD_INFO_PATH = RESOURCES_DIR / "gen" / "build" / "build_info.json"
 
 # CLI 文档与生成资产
 CLI_DOCS_DIR = DOCS_DIR / "cli"

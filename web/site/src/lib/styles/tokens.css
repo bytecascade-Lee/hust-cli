@@ -8,11 +8,12 @@
         sans-serif;
 
     --font-mono:
-        "Maple Mono NF CN", "Sarasa Mono SC", "Noto Sans Mono CJK SC",
-        "JetBrains Mono", "Cascadia Code", "Cascadia Mono", "SFMono-Regular",
-        Menlo, Consolas, "Liberation Mono", "PingFang SC", "Hiragino Sans GB",
-        "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei",
-        "WenQuanYi Micro Hei", "Droid Sans Fallback", monospace;
+        "Hust Mono", "Maple Mono NF CN", "Sarasa Mono SC",
+        "Noto Sans Mono CJK SC", "JetBrains Mono", "Cascadia Code",
+        "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono",
+        "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei UI",
+        "Microsoft YaHei", "WenQuanYi Micro Hei", "Droid Sans Fallback",
+        monospace;
 
     /* 纸面与墨色 */
     --bg: #faf8f3;
