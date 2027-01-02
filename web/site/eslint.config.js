@@ -51,6 +51,8 @@ export default [
     plugins: { "@typescript-eslint": ts },
     rules: {
       ...tsRules,
+      // 单页静态站点：链接要么是页内锚点，要么是外部绝对地址，不需要 resolve()
+      "svelte/no-navigation-without-resolve": ["error", { ignoreLinks: true }],
       "svelte/no-unused-svelte-ignore": "off",
     },
   },

@@ -1,0 +1,60 @@
+:root {
+    color-scheme: light;
+
+    --font-sans:
+        system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+        "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI",
+        "Microsoft YaHei", "WenQuanYi Micro Hei", "Droid Sans Fallback",
+        sans-serif;
+
+    --font-mono:
+        "Maple Mono NF CN", "Sarasa Mono SC", "Noto Sans Mono CJK SC",
+        "JetBrains Mono", "Cascadia Code", "Cascadia Mono", "SFMono-Regular",
+        Menlo, Consolas, "Liberation Mono", "PingFang SC", "Hiragino Sans GB",
+        "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei",
+        "WenQuanYi Micro Hei", "Droid Sans Fallback", monospace;
+
+    /* 纸面与墨色 */
+    --bg: #faf8f3;
+    --bg-muted: #f0ede5;
+    --surface: #fffdf9;
+    --text: #1f2421;
+    --text-muted: #59615c;
+    --text-subtle: #737b75;
+    --border: #ddd7ca;
+    --border-strong: #c5beaf;
+
+    --accent: #b3202a;
+    --accent-hover: #921a22;
+    --accent-soft: #f7e8e7;
+    --accent-contrast: #fffdf8;
+    --focus: #004b84;
+
+    /* 终端 */
+    --terminal-bg: #171b19;
+    --terminal-surface: #1e2421;
+    --terminal-border: #2d3531;
+    --terminal-text: #ede9df;
+    --terminal-muted: #9da69f;
+    --terminal-prompt: #e58a90;
+    --terminal-title: #f0dfbf;
+    --terminal-rule: #3a433e;
+    --terminal-success: #8bd3a4;
+    --terminal-error: #ff9b9b;
+
+    --success: #2f7d4f;
+    --warning: #9a6a19;
+    --error: #b3202a;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+
+    --container: 1120px;
+    --gutter: clamp(1rem, 4vw, 2rem);
+    --header-height: 64px;
+    --section-space: clamp(3.5rem, 7vw, 5.5rem);
+
+    --duration-fast: 140ms;
+    --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
