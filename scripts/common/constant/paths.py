@@ -54,6 +54,8 @@ SITE_DIR = WEB_DIR / "site"
 TAURI_DIR = WEB_DIR / "tauri"
 SITE_BUILD_DIR = SITE_DIR / "build"
 SITE_NODE_MODULES_DIR = SITE_DIR / "node_modules"
+TAURI_NODE_MODULES_DIR = TAURI_DIR / "node_modules"
+TAURI_BIN_DIR = TAURI_NODE_MODULES_DIR / ".bin"
 
 # 版本号所在文件
 PYPROJECT_PATH = PROJECT_BASE_DIR / "pyproject.toml"
@@ -82,10 +84,6 @@ VERSION_TRACKED_FILES = VERSION_FILES + VERSION_LOCK_FILES
 # 虚拟环境与脚本导入钩子
 VENV_DIR = PROJECT_BASE_DIR / ".venv"
 SITECUSTOMIZE_TEMPLATE_PATH = SCRIPTS_DIR / "setup" / "template" / "sitecustomize.py"
-
-# Node / pnpm 工具依赖（tauri-cli）
-NODE_MODULES_DIR = TAURI_DIR / "node_modules"
-TAURI_BIN_DIR = NODE_MODULES_DIR / ".bin"
 
 # 构建与发布产物
 TARGET_DIR = RUST_DIR / "target"
