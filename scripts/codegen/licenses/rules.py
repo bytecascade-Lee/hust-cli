@@ -26,6 +26,7 @@ LICENSE_PREFERENCE: tuple[str, ...] = (
     "PSF-2.0",
     "BlueOak-1.0.0",
     "MPL-2.0",
+    "OFL-1.1",
     "bzip2-1.0.6",
 )
 
@@ -40,6 +41,7 @@ SIGNATURES: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
     ((LLVM_EXCEPTION, "Apache-2.0"), ("llvm exception",)),
     (("Apache-2.0",), ("apache license", "version 2.0")),
     (("MPL-2.0",), ("mozilla public license version 2.0",)),
+    (("OFL-1.1",), ("sil open font license", "version 1.1")),
     (("Unicode-3.0",), ("unicode license v3",)),
     (("Unicode-3.0",), ("unicode, inc. license agreement",)),
     (("CDLA-Permissive-2.0",), ("community data license agreement",)),

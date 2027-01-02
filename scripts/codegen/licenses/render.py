@@ -70,16 +70,28 @@ def _notices_section(components: Sequence[Component]) -> list[str]:
     return lines
 
 
-def render(rust: Sequence[Component], texts: dict[str, str]) -> str:
+def _groups(components: Sequence[Component]) -> list[tuple[str, list[Component]]]:
+    """按组件所属分组汇总，保持首次出现顺序"""
+    grouped: dict[str, list[Component]] = {}
+    for component in components:
+        grouped.setdefault(component.group, []).append(component)
+    return list(grouped.items())
+
+
+def render(components: Sequence[Component], texts: dict[str, str]) -> str:
     """拼出整份 Markdown
 
     :raise NoticesError: 某个用到的许可 id 在所有依赖里均找不到正文
     """
     used: list[str] = []
-    for component in rust:
+    for component in components:
         for license_id in component.licenses:
             if license_id not in used:
                 used.append(license_id)
+
+    inventory: list[str] = []
+    for group, members in _groups(components):
+        inventory.extend([f"### {group}（{len(members)} 个）", "", *_table(members), ""])
 
     lines = [
         "# 第三方许可证与声明",
@@ -88,17 +100,13 @@ def render(rust: Sequence[Component], texts: dict[str, str]) -> str:
         "",
         "## 许可类型汇总",
         "",
-        *_summary(rust),
+        *_summary(components),
         "",
         "注：同时适用多个许可证的组件，按其中较宽松的一项计入本表。",
         "",
         "## 组件清单",
         "",
-        f"### Rust（{len(rust)} 个）",
-        "",
-        *_table(rust),
-        "",
-        # [TODO]: 前端接入后在这里追加 Node.js 组件表
+        *inventory,
         "## 许可证内容",
         "",
         "同一许可证的正文只列一次；各组件的版权声明见上方清单。",
@@ -114,5 +122,5 @@ def render(rust: Sequence[Component], texts: dict[str, str]) -> str:
             )
         lines.extend([f"### {license_id}", "", "```text", text, "```", ""])
 
-    lines.extend(_notices_section(rust))
+    lines.extend(_notices_section(components))
     return HEADER + "\n".join(lines).rstrip("\n") + "\n"

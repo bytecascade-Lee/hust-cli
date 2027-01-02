@@ -103,10 +103,10 @@ def _scan_licenses(root: Path | None) -> dict[str, str]:
     return found
 
 
-def copyright_of(root: Path | None, fallback: str) -> str:
-    """从包内许可文件里抽版权行，抽不到就退回作者字段"""
+def _copyright_declarations(files: Iterable[Path]) -> list[str]:
+    """从许可文件列表里抽版权行"""
     declarations: list[str] = []
-    for entry in _license_files(root):
+    for entry in files:
         text = _read_text(entry)
         if text is None:
             continue
@@ -118,8 +118,24 @@ def copyright_of(root: Path | None, fallback: str) -> str:
                 continue
             if candidate not in declarations:
                 declarations.append(candidate)
+    return declarations
+
+
+def copyright_of(root: Path | None, fallback: str) -> str:
+    """从包内许可文件里抽版权行，抽不到就退回作者字段"""
+    declarations = _copyright_declarations(_license_files(root))
     if declarations:
         return "; ".join(declarations[:2])
+    return fallback
+
+
+def copyright_of_file(path: Path | None, fallback: str) -> str:
+    """从单个许可文件里抽版权行，抽不到就退回给定文本"""
+    if path is None or not path.is_file() or path.stat().st_size > _MAX_TEXT_BYTES:
+        return fallback
+    declarations = _copyright_declarations([path])
+    if declarations:
+        return declarations[0]
     return fallback
 
 
