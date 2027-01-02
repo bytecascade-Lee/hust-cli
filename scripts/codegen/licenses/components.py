@@ -2,7 +2,7 @@
 # -*- coding: UTF-8 -*-
 
 """
-Rust 发布依赖 -> `Component` 列表
+发布依赖 -> `Component` 列表
 """
 
 import json
@@ -10,23 +10,28 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from cli import cargo
+from cli import cargo, pnpm
 from common import support
 from common.constant.paths import PROJECT_BASE_DIR
 from common.enums.action import Action
+from website.fonts import MAPLE_LICENSE_PATH, MAPLE_VERSION
 
 from .errors import NoticesError
 from .rules import LICENSE_OVERRIDES
-from .scan import collect_notices, copyright_of, license_file_ids
+from .scan import collect_notices, copyright_of, copyright_of_file, license_file_ids
 from .spdx import license_ids
 
 ROOT_PACKAGE = "hust-cli-rs"
+RUST_GROUP = "Rust"
+NODE_GROUP = "Node.js"
+FONT_GROUP = "字体"
 
 
 @dataclass(frozen=True, slots=True)
 class Component:
     """一个随发布产物分发的第三方组件"""
 
+    group: str
     name: str
     version: str
     licenses: tuple[str, ...]
@@ -98,7 +103,6 @@ def load_rust() -> list[Component]:
         metadata: dict[str, Any] = json.loads(cargo.metadata(supported.target))
         packages.update(_runtime_packages(metadata))
 
-    # [TODO]: 前端接入后补充 Node.js 生产依赖收集，并与 Rust 组件合并；当前前端暂无生产依赖
     components: list[Component] = []
     for (name, version), package in sorted(packages.items()):
         root = Path(str(package["manifest_path"])).resolve().parent
@@ -120,6 +124,7 @@ def load_rust() -> list[Component]:
         authors = ", ".join(str(author) for author in list(package.get("authors") or []))
         components.append(
             Component(
+                group=RUST_GROUP,
                 name=name,
                 version=version,
                 licenses=ids,
@@ -130,3 +135,103 @@ def load_rust() -> list[Component]:
             )
         )
     return components
+
+
+def _node_author(entry: dict[str, Any], package: dict[str, Any]) -> str:
+    """从 npm 包元数据取作者字段"""
+    for value in (package.get("author"), entry.get("author")):
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+        if isinstance(value, dict):
+            name = value.get("name")
+            if isinstance(name, str) and name.strip():
+                return name.strip()
+    return "（未声明）"
+
+
+def _node_license(entry: dict[str, Any], package: dict[str, Any]) -> str:
+    """取 npm 包声明的许可证表达式"""
+    for value in (package.get("license"), entry.get("license")):
+        if isinstance(value, str):
+            return value
+    return ""
+
+
+def load_node() -> list[Component]:
+    """通过 pnpm 收集站点 Node.js 依赖组件"""
+    raw: Any = json.loads(pnpm.licenses())
+    if not isinstance(raw, dict):
+        raise NoticesError("pnpm licenses 返回的 JSON 顶层应为对象")
+
+    components: list[Component] = []
+    seen: set[tuple[str, str]] = set()
+    for entries in raw.values():
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            name = entry.get("name")
+            if not isinstance(name, str) or not name:
+                raise NoticesError("pnpm licenses 返回的组件缺少 name")
+            paths = entry.get("paths")
+            if not isinstance(paths, list) or not paths:
+                raise NoticesError(f"pnpm licenses 返回的组件 {name!r} 缺少 paths")
+            for raw_path in paths:
+                root = Path(str(raw_path)).resolve()
+                package_path = root / "package.json"
+                if not package_path.is_file():
+                    raise NoticesError(f"Node.js 组件 {name!r} 缺少 package.json: {str(package_path)!r}")
+                package: dict[str, Any] = json.loads(package_path.read_text(encoding="utf-8"))
+                # 带 os/cpu 约束的原生可选包按当前平台安装，跳过以保证跨平台生成一致
+                if package.get("os") or package.get("cpu"):
+                    continue
+                version = package.get("version")
+                if not isinstance(version, str) or not version:
+                    raise NoticesError(f"Node.js 组件 {name!r} 的 package.json 缺少 version")
+                key = (name, version)
+                if key in seen:
+                    continue
+                seen.add(key)
+
+                ids = license_ids(_node_license(entry, package))
+                if not ids:
+                    override = LICENSE_OVERRIDES.get(name)
+                    if override is not None:
+                        ids = license_ids(override)
+                    if not ids:
+                        raise _undeclared_error(name)
+                components.append(
+                    Component(
+                        group=NODE_GROUP,
+                        name=name,
+                        version=version,
+                        licenses=ids,
+                        copyright=copyright_of(root, _node_author(entry, package)),
+                        root=root,
+                        license_file=None,
+                        notices=collect_notices(root),
+                    ),
+                )
+    return sorted(components, key=lambda component: (component.name, component.version))
+
+
+MAPLE_FONT_COPYRIGHT_FALLBACK = (
+    "Copyright 2022 The Maple Mono Project Authors (https://github.com/subframe7536/maple-font)"
+)
+
+
+def load_fonts() -> list[Component]:
+    """收集随站点分发的字体组件"""
+    return [
+        Component(
+            group=FONT_GROUP,
+            name="Maple Mono NF CN",
+            version=MAPLE_VERSION,
+            licenses=("OFL-1.1",),
+            copyright=copyright_of_file(MAPLE_LICENSE_PATH, MAPLE_FONT_COPYRIGHT_FALLBACK),
+            root=None,
+            license_file=MAPLE_LICENSE_PATH,
+            notices=(),
+        )
+    ]

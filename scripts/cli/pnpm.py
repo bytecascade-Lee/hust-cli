@@ -30,6 +30,11 @@ def passthrough(args: Sequence[str]) -> None:
     _ = TOOL.run(args, timeout=Timeout.UNRESTRICTED, capture=False)
 
 
+def licenses() -> str:
+    """列出站点依赖的许可证信息（`pnpm licenses list --json`）"""
+    return TOOL.text(["licenses", "list", "--json"], timeout=Timeout.EXTENDED)
+
+
 def install() -> None:
     """按 lockfile 安装站点依赖"""
     _ = TOOL.run(["install", "--frozen-lockfile"], timeout=Timeout.EXTENDED, capture=False)

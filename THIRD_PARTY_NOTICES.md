@@ -8,13 +8,16 @@
 
 | 许可证 | 组件数 |
 | --- | ---: |
-| MIT | 215 |
+| MIT | 339 |
+| Apache-2.0 | 20 |
 | Unicode-3.0 | 15 |
-| Apache-2.0 | 5 |
-| ISC | 4 |
-| MPL-2.0 | 4 |
-| BSD-3-Clause | 1 |
+| ISC | 11 |
+| BSD-2-Clause | 8 |
+| MPL-2.0 | 5 |
+| BSD-3-Clause | 3 |
+| BlueOak-1.0.0 | 2 |
 | CDLA-Permissive-2.0 | 1 |
+| OFL-1.1 | 1 |
 | Zlib | 1 |
 
 注：同时适用多个许可证的组件，按其中较宽松的一项计入本表。
@@ -271,6 +274,176 @@
 | 244 | zerovec | 0.11.9 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
 | 245 | zlib-rs | 0.6.10 | [Zlib](#zlib) | (C) 2024 Trifecta Tech Foundation |
 | 246 | zmij | 1.0.23 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
+
+### Node.js（159 个）
+
+| 序号 | 组件 | 版本 | 许可证 | 版权 |
+| --- | --- | --- | --- | --- |
+| 1 | @cacheable/memory | 2.2.2 | [MIT](#mit) | Jared Wray <me@jaredwray.com> |
+| 2 | @cacheable/utils | 2.5.2 | [MIT](#mit) | Jared Wray <me@jaredwray.com> |
+| 3 | @eslint-community/eslint-utils | 4.10.1 | [MIT](#mit) | Copyright (c) 2018 Toru Nagashima |
+| 4 | @eslint-community/regexpp | 4.12.4 | [MIT](#mit) | Copyright (c) 2018 Toru Nagashima |
+| 5 | @eslint/config-array | 0.23.7 | [Apache-2.0](#apache-20) | Nicholas C. Zakas |
+| 6 | @eslint/config-helpers | 0.7.0 | [Apache-2.0](#apache-20) | （未声明） |
+| 7 | @eslint/core | 1.2.1 | [Apache-2.0](#apache-20) | Nicholas C. Zakas |
+| 8 | @eslint/js | 10.0.1 | [MIT](#mit) | Copyright OpenJS Foundation and other contributors, <www.openjsf.org> |
+| 9 | @eslint/object-schema | 3.0.5 | [Apache-2.0](#apache-20) | Nicholas C. Zakas |
+| 10 | @eslint/plugin-kit | 0.7.3 | [Apache-2.0](#apache-20) | Nicholas C. Zakas |
+| 11 | @humanfs/core | 0.19.2 | [Apache-2.0](#apache-20) | Nicholas C. Zakas |
+| 12 | @humanfs/node | 0.16.8 | [Apache-2.0](#apache-20) | Nicholas C. Zakas |
+| 13 | @humanfs/types | 0.15.0 | [Apache-2.0](#apache-20) | Nicholas C. Zakas |
+| 14 | @humanwhocodes/module-importer | 1.0.1 | [Apache-2.0](#apache-20) | Nicholas C. Zaks |
+| 15 | @humanwhocodes/retry | 0.4.3 | [Apache-2.0](#apache-20) | Nicholas C. Zaks |
+| 16 | @isaacs/nonrecursive-glob-match | 1.1.14 | [BlueOak-1.0.0](#blueoak-100) | （未声明） |
+| 17 | @jridgewell/gen-mapping | 0.3.13 | [MIT](#mit) | Copyright 2024 Justin Ridgewell <justin@ridgewell.name> |
+| 18 | @jridgewell/remapping | 2.3.5 | [MIT](#mit) | Copyright 2024 Justin Ridgewell <justin@ridgewell.name> |
+| 19 | @jridgewell/resolve-uri | 3.1.3 | [MIT](#mit) | Copyright 2019 Justin Ridgewell <jridgewell@google.com> |
+| 20 | @jridgewell/sourcemap-codec | 1.6.0 | [MIT](#mit) | Copyright 2024 Justin Ridgewell <justin@ridgewell.name> |
+| 21 | @jridgewell/trace-mapping | 0.3.31 | [MIT](#mit) | Copyright 2024 Justin Ridgewell <justin@ridgewell.name> |
+| 22 | @keyv/bigmap | 1.3.1 | [MIT](#mit) | Copyright (c) Jared Wray |
+| 23 | @keyv/serialize | 1.1.1 | [MIT](#mit) | Copyright (c) 2017-2021 Luke Childs; Copyright (c) 2021-2022 Jared Wray |
+| 24 | @oxc-project/types | 0.164.0 | [MIT](#mit) | Copyright (c) 2024-present VoidZero Inc. & Contributors; Copyright (c) 2023 Boshen |
+| 25 | @polka/url | 1.0.0-next.29 | [MIT](#mit) | Luke Edwards |
+| 26 | @rolldown/pluginutils | 1.1.2 | [MIT](#mit) | Copyright (c) 2026-present, rolldown/plugins repository contributors |
+| 27 | @standard-schema/spec | 1.1.0 | [MIT](#mit) | Copyright (c) 2024 Colin McDonnell |
+| 28 | @sveltejs/acorn-typescript | 1.0.13 | [MIT](#mit) | Copyright (c) 2022 Tyreal Hu; Copyright (c) 2025 The Svelte Team |
+| 29 | @sveltejs/adapter-static | 4.0.2 | [MIT](#mit) | Copyright (c) 2020 [these people](https://github.com/sveltejs/kit/graphs/contributors) |
+| 30 | @sveltejs/kit | 3.7.0 | [MIT](#mit) | Copyright (c) 2020 [these people](https://github.com/sveltejs/kit/graphs/contributors) |
+| 31 | @sveltejs/load-config | 0.2.4 | [MIT](#mit) | Copyright (c) 2020-Present [these people](https://github.com/sveltejs/language-tools/graphs/contributors) |
+| 32 | @sveltejs/vite-plugin-svelte | 7.4.0 | [MIT](#mit) | Copyright (c) 2021 [these people](https://github.com/sveltejs/vite-plugin-svelte/graphs/contributors) |
+| 33 | @types/estree | 1.0.11 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 34 | @types/json-schema | 7.0.15 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 35 | @types/node | 26.6.12 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 36 | @typescript-eslint/eslint-plugin | 8.79.0 | [MIT](#mit) | Copyright (c) 2019 typescript-eslint and other contributors |
+| 37 | @typescript-eslint/parser | 8.79.0 | [MIT](#mit) | Copyright (c) 2019 typescript-eslint and other contributors |
+| 38 | @typescript-eslint/project-service | 8.79.0 | [MIT](#mit) | Copyright (c) 2025 typescript-eslint and other contributors |
+| 39 | @typescript-eslint/scope-manager | 8.79.0 | [MIT](#mit) | Copyright (c) 2019 typescript-eslint and other contributors |
+| 40 | @typescript-eslint/tsconfig-utils | 8.79.0 | [MIT](#mit) | Copyright (c) 2025 typescript-eslint and other contributors |
+| 41 | @typescript-eslint/type-utils | 8.79.0 | [MIT](#mit) | Copyright (c) 2021 typescript-eslint and other contributors |
+| 42 | @typescript-eslint/types | 8.79.0 | [MIT](#mit) | Copyright (c) 2019 typescript-eslint and other contributors |
+| 43 | @typescript-eslint/typescript-estree | 8.79.0 | [MIT](#mit) | Copyright (c) 2019 typescript-eslint and other contributors |
+| 44 | @typescript-eslint/utils | 8.79.0 | [MIT](#mit) | Copyright (c) 2019 typescript-eslint and other contributors |
+| 45 | @typescript-eslint/visitor-keys | 8.79.0 | [MIT](#mit) | Copyright (c) 2019 typescript-eslint and other contributors |
+| 46 | acorn | 8.19.2 | [MIT](#mit) | Copyright (C) 2012-2022 by various contributors (see AUTHORS) |
+| 47 | acorn-jsx | 5.3.2 | [MIT](#mit) | Copyright (C) 2012-2017 by Ingvar Stepanyan |
+| 48 | ajv | 6.15.1 | [MIT](#mit) | Copyright (c) 2015-2017 Evgeny Poberezkin |
+| 49 | balanced-match | 4.0.4 | [MIT](#mit) | （未声明） |
+| 50 | brace-expansion | 5.1.6 | [MIT](#mit) | Copyright Julian Gruber <julian@juliangruber.com> |
+| 51 | cacheable | 2.6.0 | [MIT](#mit) | Jared Wray <me@jaredwray.com> |
+| 52 | chokidar | 4.0.3 | [MIT](#mit) | Copyright (c) 2012 Paul Miller (https://paulmillr.com), Elan Shanker |
+| 53 | cookie | 2.0.2 | [MIT](#mit) | Copyright (c) 2012-2014 Roman Shtylman <shtylman@gmail.com>; Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com> |
+| 54 | cross-spawn | 7.1.2 | [MIT](#mit) | Copyright (c) 2018 Made With MOXY Lda <hello@moxy.studio> |
+| 55 | debug | 4.4.3 | [MIT](#mit) | Copyright (c) 2014-2017 TJ Holowaychuk <tj@vision-media.ca>; Copyright (c) 2018-2021 Josh Junon |
+| 56 | deep-is | 0.1.4 | [MIT](#mit) | Copyright (c) 2012, 2013 Thorsten Lorenz <thlorenz@gmx.de>; Copyright (c) 2012 James Halliday <mail@substack.net> |
+| 57 | detect-libc | 2.1.2 | [Apache-2.0](#apache-20) | Lovell Fuller <npm@lovell.info> |
+| 58 | devalue | 6.0.4 | [MIT](#mit) | Copyright (c) 2018-19 [these people](https://github.com/rich-harris/devalue/graphs/contributors) |
+| 59 | escape-string-regexp | 4.0.0 | [MIT](#mit) | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
+| 60 | eslint | 10.17.0 | [MIT](#mit) | Copyright OpenJS Foundation and other contributors, <www.openjsf.org> |
+| 61 | eslint-plugin-svelte | 3.24.1 | [MIT](#mit) | Copyright (c) 2021 Yosuke Ota |
+| 62 | eslint-scope | 8.4.0 | [BSD-2-Clause](#bsd-2-clause) | Copyright JS Foundation and other contributors, https://js.foundation; Copyright (C) 2012-2013 Yusuke Suzuki (twitter: @Constellation) and other contributors. |
+| 63 | eslint-scope | 9.1.3 | [BSD-2-Clause](#bsd-2-clause) | Copyright JS Foundation and other contributors, https://js.foundation; Copyright (C) 2012-2013 Yusuke Suzuki (twitter: @Constellation) and other contributors. |
+| 64 | eslint-visitor-keys | 3.4.3 | [Apache-2.0](#apache-20) | Copyright contributors |
+| 65 | eslint-visitor-keys | 4.2.1 | [Apache-2.0](#apache-20) | Copyright contributors |
+| 66 | eslint-visitor-keys | 5.0.1 | [Apache-2.0](#apache-20) | Copyright contributors |
+| 67 | esm-env | 1.2.2 | [MIT](#mit) | Copyright 2022 Benjamin McCann |
+| 68 | espree | 10.4.0 | [BSD-2-Clause](#bsd-2-clause) | Copyright (c) Open JS Foundation |
+| 69 | espree | 11.2.0 | [BSD-2-Clause](#bsd-2-clause) | Copyright (c) Open JS Foundation |
+| 70 | esquery | 1.7.0 | [BSD-3-Clause](#bsd-3-clause) | Copyright (c) 2013, Joel Feenstra |
+| 71 | esrap | 2.4.2 | [MIT](#mit) | Copyright (c) 2023-2025 [these people](https://github.com/sveltejs/esrap/graphs/contributors) |
+| 72 | esrecurse | 4.3.0 | [BSD-2-Clause](#bsd-2-clause) | （未声明） |
+| 73 | estraverse | 5.3.0 | [BSD-2-Clause](#bsd-2-clause) | （未声明） |
+| 74 | estree-walker | 3.0.3 | [MIT](#mit) | Copyright (c) 2015-20 [these people](https://github.com/Rich-Harris/estree-walker/graphs/contributors) |
+| 75 | esutils | 2.0.3 | [BSD-2-Clause](#bsd-2-clause) | （未声明） |
+| 76 | fast-deep-equal | 3.1.5 | [MIT](#mit) | Copyright (c) 2017 Evgeny Poberezkin |
+| 77 | fast-json-stable-stringify | 2.1.0 | [MIT](#mit) | Copyright (c) 2017 Evgeny Poberezkin; Copyright (c) 2013 James Halliday |
+| 78 | fast-levenshtein | 2.0.6 | [MIT](#mit) | Copyright (c) 2013 [Ramesh Nair](http://www.hiddentao.com/) |
+| 79 | fdir | 6.5.0 | [MIT](#mit) | Copyright 2023 Abdullah Atta |
+| 80 | file-entry-cache | 11.1.7 | [MIT](#mit) | Jared Wray <me@jaredwray.com> |
+| 81 | find-up | 5.0.0 | [MIT](#mit) | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
+| 82 | flat-cache | 6.1.25 | [MIT](#mit) | Jared Wray <me@jaredwray.com> |
+| 83 | flatted | 3.6.1 | [ISC](#isc) | Copyright (c) 2018-2020, Andrea Giammarchi, @WebReflection |
+| 84 | glob-parent | 6.0.2 | [ISC](#isc) | Copyright (c) 2015, 2019 Elan Shanker, 2021 Blaine Bublitz <blaine.bublitz@gmail.com>, Eric Schoffstall <yo@contra.io> and other contributors |
+| 85 | globals | 16.5.0 | [MIT](#mit) | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
+| 86 | globals | 17.15.1 | [MIT](#mit) | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
+| 87 | hashery | 1.5.1 | [MIT](#mit) | Copyright (c) 2025 Jared Wray |
+| 88 | hashery | 3.0.6 | [MIT](#mit) | Copyright (c) 2025 Jared Wray |
+| 89 | hookified | 1.15.1 | [MIT](#mit) | Jared Wray <me@jaredwray.com> |
+| 90 | hookified | 3.3.1 | [MIT](#mit) | Jared Wray <me@jaredwray.com> |
+| 91 | ignore | 5.3.2 | [MIT](#mit) | Copyright (c) 2013 Kael Zhang <i@kael.me>, contributors |
+| 92 | ignore | 7.0.18 | [MIT](#mit) | Copyright (c) 2013 Kael Zhang <i@kael.me>, contributors |
+| 93 | imurmurhash | 0.1.4 | [MIT](#mit) | Jens Taylor |
+| 94 | is-extglob | 2.1.1 | [MIT](#mit) | Copyright (c) 2014-2016, Jon Schlinkert |
+| 95 | is-glob | 4.0.3 | [MIT](#mit) | Copyright (c) 2014-2017, Jon Schlinkert. |
+| 96 | is-reference | 3.0.3 | [MIT](#mit) | Rich Harris |
+| 97 | isexe | 2.0.0 | [ISC](#isc) | Copyright (c) Isaac Z. Schlueter and Contributors |
+| 98 | json-schema-traverse | 0.4.1 | [MIT](#mit) | Copyright (c) 2017 Evgeny Poberezkin |
+| 99 | json-stable-stringify-without-jsonify | 1.0.1 | [MIT](#mit) | James Halliday |
+| 100 | keyv | 5.6.0 | [MIT](#mit) | Copyright (c) 2017-2021 Luke Childs; Copyright (c) 2021-2022 Jared Wray |
+| 101 | known-css-properties | 0.37.0 | [MIT](#mit) | Copyright (c) 2017 Mavrix Technologies |
+| 102 | levn | 0.4.1 | [MIT](#mit) | Copyright (c) George Zahariev |
+| 103 | lightningcss | 1.33.0 | [MPL-2.0](#mpl-20) | （未声明） |
+| 104 | lilconfig | 2.1.0 | [MIT](#mit) | Copyright (c) 2022 Anton Kastritskiy |
+| 105 | locate-character | 3.0.0 | [MIT](#mit) | Rich Harris |
+| 106 | locate-path | 6.0.0 | [MIT](#mit) | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
+| 107 | magic-string | 0.30.21 | [MIT](#mit) | Copyright 2018 Rich Harris |
+| 108 | magic-string | 1.5.4 | [MIT](#mit) | Copyright 2018 Rich Harris |
+| 109 | minimatch | 11.0.31 | [BlueOak-1.0.0](#blueoak-100) | Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me) |
+| 110 | mri | 1.2.0 | [MIT](#mit) | Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com) |
+| 111 | mrmime | 2.0.1 | [MIT](#mit) | Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (https://lukeed.com) |
+| 112 | ms | 2.1.3 | [MIT](#mit) | Copyright (c) 2020 Vercel, Inc. |
+| 113 | nanoid | 3.3.20 | [MIT](#mit) | Copyright 2017 Andrey Sitnik <andrey@sitnik.ru> |
+| 114 | natural-compare | 1.4.0 | [MIT](#mit) | Lauri Rooden (https://github.com/litejs/natural-compare-lite) |
+| 115 | obug | 3.0.0 | [MIT](#mit) | Copyright © 2025-PRESENT Kevin Deng (https://github.com/sxzz); Copyright (c) 2014-2017 TJ Holowaychuk <tj@vision-media.ca> |
+| 116 | optionator | 0.9.4 | [MIT](#mit) | Copyright (c) George Zahariev |
+| 117 | p-limit | 3.1.0 | [MIT](#mit) | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
+| 118 | p-locate | 5.0.0 | [MIT](#mit) | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
+| 119 | path-exists | 4.0.0 | [MIT](#mit) | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com) |
+| 120 | path-key | 3.1.1 | [MIT](#mit) | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com) |
+| 121 | phosphor-svelte | 3.1.1 | [MIT](#mit) | Copyright (c) 2020 Phosphor Icons |
+| 122 | picocolors | 1.1.1 | [ISC](#isc) | Copyright (c) 2021-2024 Oleksii Raspopov, Kostiantyn Denysov, Anton Verinov |
+| 123 | picomatch | 4.0.7 | [MIT](#mit) | Copyright (c) 2017-present, Jon Schlinkert. |
+| 124 | postcss | 8.5.35 | [MIT](#mit) | Copyright 2013 Andrey Sitnik <andrey@sitnik.es> |
+| 125 | postcss-load-config | 3.1.4 | [MIT](#mit) | Copyright Michael Ciniawsky <michael.ciniawsky@gmail.com> |
+| 126 | postcss-safe-parser | 7.1.0 | [MIT](#mit) | Copyright 2013 Andrey Sitnik <andrey@sitnik.es> |
+| 127 | postcss-scss | 4.0.9 | [MIT](#mit) | Copyright 2013 Andrey Sitnik <andrey@sitnik.ru> |
+| 128 | postcss-selector-parser | 7.2.1 | [MIT](#mit) | Copyright (c) Ben Briggs <beneb.info@gmail.com> (http://beneb.info) |
+| 129 | prelude-ls | 1.2.1 | [MIT](#mit) | Copyright (c) George Zahariev |
+| 130 | prettier | 3.10.3 | [MIT](#mit) | Copyright © James Long and contributors |
+| 131 | prettier-plugin-svelte | 4.2.0 | [MIT](#mit) | Copyright (c) 2019 [Contributors](https://github.com/sveltejs/prettier-plugin-svelte/graphs/contributors) |
+| 132 | punycode | 2.3.1 | [MIT](#mit) | Copyright Mathias Bynens <https://mathiasbynens.be/> |
+| 133 | qified | 0.13.4 | [MIT](#mit) | Jared Wray <me@jaredwray.com> |
+| 134 | readdirp | 4.1.2 | [MIT](#mit) | Copyright (c) 2012-2019 Thorsten Lorenz, Paul Miller (https://paulmillr.com) |
+| 135 | rolldown | 1.6.0 | [MIT](#mit) | Copyright (c) 2024-present VoidZero Inc. & Contributors |
+| 136 | sade | 1.8.1 | [MIT](#mit) | Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (https://lukeed.com) |
+| 137 | semver | 7.8.6 | [ISC](#isc) | Copyright (c) Isaac Z. Schlueter and Contributors |
+| 138 | shebang-command | 2.0.0 | [MIT](#mit) | Copyright (c) Kevin Mårtensson <kevinmartensson@gmail.com> (github.com/kevva) |
+| 139 | shebang-regex | 3.0.0 | [MIT](#mit) | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com) |
+| 140 | sirv | 3.0.2 | [MIT](#mit) | Luke Edwards |
+| 141 | source-map-js | 1.3.0 | [BSD-3-Clause](#bsd-3-clause) | Copyright (c) 2009-2011, Mozilla Foundation and contributors |
+| 142 | svelte | 5.63.1 | [MIT](#mit) | Copyright (c) 2016-2026 [Svelte Contributors](https://github.com/sveltejs/svelte/graphs/contributors) |
+| 143 | svelte-check | 4.8.2 | [MIT](#mit) | Copyright (c) 2020-Present [these people](https://github.com/sveltejs/language-tools/graphs/contributors) |
+| 144 | svelte-eslint-parser | 1.13.0 | [MIT](#mit) | Copyright (c) 2021 Yosuke Ota |
+| 145 | tinyglobby | 0.2.17 | [MIT](#mit) | Copyright (c) 2024 Madeline Gurriarán |
+| 146 | totalist | 3.0.1 | [MIT](#mit) | Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com) |
+| 147 | ts-api-utils | 2.5.1 | [MIT](#mit) | JoshuaKGoldberg |
+| 148 | type-check | 0.4.0 | [MIT](#mit) | Copyright (c) George Zahariev |
+| 149 | typescript | 6.0.3 | [Apache-2.0](#apache-20) | Microsoft Corp. |
+| 150 | undici-types | 8.9.0 | [MIT](#mit) | Copyright (c) Matteo Collina and Undici contributors |
+| 151 | uri-js | 4.4.1 | [BSD-2-Clause](#bsd-2-clause) | Copyright 2011 Gary Court. All rights reserved. |
+| 152 | util-deprecate | 1.0.2 | [MIT](#mit) | Copyright (c) 2014 Nathan Rajlich <nathan@tootallnate.net> |
+| 153 | vite | 8.4.6 | [MIT](#mit) | Evan You |
+| 154 | vitefu | 1.1.4 | [MIT](#mit) | Copyright (c) 2026 Bjorn and Dominik |
+| 155 | which | 2.0.2 | [ISC](#isc) | Copyright (c) Isaac Z. Schlueter and Contributors |
+| 156 | word-wrap | 1.2.5 | [MIT](#mit) | Copyright (c) 2014-2016, Jon Schlinkert |
+| 157 | yaml | 1.10.3 | [ISC](#isc) | Copyright 2018 Eemeli Aro <eemeli@gmail.com> |
+| 158 | yocto-queue | 0.1.0 | [MIT](#mit) | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
+| 159 | zimmerframe | 1.1.5 | [MIT](#mit) | Copyright (c) 2023 [these people](https://github.com/Rich-Harris/zimmerframe/graphs/contributors) |
+
+### 字体（1 个）
+
+| 序号 | 组件 | 版本 | 许可证 | 版权 |
+| --- | --- | --- | --- | --- |
+| 1 | Maple Mono NF CN | 8.1 | [OFL-1.1](#ofl-11) | Copyright 2022 The Maple Mono Project Authors (https://github.com/subframe7536/maple-font) |
 
 ## 许可证内容
 
@@ -539,6 +712,34 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+### BSD-2-Clause
+
+```text
+The BSD 1-Clause License (BSD-1-Clause)
+
+Copyright (c) 2015-2020 the fiat-crypto authors (see the AUTHORS file)
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    1. Redistributions of source code must retain the above copyright
+       notice, this list of conditions and the following disclaimer.
+
+THIS SOFTWARE IS PROVIDED BY the fiat-crypto authors "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL Berkeley Software Design,
+Inc. BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
 ### ISC
 
 ```text
@@ -683,6 +884,66 @@ agreement.
 5.4. "Results" means any outcome obtained by computational analysis
 of Data, including for example machine learning models and models'
 insights.
+```
+
+### BlueOak-1.0.0
+
+```text
+# Blue Oak Model License
+
+Version 1.0.0
+
+## Purpose
+
+This license gives everyone as much permission to work with
+this software as possible, while protecting contributors
+from liability.
+
+## Acceptance
+
+In order to receive this license, you must agree to its
+rules.  The rules of this license are both obligations
+under that agreement and conditions to your license.
+You must not do anything with this software that triggers
+a rule that you cannot or will not follow.
+
+## Copyright
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe that contributor's
+copyright in it.
+
+## Notices
+
+You must ensure that everyone who gets a copy of
+any part of this software from you, with or without
+changes, also gets the text of this license or a link to
+<https://blueoakcouncil.org/license/1.0.0>.
+
+## Excuse
+
+If anyone notifies you in writing that you have not
+complied with [Notices](#notices), you can keep your
+license by taking all practical steps to comply within 30
+days after the notice.  If you do not do so, your license
+ends immediately.
+
+## Patent
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe any patent claims
+they can license or become able to license.
+
+## Reliability
+
+No contributor can revoke this license.
+
+## No Liability
+
+***As far as the law allows, this software comes as is,
+without any warranty or condition, and no contributor
+will be liable to anyone for any damages related to this
+software or this license, under any kind of legal claim.***
 ```
 
 ### MPL-2.0
@@ -1061,4 +1322,99 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 
   This Source Code Form is "Incompatible With Secondary Licenses", as
   defined by the Mozilla Public License, v. 2.0.
+```
+
+### OFL-1.1
+
+```text
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
